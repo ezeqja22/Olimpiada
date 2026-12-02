@@ -1,5 +1,5 @@
 """SQLAlchemy models for the academic planning workspace."""
-from sqlalchemy import Boolean, Column, Date, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
+from sqlalchemy import CheckConstraint, Boolean, Column, Date, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
 from database import Base
 
 class Classroom(Base):
@@ -10,13 +10,15 @@ class Classroom(Base):
     subject = Column(String(80), nullable=False)
     level = Column(String(80), nullable=False)
     description = Column(Text, nullable=False, default="")
+    archived = Column(Boolean, nullable=False, default=False, server_default="false")
 
 class Enrollment(Base):
     __tablename__ = "learning_enrollments"
-    __table_args__ = (UniqueConstraint("classroom_id", "student_id"),)
+    __table_args__ = (UniqueConstraint("classroom_id", "student_id"), CheckConstraint("status in (\'pending\', \'accepted\', \'declined\')", name="ck_learning_enrollment_status"))
     id = Column(Integer, primary_key=True)
     classroom_id = Column(Integer, ForeignKey("learning_classrooms.id", ondelete="CASCADE"), nullable=False, index=True)
     student_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    status = Column(String(20), nullable=False, default="pending", server_default="pending")
 
 class Lesson(Base):
     __tablename__ = "learning_lessons"
@@ -41,3 +43,10 @@ class CalendarEvent(Base):
     source_url = Column(String(1500), nullable=False)
     status = Column(String(20), nullable=False, default="confirmed")
 
+
+class LearningRateBucket(Base):
+    __tablename__ = "learning_rate_buckets"
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    action = Column(String(30), primary_key=True)
+    window = Column(Integer, nullable=False)
+    count = Column(Integer, nullable=False)

@@ -510,6 +510,8 @@ class CourseItem(Base):
     __tablename__ = "course_items"
     id = Column(Integer, primary_key=True)
     forum_id = Column(Integer, ForeignKey("forums.id"), nullable=True)
+    classroom_id = Column(Integer, ForeignKey("learning_classrooms.id"), nullable=True, index=True)
+    lesson_id = Column(Integer, ForeignKey("learning_lessons.id", ondelete="SET NULL"), nullable=True)
     kind = Column(String(20), nullable=False)  # material, homework, test
     title = Column(String(250), nullable=False)
     subject = Column(String(100), nullable=False)
