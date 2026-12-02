@@ -255,15 +255,11 @@ def add_course_item(data: ItemCreate, user: User = Depends(get_verified_user),
                     db: Session = Depends(get_db)):
     if user.role not in ("teacher", "admin", "super_admin") and not user.is_superuser:
         raise HTTPException(403, "Only teachers and admins may publish course materials")
-    from learning import require_teacher, classroom_owner, validate_subject, throttle, is_admin
-    from models import TeacherForumAssignment
-    from learning_models import Classroom
-    from learning_models import Lesson
+    from learning import require_teacher, classroom_owner, validate_subject, throttle
+    from learning_models import Classroom, Lesson
     require_teacher(user, db)
     throttle(db, user)
     validate_subject(db, user, data.subject)
-    if not is_admin(user) and data.classroom_id is None and (not data.forum_id or not db.query(TeacherForumAssignment.id).filter_by(teacher_id=user.id,forum_id=data.forum_id).first()):
-        raise HTTPException(403, "Choose an assigned forum or your classroom")
     if data.classroom_id is not None:
         room = classroom_owner(db, data.classroom_id, user)
         db.query(Classroom.id).filter_by(id=room.id).with_for_update().one()

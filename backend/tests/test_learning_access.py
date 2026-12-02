@@ -92,3 +92,33 @@ def test_calendar_admin_and_throttling(actors):
     for n in range(15):
         assert c.post(url,json={"username":f"unknown{n}"},headers=h("teacher")).status_code==202
     assert c.post(url,json={"username":"unknown"},headers=h("teacher")).status_code==429
+
+def test_classroom_notices_follow_consent_and_publication(actors,monkeypatch):
+    from phase3_jobs import send_due_learning_notices
+    c,db,a=actors
+    h=lambda key:a[key]["headers"]
+    rid=c.post("/learning/classrooms",json=ROOM,headers=h("teacher")).json()["id"]
+    url=f"/learning/classrooms/{rid}"
+    lid=c.post(url+"/lessons",json=lesson(),headers=h("teacher")).json()["id"]
+    title="Privacy notice "+uuid4().hex
+    payload={"kind":"homework","classroom_id":rid,"lesson_id":lid,"title":title,"subject":"Mathematics","body":"Private question","published_at":(datetime.utcnow()-timedelta(minutes=1)).isoformat()}
+    response=c.post("/core/courses/admin/items",json=payload,headers=h("teacher"))
+    assert response.status_code==200,response.text
+    for key in ("student","stranger"):
+        assert c.post(url+"/students",json={"username":a[key]["username"]},headers=h("teacher")).status_code==202
+    inv=c.get("/learning/overview",headers=h("student")).json()["invitations"][0]["id"]
+    assert c.post(f"/learning/invitations/{inv}",json={"accept":True},headers=h("student")).status_code==200
+    sent=[]
+    monkeypatch.setattr("phase3_jobs.enqueue_notice",lambda db,user,key,data: sent.append((user.id,data["title"],data["link"])))
+    send_due_learning_notices(db)
+    assert not [row for row in sent if row[1]==title]
+    assert c.put(url+f"/lessons/{lid}",json=lesson(True),headers=h("teacher")).status_code==200
+    db.expire_all()
+    send_due_learning_notices(db)
+    assert [row for row in sent if row[1]==title]==[(a["student"]["id"],title,f"/learning?tab=materials&room={rid}&lesson={lid}")]
+    db.query(TeacherSubject).filter_by(teacher_id=a["teacher"]["id"],subject="Mathematics").delete()
+    db.commit()
+    assert c.get("/learning/overview",headers=h("student")).json()["classrooms"]==[]
+    assert c.get(f"/core/courses/items?classroom_id={rid}",headers=h("student")).status_code==404
+    assert c.put(url,json=ROOM,headers=h("teacher")).status_code==404
+    assert c.get("/learning/overview",headers=h("stranger")).json()["invitations"]==[]

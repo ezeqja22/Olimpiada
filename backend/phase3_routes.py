@@ -359,10 +359,11 @@ def authorize_course_grading(user,item,db):
     if item.classroom_id is not None:
         classroom_owner(db,item.classroom_id,user)
     elif item.forum_id:
-        # Existing forum assignments remain compatible, but only assigned teachers may grade.
-        if not is_admin(user) and not db.query(TeacherForumAssignment.id).filter_by(teacher_id=user.id,forum_id=item.forum_id).first():
+        # Preserve authors' access to their own coursework in accessible public forums.
+        if not is_admin(user) and item.created_by != user.id and not db.query(TeacherForumAssignment.id).filter_by(teacher_id=user.id,forum_id=item.forum_id).first():
             raise HTTPException(403,"Teacher not assigned to this class")
-        assigned_teacher(user,item.forum_id,db)
+        if not can_enter_forum(user,db.get(Forum,item.forum_id),db):
+            raise HTTPException(403,"Teacher not assigned to this class")
     else:
         raise HTTPException(404,"Class assignment not found")
 
@@ -401,8 +402,11 @@ def teacher_course_list(user:User=Depends(get_verified_user),db:Session=Depends(
     if not is_admin(user):
         assignments=assignments.filter_by(teacher_id=user.id)
         rooms=rooms.filter_by(teacher_id=user.id)
+    from phase2_routes import can_access_course
+    forum_items = CourseItem.forum_id.is_not(None) if is_admin(user) else (CourseItem.forum_id.in_(assignments) | ((CourseItem.created_by == user.id) & CourseItem.forum_id.is_not(None)))
     return [{"id":i.id,"title":i.title,"kind":i.kind,"forum_id":i.forum_id,"classroom_id":i.classroom_id}
-            for i in db.query(CourseItem).filter((CourseItem.forum_id.in_(assignments)) | CourseItem.classroom_id.in_(rooms)).limit(500).all()]
+            for i in db.query(CourseItem).filter(forum_items | CourseItem.classroom_id.in_(rooms)).limit(500).all()
+            if can_access_course(i,user,db)]
 
 
 class TemplateDispatch(BaseModel):

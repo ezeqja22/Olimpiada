@@ -117,6 +117,9 @@ def validate_subject(db, user, subject):
     if not is_admin(user) and subject not in approved_subjects(db, user):
         raise HTTPException(403, "Subject not approved for this teacher")
 
+def can_teach_subject(user, db, subject):
+    return can_teach(user, db) and (is_admin(user) or subject in approved_subjects(db,user))
+
 def can_access_classroom(db, classroom_id, user):
     room = db.get(Classroom, classroom_id)
     if not room or room.archived:
@@ -124,7 +127,7 @@ def can_access_classroom(db, classroom_id, user):
     if is_admin(user):
         return True
     teacher = db.get(User, room.teacher_id)
-    if not can_teach(teacher, db):
+    if not can_teach_subject(teacher, db, room.subject):
         return False
     if room.teacher_id == user.id:
         return True
@@ -133,7 +136,7 @@ def can_access_classroom(db, classroom_id, user):
 def classroom_owner(db, classroom_id, user):
     require_teacher(user, db)
     room = db.get(Classroom, classroom_id)
-    if not room or room.archived or (room.teacher_id != user.id and not is_admin(user)):
+    if not room or room.archived or (not is_admin(user) and (room.teacher_id != user.id or not can_teach_subject(user,db,room.subject))):
         raise HTTPException(404, "Grupi nuk u gjet.")
     return room
 
@@ -165,8 +168,10 @@ def overview(offset: int = 0, db: Session = Depends(get_db), user: User = Depend
     approved = db.query(TeacherApplication.user_id).filter_by(status="approved")
     active_teachers = db.query(User.id).filter(User.is_active.is_(True), User.is_verified.is_(True), User.is_banned.is_(False),
         (User.role.in_(("admin","super_admin"))) | User.is_superuser.is_(True) | ((User.role == "teacher") & User.id.in_(approved)))
+    admin_teachers = db.query(User.id).filter(User.role.in_(("admin","super_admin")) | User.is_superuser.is_(True))
+    subject_ok = Classroom.teacher_id.in_(admin_teachers) | db.query(TeacherSubject.id).filter(TeacherSubject.teacher_id == Classroom.teacher_id,TeacherSubject.subject == Classroom.subject).exists()
     if not admin:
-        q = q.filter(Classroom.teacher_id.in_(active_teachers))
+        q = q.filter(Classroom.teacher_id.in_(active_teachers),subject_ok)
     rooms = q.order_by(Classroom.id).offset(offset).limit(21).all()
     more = len(rooms) > 20
     rooms = rooms[:20]
@@ -183,7 +188,7 @@ def overview(offset: int = 0, db: Session = Depends(get_db), user: User = Depend
         teacher=teachers.get(r.teacher_id, ""), manage=r.id in managed, members=members[r.id], lessons=lessons[r.id]) for r in rooms]
     invites = [dict(id=e.id, classroom_id=r.id, title=r.title, teacher=u.username) for e,r,u in
         db.query(Enrollment,Classroom,User).join(Classroom,Classroom.id==Enrollment.classroom_id).join(User,User.id==Classroom.teacher_id)
-        .filter(Enrollment.student_id==user.id, Enrollment.status=="pending", Classroom.archived.is_(False), Classroom.teacher_id.in_(active_teachers)).order_by(Enrollment.id).limit(100).all()]
+        .filter(Enrollment.student_id==user.id, Enrollment.status=="pending", Classroom.archived.is_(False), Classroom.teacher_id.in_(active_teachers),subject_ok).order_by(Enrollment.id).limit(100).all()]
     events = {e["id"]: e for e in DEFAULT_EVENTS}
     events.update({e.id: serialize_event(e) for e in db.query(CalendarEvent).order_by(CalendarEvent.start_date.desc()).limit(500).all()})
     return dict(role=user.role, can_teach=teaching, is_admin=admin, classrooms=result, invitations=invites,
@@ -244,7 +249,7 @@ def respond_invitation(invitation_id: int, data: InvitationDecision, db: Session
     if not entry:
         raise HTTPException(404, "Invitation not found")
     room = db.get(Classroom, entry.classroom_id)
-    if not room or room.archived or not can_teach(db.get(User, room.teacher_id), db):
+    if not room or room.archived or not can_teach_subject(db.get(User, room.teacher_id), db, room.subject):
         raise HTTPException(404, "Invitation not found")
     entry.status = "accepted" if data.accept else "declined"
     db.commit()
