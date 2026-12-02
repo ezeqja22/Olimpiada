@@ -131,7 +131,7 @@ export default function CourseHub() {
       (i.title + " " + i.subject).toLowerCase().includes(query.toLowerCase()),
   );
   return <main id="main-content" className="learning-workspace">
-    <div className="learning-heading"><SitePageIntro contentKey="page_courses" title="Materials, homework and tests" subtitle="Choose a subject, read materials and review your progress."/><nav aria-label="Learning links"><Link to="/learning-resources">Learning resources ↗</Link><Link to="/tutoring">Request tutoring ↗</Link></nav></div>
+    <div className="learning-heading"><SitePageIntro contentKey="page_courses" title="Materials, homework and tests" subtitle="Choose a subject, read materials and review your progress."/><nav aria-label="Learning links"><Link to="/learning">Mësimi ↗</Link><Link to="/calendar">Kalendari ↗</Link><Link to="/learning-resources">Learning resources ↗</Link><Link to="/tutoring">Request tutoring ↗</Link></nav></div>
     <div className="learning-overview"><div><span>Available</span><strong>{items.length}</strong><small>materials & activities</small></div><div><span>Your work</span><strong>{items.filter(i=>i.my_attempt&&!i.my_attempt.submitted_at).length}</strong><small>in progress</small></div><div><span>Submitted</span><strong>{items.filter(i=>i.my_attempt?.submitted_at).length}</strong><small>completed activities</small></div></div>
     {notice&&<p className="ol-status" role="status">{notice}</p>}
     <div className={'learning-layout'+(active?' learning-layout--reading':'')}>

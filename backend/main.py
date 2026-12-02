@@ -118,6 +118,8 @@ from phase3_routes import router as phase3_router
 app.include_router(phase3_router)
 from catalog_routes import router as catalog_router
 app.include_router(catalog_router)
+from learning import router as learning_router
+app.include_router(learning_router)
 # Removed notification admin router
 
 # Stage 2 help routes map existing migrated tables and never create/alter them.

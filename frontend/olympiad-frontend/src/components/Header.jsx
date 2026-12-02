@@ -172,6 +172,8 @@ export default function Header() {
               {currentUser ? (
                 <>
                   <Link to="/profile">{t("profile")}</Link>
+                  <Link to="/learning">{lang === "sq" ? "Mësimi" : "Learning"}</Link>
+                  <Link to="/calendar">{lang === "sq" ? "Kalendari" : "Calendar"}</Link>
                   <Link to="/profile?tab=drafts">
                     {lang === "sq" ? "Draftet" : "Drafts"}
                   </Link>

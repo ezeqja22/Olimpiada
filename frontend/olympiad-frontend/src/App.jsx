@@ -39,6 +39,7 @@ const AdminContent = lazy(() => import("./AdminContent"));
 const WeeklyPage = lazy(() => import("./WeeklyPage"));
 const AdminWeekly = lazy(() => import("./WeeklyPage").then(m => ({default:m.AdminWeekly})));
 const CourseHub = lazy(() => import("./CourseHub"));
+const AcademicLearning = lazy(() => import("./Learning"));
 const AdminCourses = lazy(() => import("./CourseHub").then(m => ({default:m.AdminCourses})));
 const TeacherApplicationPage = lazy(() => import("./ExperiencePages").then(m => ({default:m.TeacherApplicationPage})));
 const TeacherWorkspace = lazy(() => import("./ExperiencePages").then(m => ({default:m.TeacherWorkspace})));
@@ -112,6 +113,8 @@ function App() {
               <Route path="/explore" element={<ConnectedPage><Explore /></ConnectedPage>} />
               <Route path="/library/:id?" element={<ConnectedPage><Library /></ConnectedPage>} />
               <Route path="/olympiads/:slug?" element={<ConnectedPage><Olympiads /></ConnectedPage>} />
+              <Route path="/learning" element={<ProtectedRoute><AcademicLearning /></ProtectedRoute>} />
+              <Route path="/calendar" element={<ProtectedRoute><AcademicLearning calendarOnly /></ProtectedRoute>} />
               <Route path="/courses" element={<ProtectedRoute><ConnectedPage><CourseHub /></ConnectedPage></ProtectedRoute>} />
               <Route path="/weekly" element={<ConnectedPage><WeeklyPage /></ConnectedPage>} />
               <Route path="/forum-catalog" element={<Navigate to="/forums" replace />} />
