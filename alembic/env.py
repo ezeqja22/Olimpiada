@@ -8,6 +8,7 @@ from alembic import context
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "backend"))
 from models import Base  # noqa: E402
+import learning_models  # noqa: E402,F401 - register academic models
 
 config = context.config
 database_url = os.environ.get("DATABASE_URL")

@@ -4,6 +4,7 @@ import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import axios from "axios";
 import CourseHub from "./CourseHub";
+vi.mock("./context/LanguageContext",()=>({useLanguage:()=>({lang:"en"})}));
 vi.mock("axios", () => ({ default: { get: vi.fn(), post: vi.fn() } }));
 vi.mock("./components/SitePageIntro", () => ({
   default: ({ title }) => <h1>{title}</h1>,

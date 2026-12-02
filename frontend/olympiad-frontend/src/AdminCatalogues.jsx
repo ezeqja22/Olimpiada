@@ -3,10 +3,11 @@ import axios from "axios";
 import {API, authHeaders} from "./CompetitionLibrary";
 import {PublishingHeader} from "./components/PublishingWorkspace";
 import "./phase1.css";
+import {EditorialEditor} from "./OlympiadEditorial";
 import {useLanguage} from "./context/LanguageContext";
 
 const emptyGuide = {slug: "", name: "", acronym: "", subject: "", scope: "international", audience: "",
-  importance: "", history: "", steps: "", source_url: "", local_url: "", published: false};
+  importance: "", history: "", steps: "", source_url: "", local_url: "", published: false, editorial: {}};
 const emptyDocument = {title: "", author: "", subject: "", discipline: "", level: "",
   kind: "book", description: "", visible: true};
 const guideFields = {name: "Emri", acronym: "Shkurtimi", slug: "Identifikuesi në adresë", subject: "Lënda",
@@ -121,6 +122,7 @@ function CatalogueEditor({guides}) {
               return <label key={key}>{label}{many ? <textarea rows={key === "steps" ? 5 : 3} {...props}/>
                 : <input {...props} type={key.endsWith("_url") ? "url" : "text"} pattern={key === "slug" ? "[a-z0-9]+(?:-[a-z0-9]+)*" : undefined}/>}</label>;
             })}
+            {guides&&<EditorialEditor value={form.editorial} onChange={v=>input("editorial",v)} sq={sq}/>}
             {guides ? <label>{t("Niveli i garës", "Competition scope")}<select className="p1-select" value={form.scope} onChange={e => input("scope",e.target.value)}>
               <option value="national">{t("Kombëtare", "National")}</option><option value="regional">{t("Rajonale", "Regional")}</option><option value="international">{t("Ndërkombëtare", "International")}</option>
             </select></label> : <>

@@ -7,6 +7,7 @@ import {useLanguage} from "./context/LanguageContext";
 import {loginIntent} from "./navigation";
 import SitePageIntro from "./components/SitePageIntro";
 import "./CompetitionLibrary.css";
+import {EditorialCover, Roadmap, EditorialFacts} from "./OlympiadEditorial";
 
 export const API = process.env.REACT_APP_API_URL || "http://127.0.0.1:8000";
 export const authHeaders = () => ({Authorization: "Bearer " + localStorage.getItem("token")});
@@ -61,15 +62,15 @@ export function Olympiads() {
     {!catalogue.rows ? <CatalogueState state={catalogue} sq={sq}/> : selected ?
       <article className="guide-detail">
         <Link to="/olympiads">← {sq ? "Të gjitha olimpiadat" : "All olympiads"}</Link>
-        <header><span className="catalog-tag">{selected.subject} · {scopes[selected.scope]?.[sq ? 0 : 1]}</span><h2>{selected.name} ({selected.acronym})</h2><p>{selected.audience}</p></header>
+        <EditorialCover row={selected} sq={sq}/><header><span className="catalog-tag">{selected.subject} · {scopes[selected.scope]?.[sq ? 0 : 1]}</span><h2>{selected.name} ({selected.acronym})</h2><p>{selected.audience}</p></header>
         <div className="guide-detail-grid">
           <div><h3>{sq ? "Pse ka rëndësi" : "Why it matters"}</h3><p>{selected.importance}</p>
-            <h3>{sq ? "Historiku" : "History"}</h3><p>{selected.history}</p>
+            <h3>{sq ? "Historiku" : "History"}</h3><p>{selected.history}</p><EditorialFacts row={selected} sq={sq}/>
             <div className="catalog-links"><a href={selected.source_url} target="_blank" rel="noreferrer">{sq ? "Burimi" : "Source"} <ArrowUpRight size={16}/></a>
               {selected.local_url && selected.local_url !== selected.source_url && <a href={selected.local_url} target="_blank" rel="noreferrer">{sq ? "Njoftimet në Shqipëri" : "Albanian announcements"} <ArrowUpRight size={16}/></a>}</div>
           </div>
           <section className="guide-route"><h3>{sq ? "Rruga për të marrë pjesë" : "How to take part"}</h3>
-            <ol>{selected.steps.map((step, index) => <li key={index}>{step}</li>)}</ol>
+            <Roadmap row={selected} sq={sq}/>
           </section>
         </div>
       </article> :
@@ -87,7 +88,7 @@ export function Olympiads() {
             <h2>{value}</h2>
             <div className="guide-grid">{filtered.filter(row => row.subject === value).map(row =>
               <Link className="guide-card" key={row.id} to={"/olympiads/" + row.slug}>
-                <span className="guide-acronym">{row.acronym}<ArrowUpRight size={21} aria-hidden="true"/></span>
+                <EditorialCover row={row} sq={sq}/><span className="guide-acronym">{row.acronym}<ArrowUpRight size={21} aria-hidden="true"/></span>
                 <h3>{row.name}</h3><p>{row.importance}</p>
                 <span className="catalog-tag">{scopes[row.scope]?.[sq ? 0 : 1]}</span>
               </Link>)}</div>

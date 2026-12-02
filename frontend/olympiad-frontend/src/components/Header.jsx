@@ -183,16 +183,6 @@ export default function Header() {
                   </button>
                   <Link to="/family">{t("family")}</Link>
                   <Link to="/settings">{t("settings")}</Link>
-                  {author && (
-                    <>
-                      <Link to="/teacher/workspace">{t("teacher")}</Link>
-                      <Link to="/teacher/courses">
-                        {lang === "sq"
-                          ? "Publiko materiale"
-                          : "Publish learning content"}
-                      </Link>
-                    </>
-                  )}
                   {staff && <Link to="/admin">{t("admin")}</Link>}
                   <button
                     onClick={() => {

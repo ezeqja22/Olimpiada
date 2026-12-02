@@ -15,7 +15,10 @@ const utcMillis = (s) =>
   Date.parse(/[zZ]|[+-]\d{2}:\d{2}$/.test(s) ? s : s + "Z");
 const readUTC = (s) =>
   new Date(utcMillis(s)).toLocaleString("sq-AL", { timeZone: "Europe/Tirane" });
-export default function CourseHub() {
+export default function CourseHub({ classroomId = null, lessonId = null, embedded = false }) {
+  const {lang}=useLanguage();
+  const t=(sq,en)=>lang==="en"?en:sq;
+  const kindLabel=k=>lang==="en"?k:({material:"material",homework:"detyrë",test:"test"}[k]||k);
   const [items, setItems] = useState([]),
     [status, setStatus] = useState("loading"),
     [retry, setRetry] = useState(0),
@@ -32,7 +35,7 @@ export default function CourseHub() {
     let live = true;
     setStatus("loading");
     axios
-      .get(API + "/core/courses/items", { headers: hdr() })
+      .get(API + "/core/courses/items", { headers: hdr(), params: { ...(classroomId ? {classroom_id: classroomId} : {}), ...(lessonId ? {lesson_id: lessonId} : {}) } })
       .then((r) => {
         if (live) {
           setItems(r.data);
@@ -45,7 +48,7 @@ export default function CourseHub() {
     return () => {
       live = false;
     };
-  }, [retry]);
+  }, [retry,classroomId,lessonId]);
   useEffect(() => {
     if (!active || !attempt || attempt.submitted || active.my_attempt?.submitted_at) return;
     const timer = setInterval(() => setNow(Date.now()), 1000);
@@ -62,7 +65,7 @@ export default function CourseHub() {
     return () => window.removeEventListener("beforeunload", before);
   }, [answer]);
   const leave = () =>
-    !answer || window.confirm("Leave this answer without submitting?");
+    !answer || window.confirm(t("Të largohesh pa dorëzuar përgjigjen?","Leave this answer without submitting?"));
   const open = (item) => {
     if (!leave()) return;
     setActive(item);
@@ -87,7 +90,7 @@ export default function CourseHub() {
       setActive({ ...active, body: r.data.body });
     } catch (e) {
       setNotice(
-        e.response?.data?.detail || "Could not start the test. Try again.",
+        e.response?.data?.detail || t("Testi nuk filloi. Provo përsëri.","Could not start the test. Try again."),
       );
     } finally {
       setBusy(false);
@@ -106,13 +109,13 @@ export default function CourseHub() {
       setAnswer("");
       setActive(null);
       setNotice(
-        "Answer submitted. Your result and feedback will appear with this item after review.",
+        t("Përgjigjja u dorëzua. Rezultati dhe komenti do të shfaqen pas vlerësimit.","Answer submitted. Your result and feedback will appear with this item after review."),
       );
       setRetry((x) => x + 1);
     } catch (e) {
       setNotice(
         e.response?.data?.detail ||
-          "Could not submit. Your answer is still here; please try again.",
+          t("Dorëzimi dështoi. Përgjigjja është ende këtu; provo përsëri.","Could not submit. Your answer is still here; please try again."),
       );
     } finally {
       setBusy(false);
@@ -127,22 +130,24 @@ export default function CourseHub() {
   const submitted = active?.my_attempt?.submitted_at || attempt?.submitted;
   const visible = items.filter(
     (i) =>
+      (!classroomId || Number(i.classroom_id) === Number(classroomId)) &&
+      (!lessonId || Number(i.lesson_id) === Number(lessonId)) &&
       (!subject || i.subject === subject) &&
       (i.title + " " + i.subject).toLowerCase().includes(query.toLowerCase()),
   );
   return <main id="main-content" className="learning-workspace">
-    <div className="learning-heading"><SitePageIntro contentKey="page_courses" title="Materials, homework and tests" subtitle="Choose a subject, read materials and review your progress."/><nav aria-label="Learning links"><Link to="/learning-resources">Learning resources ↗</Link><Link to="/tutoring">Request tutoring ↗</Link></nav></div>
-    <div className="learning-overview"><div><span>Available</span><strong>{items.length}</strong><small>materials & activities</small></div><div><span>Your work</span><strong>{items.filter(i=>i.my_attempt&&!i.my_attempt.submitted_at).length}</strong><small>in progress</small></div><div><span>Submitted</span><strong>{items.filter(i=>i.my_attempt?.submitted_at).length}</strong><small>completed activities</small></div></div>
+    <div className="learning-heading"><SitePageIntro contentKey="page_courses" title={t("Materiale, detyra dhe teste","Materials, homework and tests")} subtitle={t("Zgjidh lëndën, lexo materialet dhe shiko përparimin.","Choose a subject, read materials and review your progress.")}/>{!embedded&&<nav aria-label={t("Lidhjet mësimore","Learning links")}><Link to="/learning">{t("Mësimi","Learning")} ↗</Link></nav>}</div>
+    <div className="learning-overview"><div><span>{t("Në dispozicion","Available")}</span><strong>{items.length}</strong><small>{t("materiale dhe aktivitete","materials & activities")}</small></div><div><span>{t("Puna jote","Your work")}</span><strong>{items.filter(i=>i.my_attempt&&!i.my_attempt.submitted_at).length}</strong><small>{t("në vazhdim","in progress")}</small></div><div><span>{t("Dorëzuar","Submitted")}</span><strong>{items.filter(i=>i.my_attempt?.submitted_at).length}</strong><small>{t("aktivitete të përfunduara","completed activities")}</small></div></div>
     {notice&&<p className="ol-status" role="status">{notice}</p>}
     <div className={'learning-layout'+(active?' learning-layout--reading':'')}>
-      <section className="learning-catalog" aria-label="Materials catalog">
-        <div className="learning-filter"><label>Search materials<input className="p1-input" type="search" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Title or subject"/></label><label>Subject<select className="p1-select" value={subject} onChange={e=>setSubject(e.target.value)}><option value="">All subjects</option>{[...new Set(items.map(i=>i.subject))].map(s=><option key={s}>{s}</option>)}</select></label></div>
-        {status==='loading'&&<p role="status">Loading materials…</p>}
-        {status==='error'&&<div role="alert" className="ol-status">Materials could not load. <button onClick={()=>setRetry(x=>x+1)}>Retry</button></div>}
+      <section className="learning-catalog" aria-label={t("Katalogu i materialeve","Materials catalog")}>
+        <div className="learning-filter"><label>{t("Kërko materiale","Search materials")}<input className="p1-input" type="search" value={query} onChange={e=>setQuery(e.target.value)} placeholder={t("Titulli ose lënda","Title or subject")}/></label><label>{t("Lënda","Subject")}<select className="p1-select" value={subject} onChange={e=>setSubject(e.target.value)}><option value="">{t("Të gjitha lëndët","All subjects")}</option>{[...new Set(items.map(i=>i.subject))].map(s=><option key={s}>{s}</option>)}</select></label></div>
+        {status==='loading'&&<p role="status">{t("Duke ngarkuar materialet…","Loading materials…")}</p>}
+        {status==='error'&&<div role="alert" className="ol-status">{t("Materialet nuk u ngarkuan.","Materials could not load.")} <button onClick={()=>setRetry(x=>x+1)}>{t("Riprovo","Retry")}</button></div>}
         <div className="learning-list">{visible.map((item,index)=><article className={'learning-item'+(active?.id===item.id?' learning-item--selected':'')} key={item.id}>
-          <span className="learning-item__number">{String(index+1).padStart(2,'0')}</span><div className="learning-item__description"><div className="learning-item__meta"><span>{item.kind}</span><span>{item.subject}</span>{item.duration_minutes&&<span>{item.duration_minutes} min</span>}</div><h2>{item.title}</h2><p>{item.due_at?'Due '+readUTC(item.due_at):'No due date'}</p>{item.my_attempt&&<span className="learning-item__progress">{item.my_attempt.graded_at?'Reviewed · '+item.my_attempt.score+'/100':item.my_attempt.submitted_at?'Submitted · awaiting review':'In progress'}</span>}</div><button className="learning-item__open" onClick={()=>open(item)} aria-current={active?.id===item.id?'true':undefined}>View {item.kind}<span aria-hidden="true"> ↗</span></button>
+          <span className="learning-item__number">{String(index+1).padStart(2,'0')}</span><div className="learning-item__description"><div className="learning-item__meta"><span>{kindLabel(item.kind)}</span><span>{item.subject}</span>{item.duration_minutes&&<span>{item.duration_minutes} min</span>}</div><h2>{item.title}</h2><p>{item.due_at?t("Afati ","Due ")+readUTC(item.due_at):t("Pa afat","No due date")}</p>{item.my_attempt&&<span className="learning-item__progress">{item.my_attempt.graded_at?t("Vlerësuar · ","Reviewed · ")+item.my_attempt.score+"/100":item.my_attempt.submitted_at?t("Dorëzuar · në pritje","Submitted · awaiting review"):t("Në vazhdim","In progress")}</span>}</div><button className="learning-item__open" onClick={()=>open(item)} aria-current={active?.id===item.id?'true':undefined}>{t("Shiko","View")} {kindLabel(item.kind)}<span aria-hidden="true"> ↗</span></button>
         </article>)}</div>
-        {status==='ready'&&!visible.length&&<p className="learning-empty">No materials match this selection.</p>}
+        {status==='ready'&&!visible.length&&<p className="learning-empty">{t("Nuk ka materiale për këtë përzgjedhje.","No materials match this selection.")}</p>}
       </section>
       {active && (
         <section className="learning-reader">
@@ -157,23 +162,22 @@ export default function CourseHub() {
                 }
               }}
             >
-              Back to materials
+              {t("Kthehu te materialet","Back to materials")}
             </button>
           </div>
           <p>{active.instructions}</p>
-          {active.due_at && <p>Due: {readUTC(active.due_at)}</p>}
+          {active.due_at && <p>{t("Afati:","Due:")} {readUTC(active.due_at)}</p>}
           {active.kind === "test" && !attempt && !submitted ? (
             <>
               <p>
-                Duration: {active.duration_minutes} minutes. Starting begins a
-                server-controlled timer. Leaving this page does not pause it.
+                {t("Kohëzgjatja:","Duration:")} {active.duration_minutes} {t("minuta. Nisja aktivizon kohëmatësin e serverit. Largimi nga faqja nuk e ndalon.","minutes. Starting begins a server-controlled timer. Leaving this page does not pause it.")}
               </p>
               <button className="p1-btn" disabled={busy} onClick={start}>
                 {busy
-                  ? "Starting…"
+                  ? t("Duke filluar…","Starting…")
                   : active.my_attempt
-                    ? "Resume test"
-                    : "Start timed test"}
+                    ? t("Vazhdo testin","Resume test")
+                    : t("Fillo testin me kohëmatës","Start timed test")}
               </button>
             </>
           ) : (
@@ -181,20 +185,20 @@ export default function CourseHub() {
           )}
           {attempt && !submitted && (
             <p role="timer">
-              Time remaining: {Math.floor(seconds / 60)}:
+              {t("Koha e mbetur:","Time remaining:")} {Math.floor(seconds / 60)}:
               {String(seconds % 60).padStart(2, "0")}
             </p>
           )}
           {submitted ? (
             <div className="ol-status">
-              <strong>Submitted</strong>
+              <strong>{t("Dorëzuar","Submitted")}</strong>
               {active.my_attempt?.graded_at ? (
                 <p>
-                  Score: {active.my_attempt.score}/100 ·{" "}
+                  {t("Pikët:","Score:")} {active.my_attempt.score}/100 ·{" "}
                   {active.my_attempt.feedback}
                 </p>
               ) : (
-                <p>Awaiting review.</p>
+                <p>{t("Në pritje të vlerësimit.","Awaiting review.")}</p>
               )}
             </div>
           ) : (
@@ -202,7 +206,7 @@ export default function CourseHub() {
             (active.kind !== "test" || attempt) && (
               <form className="p1-form" onSubmit={submit}>
                 <label>
-                  Your answer
+                  {t("Përgjigjja jote","Your answer")}
                   <textarea
                     className="p1-input"
                     rows={8}
@@ -216,10 +220,10 @@ export default function CourseHub() {
                   disabled={busy || (active.kind === "test" && seconds <= 0)}
                 >
                   {busy
-                    ? "Submitting…"
+                    ? t("Duke dorëzuar…","Submitting…")
                     : seconds === 0
-                      ? "Time expired"
-                      : "Submit answer"}
+                      ? t("Koha mbaroi","Time expired")
+                      : t("Dorëzo përgjigjen","Submit answer")}
                 </button>
               </form>
             )
@@ -231,7 +235,7 @@ export default function CourseHub() {
   </main>;
 }
 
-export function AdminCourses() {
+export function AdminCourses({ rooms = [], initialRoom = null, initialLesson = null, approvedSubjects = null, embedded = false }) {
   const {lang} = useLanguage();
   const t = (sq,en) => lang === "en" ? en : sq;
   const kindLabel = kind => ({material:t("Material","Material"),homework:t("Detyrë","Assignment"),test:t("Test me kohëmatës","Timed test")}[kind] || kind);
@@ -241,9 +245,11 @@ export function AdminCourses() {
     [busy, setBusy] = useState(false);
   const [item, setItem] = useState({
       forum_id: null,
+      classroom_id: initialRoom ? Number(initialRoom) : null,
+      lesson_id: initialLesson ? Number(initialLesson) : null,
       kind: "material",
       title: "",
-      subject: "Mathematics",
+      subject: rooms.find(r=>r.id===Number(initialRoom))?.subject || approvedSubjects?.[0] || "Mathematics",
       instructions: "",
       body: "",
       published_at: "",
@@ -266,6 +272,7 @@ export function AdminCourses() {
   useEffect(() => {
     reload();
   }, []);
+  const selectedRoom=rooms.find(r=>r.id===item.classroom_id);
   const submit = async (e) => {
     e.preventDefault();
     if (busy) return;
@@ -291,11 +298,13 @@ export function AdminCourses() {
   };
   return (
     <main className="publishing-workspace">
-      <PublishingHeader eyebrow={t("Të nxënit / Publikimi", "Learning / Publishing")} title={t("Materiale dhe Teste", "Materials & tests")} description={t("Përgatit materialin, cakto klasën dhe programo publikimin. Datat shfaqen në orën lokale të pajisjes.", "Prepare materials, select a class and schedule publication. Dates are shown in your device's local time.")} to="/courses" linkLabel={t("Shiko materialet", "View materials")} />
+      <PublishingHeader eyebrow={t("Të nxënit / Publikimi", "Learning / Publishing")} title={t("Materiale dhe Teste", "Materials & tests")} description={t("Përgatit materialin, cakto klasën dhe programo publikimin. Datat shfaqen në orën lokale të pajisjes.", "Prepare materials, select a class and schedule publication. Dates are shown in your device's local time.")} to="/learning?tab=materials" linkLabel={t("Shiko materialet", "View materials")} />
       <div className="publishing-columns">
       <form className="publishing-section publishing-form" onSubmit={submit}>
         <header><h2>{t("Përgatit përmbajtjen", "Prepare content")}</h2><p>{t("Material, detyrë ose test me kohëmatës.", "Material, assignment or timed test.")}</p></header>
-        {classes.length > 0 && (
+        {rooms.length>0&&<label>{t("Grupi mësimor","Classroom")}<select className="p1-select" value={item.classroom_id||""} onChange={e=>{const r=rooms.find(r=>r.id===Number(e.target.value));setItem({...item,classroom_id:r?.id||null,lesson_id:null,forum_id:null,subject:r?.subject||approvedSubjects?.[0]||item.subject});}}><option value="">{t("Pa grup mësimor","No classroom")}</option>{rooms.map(r=><option key={r.id} value={r.id}>{r.title}</option>)}</select></label>}
+        {selectedRoom&&<label>{t("Leksioni (opsional)","Lesson (optional)")}<select className="p1-select" value={item.lesson_id||""} onChange={e=>setItem({...item,lesson_id:Number(e.target.value)||null})}><option value="">{t("I gjithë grupi","Entire classroom")}</option>{selectedRoom.lessons.map(l=><option key={l.id} value={l.id}>{l.title}</option>)}</select></label>}
+        {!item.classroom_id&&classes.length > 0 && (
           <label>
             {t("Klasa/forumi (i detyrueshëm për mësuesit)", "Class/forum (required for teachers)")}
             <select
@@ -303,7 +312,7 @@ export function AdminCourses() {
               required
               value={item.forum_id || ""}
               onChange={(e) =>
-                setItem({ ...item, forum_id: Number(e.target.value) || null })
+                setItem({ ...item, forum_id: Number(e.target.value) || null, classroom_id:null, lesson_id:null })
               }
             >
               <option value="">{t("Zgjidh klasën", "Choose class")}</option>
@@ -342,8 +351,10 @@ export function AdminCourses() {
             className="p1-input"
             required
             value={item.subject}
+            readOnly={!!selectedRoom}
             onChange={(e) => setItem({ ...item, subject: e.target.value })}
-          />
+            list="approved-course-subjects"
+          /><datalist id="approved-course-subjects">{(approvedSubjects||[]).map(s=><option key={s} value={s}/>)}</datalist>
         </label>
         <label>
           {t("Udhëzimet", "Instructions")}
@@ -413,10 +424,10 @@ export function AdminCourses() {
       <section className="publishing-section publishing-history">
         <h2>{t("Historiku i publikimeve", "Your publishing history")}</h2>
         <p>
-          {t("Materialet e programuara shfaqen pas publikimit për nxënësit me qasje në forumin e zgjedhur.", "Scheduled items become visible after publication to learners with access to the selected forum.")} <Link to="/courses">{t("Hap materialet", "Open learning")}</Link>
+          {t("Materialet e programuara shfaqen pas publikimit për nxënësit me qasje në forumin e zgjedhur.", "Scheduled items become visible after publication to learners with access to the selected forum.")} <Link to="/learning?tab=materials">{t("Hap materialet", "Open learning")}</Link>
         </p>
         {published.map((i) => (
-          <article key={i.id}><h3>{i.title}</h3><p>{kindLabel(i.kind)} · {i.subject}</p><p>{readUTC(i.published_at)}</p><Link to="/courses">{t("Hap materialet", "Open learning")} →</Link></article>
+          <article key={i.id}><h3>{i.title}</h3><p>{kindLabel(i.kind)} · {i.subject}</p><p>{readUTC(i.published_at)}</p><Link to="/learning?tab=materials">{t("Hap materialet", "Open learning")} →</Link></article>
         ))}
       </section>
       </div>

@@ -39,6 +39,7 @@ const AdminContent = lazy(() => import("./AdminContent"));
 const WeeklyPage = lazy(() => import("./WeeklyPage"));
 const AdminWeekly = lazy(() => import("./WeeklyPage").then(m => ({default:m.AdminWeekly})));
 const CourseHub = lazy(() => import("./CourseHub"));
+const AcademicLearning = lazy(() => import("./LearningHub"));
 const AdminCourses = lazy(() => import("./CourseHub").then(m => ({default:m.AdminCourses})));
 const TeacherApplicationPage = lazy(() => import("./ExperiencePages").then(m => ({default:m.TeacherApplicationPage})));
 const TeacherWorkspace = lazy(() => import("./ExperiencePages").then(m => ({default:m.TeacherWorkspace})));
@@ -112,16 +113,18 @@ function App() {
               <Route path="/explore" element={<ConnectedPage><Explore /></ConnectedPage>} />
               <Route path="/library/:id?" element={<ConnectedPage><Library /></ConnectedPage>} />
               <Route path="/olympiads/:slug?" element={<ConnectedPage><Olympiads /></ConnectedPage>} />
-              <Route path="/courses" element={<ProtectedRoute><ConnectedPage><CourseHub /></ConnectedPage></ProtectedRoute>} />
+              <Route path="/learning" element={<ProtectedRoute><AcademicLearning /></ProtectedRoute>} />
+              <Route path="/calendar" element={<Navigate to="/learning?tab=calendar" replace />} />
+              <Route path="/courses" element={<Navigate to="/learning?tab=materials" replace />} />
               <Route path="/weekly" element={<ConnectedPage><WeeklyPage /></ConnectedPage>} />
               <Route path="/forum-catalog" element={<Navigate to="/forums" replace />} />
               <Route path="/teacher/apply" element={<ConnectedPage><TeacherApplicationPage /></ConnectedPage>} />
-              <Route path="/teacher/workspace" element={<ProtectedRoute><ConnectedPage><TeacherWorkspace /></ConnectedPage></ProtectedRoute>} />
+              <Route path="/teacher/workspace" element={<Navigate to="/learning?tab=assessment" replace />} />
               <Route path="/faq" element={<FAQPage />} />
               <Route path="/support" element={<SupportPage />} />
               <Route path="/family" element={<ProtectedRoute><ConnectedPage><FamilyPage /></ConnectedPage></ProtectedRoute>} />
-              <Route path="/teacher/courses" element={<ProtectedRoute><ConnectedPage><AdminCourses /></ConnectedPage></ProtectedRoute>} />
-              <Route path="/tutoring" element={<ProtectedRoute><ConnectedPage><Tutoring /></ConnectedPage></ProtectedRoute>} />
+              <Route path="/teacher/courses" element={<Navigate to="/learning?tab=publish" replace />} />
+              <Route path="/tutoring" element={<Navigate to="/learning?tab=tutoring" replace />} />
               <Route
                 path="/feed"
                 element={
@@ -256,6 +259,7 @@ function App() {
                 <Route path="content" element={<AdminContent />} />
                 <Route path="weekly" element={<AdminWeekly />} />
                 <Route path="courses" element={<AdminCourses />} />
+                <Route path="learning" element={<AcademicLearning adminMode />} />
                 <Route path="library" element={<AdminLibrary />} />
                 <Route path="olympiads" element={<AdminOlympiads />} />
                 <Route path="teachers" element={<AdminTeachers />} />
@@ -265,7 +269,7 @@ function App() {
                 <Route path="support" element={<AdminSupport />} />
                 <Route path="parents" element={<AdminParents />} />
               </Route>
-            <Route path="/learning-resources" element={<ProtectedRoute><ConnectedPage><Learning/></ConnectedPage></ProtectedRoute>}/><Route path="*" element={<ConnectedPage><main id="main-content" className="p1-wrap"><h1>Page not found</h1><p>This address does not match a page.</p><Link to="/homepage">Home</Link> · <Link to="/forums">Forums</Link> · <Link to="/feed">Problems</Link></main></ConnectedPage>}/>
+            <Route path="/learning-resources" element={<Navigate to="/learning?tab=resources" replace />}/><Route path="*" element={<ConnectedPage><main id="main-content" className="p1-wrap"><h1>Page not found</h1><p>This address does not match a page.</p><Link to="/homepage">Home</Link> · <Link to="/forums">Forums</Link> · <Link to="/feed">Problems</Link></main></ConnectedPage>}/>
             </Routes></RouteLoadBoundary></PlatformSurface>
           </ConfirmProvider>
         </ToastProvider>

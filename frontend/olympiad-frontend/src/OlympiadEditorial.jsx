@@ -1,0 +1,23 @@
+import React from "react";
+import {ArrowUp, ArrowDown, Plus, Trash2, ExternalLink, Trophy, CalendarDays} from "lucide-react";
+import "./OlympiadEditorial.css";
+
+export function EditorialCover({row, sq}) {
+  return <div className="oe-cover">{row.editorial?.photo_url ? <img src={row.editorial.photo_url} alt={row.name} loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={e=>e.currentTarget.hidden=true}/> : null}<svg viewBox="0 0 360 150" aria-hidden="true"><g stroke="currentColor" fill="none" opacity=".22"><circle cx="280" cy="75" r="65"/><circle cx="280" cy="75" r="42"/><path d="M215 75H345M280 10V140M224 105 280 10 336 105Z M190 150 360 0"/></g><text x="24" y="106" fontSize="72" opacity=".19" fill="currentColor">∑</text></svg><span>{row.acronym}</span></div>
+}
+
+export function Roadmap({row,sq}) {
+ const road=row.editorial?.roadmap?.length?row.editorial.roadmap:row.steps.map((step,i)=>[sq?"Hapi "+(i+1):"Step "+(i+1),"",step]);
+ return <><ol className="oe-roadmap">{road.map(([title,period,description],i)=><li key={i}><span className="oe-step">{String(i+1).padStart(2,"0")}</span><div>{period&&<small><CalendarDays size={13}/>{period}</small>}<strong>{title}</strong><p>{description}</p></div></li>)}</ol><p className="oe-note">{sq?"Skemë orientuese; kriteret, datat dhe seleksionimi konfirmohen për çdo edicion.":"Indicative route; dates and selection criteria are confirmed for each edition."}</p></>;
+}
+export function EditorialFacts({row,sq}) {
+ const e=row.editorial||{};
+ return <>{e.fact&&<section className="oe-fact"><Trophy size={23}/><div><h3>{sq?"Shqipëria në këtë garë":"Albania in this competition"}</h3><p>{e.fact}</p>{e.fact_url&&<a href={e.fact_url} target="_blank" rel="noreferrer">{sq?"Burimi":"Source"} <ExternalLink size={14}/></a>}</div></section>}{e.organizers?.length>0&&<section className="oe-organizers"><h3>{sq?"Organizatorët dhe institucionet":"Organizers and institutions"}</h3><div className="catalog-links">{e.organizers.map(([name,url],i)=><a key={i} href={url} target="_blank" rel="noreferrer">{name} <ExternalLink size={14}/></a>)}</div></section>}{e.photo_credit&&<p className="oe-note">{sq?"Foto: ":"Photo: "}{e.photo_credit}</p>}</>;
+}
+export function EditorialEditor({value,onChange,sq}) {
+ const e=value||{}, t=(a,b)=>sq?a:b;
+ const update=(key,val)=>onChange({...e,[key]:val});
+ function rows(key,labels){const list=e[key]||[]; const change=(i,j,v)=>update(key,list.map((r,n)=>n===i?r.map((s,k)=>k===j?v:s):r)); const move=(i,d)=>{const next=list.map(r=>[...r]);[next[i],next[i+d]]=[next[i+d],next[i]];update(key,next);};
+ return <div className="oe-builder"><h4>{key==="roadmap"?t("Skema e kualifikimit","Qualification roadmap"):t("Organizatorët","Organizers")}</h4>{list.map((r,i)=><div className="oe-editor-row" key={i}><div className="oe-row-top"><strong>{i+1}</strong><button type="button" disabled={!i} aria-label={t("Lart","Up")} onClick={()=>move(i,-1)}><ArrowUp size={16}/></button><button type="button" disabled={i===list.length-1} aria-label={t("Poshtë","Down")} onClick={()=>move(i,1)}><ArrowDown size={16}/></button><button type="button" aria-label={t("Hiq","Remove")} onClick={()=>update(key,list.filter((_,n)=>n!==i))}><Trash2 size={16}/></button></div>{labels.map((label,j)=><label key={j}>{label}<input className="p1-input" required type={key==="organizers"&&j===1?"url":"text"} maxLength={key==="organizers"&&j===1?500:250} value={r[j]||""} onChange={event=>change(i,j,event.target.value)}/></label>)}</div>)}<button type="button" className="p1-btn alt" disabled={list.length>=10} onClick={()=>update(key,[...list,labels.map(()=>"")])}><Plus size={16}/> {key==="roadmap"?t("Shto fazë","Add stage"):t("Shto organizator","Add organizer")}</button></div>;}
+ return <section className="oe-admin"><h3>{t("Udhërrëfyesi i garës","Competition guide")}</h3>{rows("roadmap",[t("Faza","Stage"),t("Periudha","Period"),t("Përshkrimi","Description")])}{rows("organizers",[t("Organizatori","Organization"),"URL"])}<label>{t("Fakt për Shqipërinë","Fact about Albania")}<textarea className="p1-input" rows={3} maxLength={1500} value={e.fact||""} onChange={v=>update("fact",v.target.value)}/></label>{[["fact_url",t("Burimi i faktit","Fact source")],["photo_url",t("Adresa HTTPS e fotografisë","HTTPS photo URL")],["photo_credit",t("Autori / burimi i fotografisë","Photo credit")]].map(([key,label])=><label key={key}>{label}<input className="p1-input" type={key.endsWith("_url")?"url":"text"} maxLength={500} value={e[key]||""} onChange={v=>update(key,v.target.value)}/></label>)}{e.roadmap?.length>0&&<div className="oe-preview"><h4>{t("Pamje paraprake","Live preview")}</h4><Roadmap row={{editorial:e,steps:[]}} sq={sq}/></div>}</section>;
+}

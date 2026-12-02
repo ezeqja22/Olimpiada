@@ -31,6 +31,8 @@ class WeeklyReview(BaseModel):
 class ItemCreate(BaseModel):
     kind: str
     forum_id: int | None = None
+    classroom_id: int | None = None
+    lesson_id: int | None = None
     title: str = Field(min_length=2, max_length=250)
     subject: str = Field(min_length=2, max_length=100)
     instructions: str = Field(default="", max_length=2000)
@@ -228,8 +230,22 @@ def forum_catalog(user: User = Depends(get_verified_user), db: Session = Depends
             for f in db.query(Forum).filter(Forum.is_approved.is_(True))
             .order_by(Forum.created_at.desc()).limit(500).all()]
 
+def can_access_course(item, user, db):
+    from learning import can_access_classroom, is_admin
+    from learning_models import Lesson, Classroom
+    if item.classroom_id is not None:
+        if not can_access_classroom(db, item.classroom_id, user):
+            return False
+        if item.lesson_id is not None:
+            lesson = db.get(Lesson, item.lesson_id)
+            room = db.get(Classroom, item.classroom_id)
+            if not lesson or lesson.classroom_id != room.id or (not lesson.published and not (is_admin(user) or room.teacher_id == user.id)):
+                return False
+        return True
+    return not item.forum_id or can_enter_forum(user, db.get(Forum, item.forum_id), db)
+
 def serialize_item(item, include_body=True):
-    return {"id": item.id, "kind": item.kind, "title": item.title,
+    return {"id": item.id, "classroom_id": item.classroom_id, "lesson_id": item.lesson_id, "kind": item.kind, "title": item.title,
             "subject": item.subject, "instructions": item.instructions,
             "body": item.body if include_body else None, "published_at": item.published_at,
             "due_at": item.due_at, "duration_minutes": item.duration_minutes}
@@ -239,6 +255,20 @@ def add_course_item(data: ItemCreate, user: User = Depends(get_verified_user),
                     db: Session = Depends(get_db)):
     if user.role not in ("teacher", "admin", "super_admin") and not user.is_superuser:
         raise HTTPException(403, "Only teachers and admins may publish course materials")
+    from learning import require_teacher, classroom_owner, validate_subject, throttle
+    from learning_models import Classroom, Lesson
+    require_teacher(user, db)
+    throttle(db, user)
+    validate_subject(db, user, data.subject)
+    if data.classroom_id is not None:
+        room = classroom_owner(db, data.classroom_id, user)
+        db.query(Classroom.id).filter_by(id=room.id).with_for_update().one()
+        if data.forum_id is not None or data.subject != room.subject:
+            raise HTTPException(422, "Use the classroom subject and one audience")
+        if data.lesson_id is not None and not db.query(Lesson.id).filter_by(id=data.lesson_id, classroom_id=room.id).first():
+            raise HTTPException(422, "Lesson does not belong to classroom")
+    elif data.lesson_id is not None:
+        raise HTTPException(422, "Lesson requires classroom")
     if data.forum_id and not can_enter_forum(user, db.get(Forum, data.forum_id), db):
         raise HTTPException(403, "You need access to this forum")
     if data.kind not in ("material", "homework", "test"):
@@ -253,14 +283,23 @@ def add_course_item(data: ItemCreate, user: User = Depends(get_verified_user),
     return {"id": item.id}
 
 @router.get("/courses/items")
-def course_items(user: User = Depends(get_verified_user), db: Session = Depends(get_db)):
+def course_items(classroom_id: int | None = None, lesson_id: int | None = None, user: User = Depends(get_verified_user), db: Session = Depends(get_db)):
     require_feature(user, "material")
     now = datetime.utcnow()
     q = db.query(CourseItem).filter(CourseItem.published_at <= now)
+    if classroom_id is not None:
+        from learning import can_access_classroom
+        if not can_access_classroom(db, classroom_id, user):
+            raise HTTPException(404, "Classroom not found")
+        q = q.filter(CourseItem.classroom_id == classroom_id)
+    if lesson_id is not None:
+        if classroom_id is None:
+            raise HTTPException(422, "Lesson requires classroom")
+        q = q.filter(CourseItem.lesson_id == lesson_id)
     visible = []
     attempts = {a.item_id:a for a in db.query(CourseAttempt).filter_by(student_id=user.id).all()}
     for item in q.order_by(CourseItem.published_at.desc()).limit(300).all():
-        if item.forum_id and not can_enter_forum(user, db.get(Forum, item.forum_id), db):
+        if not can_access_course(item, user, db):
             continue
         # Teacher accounts also participate as ordinary learners. A teacher's
         # badge alone must not reveal another author's timed test before start.
@@ -291,7 +330,7 @@ def start_test(item_id: int, user: User = Depends(get_verified_user), db: Sessio
     if not item or item.kind != "test":
         raise HTTPException(404, "Test not found")
     require_feature(user, "test")
-    if item.forum_id and not can_enter_forum(user, db.get(Forum, item.forum_id), db):
+    if not can_access_course(item, user, db):
         raise HTTPException(403, "Not authorized for this classroom")
     now = datetime.utcnow()
     if now < item.published_at or (item.due_at and now >= item.due_at):
@@ -320,7 +359,7 @@ def submit_test(item_id: int, data: ItemSubmit, user: User = Depends(get_verifie
     if not item or item.kind not in ("test", "homework"):
         raise HTTPException(404, "Assignment not found")
     require_feature(user, "test" if item.kind == "test" else "material")
-    if item.forum_id and not can_enter_forum(user, db.get(Forum, item.forum_id), db):
+    if not can_access_course(item, user, db):
         raise HTTPException(403, "Not authorized for this classroom")
     now = datetime.utcnow()
     if now < item.published_at or (item.due_at and now > item.due_at):

@@ -153,6 +153,9 @@ def assign_teacher(data:AssignmentData,user:User=Depends(get_verified_user),
 
 @router.get("/teacher/classes")
 def my_classes(user:User=Depends(get_verified_user),db:Session=Depends(get_db)):
+    from learning import is_admin
+    if is_admin(user):
+        return [{"id":f.id,"title":f.title,"subject":f.subject} for f in db.query(Forum).order_by(Forum.id).limit(500).all()]
     if user.role!="teacher":
         raise HTTPException(403,"Teacher only")
     a=db.query(TeacherApplication).filter_by(user_id=user.id,status="approved").first()
@@ -318,8 +321,10 @@ class GradeData(BaseModel):
     feedback: str = Field(default="",max_length=4000)
 
 def assigned_teacher(user,forum_id,db):
-    if user.role!="teacher":
-        raise HTTPException(403,"Only teachers can use this route")
+    from learning import require_teacher, is_admin
+    require_teacher(user,db)
+    if not is_admin(user) and not db.query(TeacherForumAssignment.id).filter_by(teacher_id=user.id,forum_id=forum_id).first():
+        raise HTTPException(403,"Teacher not assigned to this class")
     if not can_enter_forum(user,db.get(Forum,forum_id),db):
         raise HTTPException(403,"Teacher not assigned to this class")
 
@@ -348,11 +353,25 @@ def create_meeting(data:MeetData,user:User=Depends(get_verified_user),db:Session
                             "title":data.title,"link":"/forum/"+str(forum.id)})
     db.commit();return {"message_id":message.id}
 
+def authorize_course_grading(user,item,db):
+    from learning import classroom_owner, require_teacher, is_admin
+    require_teacher(user,db)
+    if item.classroom_id is not None:
+        classroom_owner(db,item.classroom_id,user)
+    elif item.forum_id:
+        # Preserve authors' access to their own coursework in accessible public forums.
+        if not is_admin(user) and item.created_by != user.id and not db.query(TeacherForumAssignment.id).filter_by(teacher_id=user.id,forum_id=item.forum_id).first():
+            raise HTTPException(403,"Teacher not assigned to this class")
+        if not can_enter_forum(user,db.get(Forum,item.forum_id),db):
+            raise HTTPException(403,"Teacher not assigned to this class")
+    else:
+        raise HTTPException(404,"Class assignment not found")
+
 @router.get("/teacher/courses/{item_id}/submissions")
 def teacher_submissions(item_id:int,user:User=Depends(get_verified_user),db:Session=Depends(get_db)):
     item=db.get(CourseItem,item_id)
-    if not item or not item.forum_id:raise HTTPException(404,"Class assignment not found")
-    assigned_teacher(user,item.forum_id,db)
+    if not item:raise HTTPException(404,"Class assignment not found")
+    authorize_course_grading(user,item,db)
     return [{"attempt_id":a.id,"student_id":a.student_id,"answers":a.answers,
              "submitted_at":a.submitted_at,"score":a.score,"feedback":a.feedback}
              for a in db.query(CourseAttempt).filter_by(item_id=item_id)
@@ -363,9 +382,9 @@ def grade_submission(attempt_id:int,data:GradeData,user:User=Depends(get_verifie
                      db:Session=Depends(get_db)):
     a=db.query(CourseAttempt).filter_by(id=attempt_id).with_for_update().first()
     item=db.get(CourseItem,a.item_id) if a else None
-    if not item or not item.forum_id or not a.submitted_at:
+    if not item or not a.submitted_at:
         raise HTTPException(404,"Submitted assignment not found")
-    assigned_teacher(user,item.forum_id,db)
+    authorize_course_grading(user,item,db)
     a.score=data.score;a.feedback=data.feedback;a.graded_at=datetime.utcnow()
     student=db.get(User,a.student_id)
     if student:enqueue_notice(db,student,"new_result",
@@ -375,10 +394,19 @@ def grade_submission(attempt_id:int,data:GradeData,user:User=Depends(get_verifie
 
 @router.get("/teacher/courses")
 def teacher_course_list(user:User=Depends(get_verified_user),db:Session=Depends(get_db)):
-    if user.role!="teacher":raise HTTPException(403,"Teacher access required")
-    assignments=db.query(TeacherForumAssignment.forum_id).filter_by(teacher_id=user.id).all()
-    return [{"id":i.id,"title":i.title,"kind":i.kind,"forum_id":i.forum_id}
-            for i in db.query(CourseItem).filter(CourseItem.forum_id.in_([v[0] for v in assignments])).all()]
+    from learning import require_teacher, is_admin
+    from learning_models import Classroom
+    require_teacher(user,db)
+    assignments=db.query(TeacherForumAssignment.forum_id)
+    rooms=db.query(Classroom.id).filter_by(archived=False)
+    if not is_admin(user):
+        assignments=assignments.filter_by(teacher_id=user.id)
+        rooms=rooms.filter_by(teacher_id=user.id)
+    from phase2_routes import can_access_course
+    forum_items = CourseItem.forum_id.is_not(None) if is_admin(user) else (CourseItem.forum_id.in_(assignments) | ((CourseItem.created_by == user.id) & CourseItem.forum_id.is_not(None)))
+    return [{"id":i.id,"title":i.title,"kind":i.kind,"forum_id":i.forum_id,"classroom_id":i.classroom_id}
+            for i in db.query(CourseItem).filter(forum_items | CourseItem.classroom_id.in_(rooms)).limit(500).all()
+            if can_access_course(i,user,db)]
 
 
 class TemplateDispatch(BaseModel):
