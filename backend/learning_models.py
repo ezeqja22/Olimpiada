@@ -1,5 +1,5 @@
 """SQLAlchemy models for the academic planning workspace."""
-from sqlalchemy import CheckConstraint, Boolean, Column, Date, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
+from sqlalchemy import false, CheckConstraint, Boolean, Column, Date, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
 from database import Base
 
 class Classroom(Base):
@@ -10,7 +10,7 @@ class Classroom(Base):
     subject = Column(String(80), nullable=False)
     level = Column(String(80), nullable=False)
     description = Column(Text, nullable=False, default="")
-    archived = Column(Boolean, nullable=False, default=False, server_default="false")
+    archived = Column(Boolean, nullable=False, default=False, server_default=false())
 
 class Enrollment(Base):
     __tablename__ = "learning_enrollments"

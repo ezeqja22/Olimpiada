@@ -1,6 +1,6 @@
 import React,{useState,useEffect,useCallback} from "react";
 import {Link,useSearchParams} from "react-router-dom";
-import axios from "axios";
+import {api} from "./learningApi";
 import Header from "./components/Header";
 import {useLanguage} from "./context/LanguageContext";
 import Learning from "./Learning";
@@ -9,8 +9,6 @@ import TeacherWorkspace from "./TeacherWorkspace";
 import {Learning as Resources,Tutoring} from "./AccessPages";
 import "./Learning.css";
 
-export const api=axios.create({baseURL:(process.env.REACT_APP_API_URL||"http://127.0.0.1:8000")+"/learning"});
-api.interceptors.request.use(config=>{const token=localStorage.getItem("token");if(token)config.headers.Authorization="Bearer "+token;return config;});
 export default function LearningHub({adminMode=false}){
  const {lang}=useLanguage(),t=(sq,en)=>lang==="en"?en:sq;
  const [params,setParams]=useSearchParams(),[data,setData]=useState(null),[error,setError]=useState(false),[offset,setOffset]=useState(0);

@@ -195,6 +195,7 @@ def create_classroom(data: ClassroomInput, db: Session = Depends(get_db), user: 
     require_teacher(user, db)
     throttle(db, user)
     validate_subject(db, user, data.subject)
+    db.query(User.id).filter_by(id=user.id).with_for_update().one()
     if db.query(Classroom).filter_by(teacher_id=user.id, archived=False).count() >= 50:
         raise HTTPException(409, "Classroom limit reached")
     room = Classroom(teacher_id=user.id, **data.model_dump())
@@ -208,6 +209,8 @@ def update_classroom(classroom_id: int, data: ClassroomInput, db: Session = Depe
     throttle(db, user)
     room = classroom_owner(db, classroom_id, user)
     validate_subject(db, db.get(User, room.teacher_id), data.subject)
+    if data.subject != room.subject and db.query(CourseItem.id).filter_by(classroom_id=room.id).first():
+        raise HTTPException(409, "Cannot change the subject of a classroom with assignments")
     for key, value in data.model_dump().items():
         setattr(room, key, value)
     db.commit()
@@ -260,7 +263,9 @@ def leave_classroom(classroom_id: int, db: Session = Depends(get_db), user: User
 def unenroll(classroom_id: int, student_id: int, db: Session = Depends(get_db), user: User = Depends(get_verified_user)):
     throttle(db, user)
     classroom_owner(db, classroom_id, user)
-    db.query(Enrollment).filter_by(classroom_id=classroom_id, student_id=student_id).delete()
+    entry = db.query(Enrollment).filter_by(classroom_id=classroom_id, student_id=student_id, status="accepted").with_for_update().first()
+    if entry:
+        entry.status = "declined"
     db.commit()
     return {"ok": True}
 
@@ -301,6 +306,10 @@ def update_lesson(classroom_id: int, lesson_id: int, data: LessonInput, db: Sess
 def delete_lesson(classroom_id: int, lesson_id: int, db: Session = Depends(get_db), user: User = Depends(get_verified_user)):
     throttle(db, user)
     classroom_owner(db, classroom_id, user)
+    # Do not detach a draft-linked assignment and accidentally expose it.
+    db.query(Classroom.id).filter_by(id=classroom_id).with_for_update().one()
+    if db.query(CourseItem.id).filter_by(lesson_id=lesson_id, classroom_id=classroom_id).first():
+        raise HTTPException(409, "Lesson has linked materials; keep it unpublished instead")
     db.query(Lesson).filter_by(id=lesson_id, classroom_id=classroom_id).delete()
     db.commit()
     return {"ok": True}

@@ -239,7 +239,7 @@ def can_access_course(item, user, db):
         if item.lesson_id is not None:
             lesson = db.get(Lesson, item.lesson_id)
             room = db.get(Classroom, item.classroom_id)
-            if not lesson or (not lesson.published and not (is_admin(user) or room.teacher_id == user.id)):
+            if not lesson or lesson.classroom_id != room.id or (not lesson.published and not (is_admin(user) or room.teacher_id == user.id)):
                 return False
         return True
     return not item.forum_id or can_enter_forum(user, db.get(Forum, item.forum_id), db)
@@ -255,12 +255,18 @@ def add_course_item(data: ItemCreate, user: User = Depends(get_verified_user),
                     db: Session = Depends(get_db)):
     if user.role not in ("teacher", "admin", "super_admin") and not user.is_superuser:
         raise HTTPException(403, "Only teachers and admins may publish course materials")
-    from learning import require_teacher, classroom_owner, validate_subject
+    from learning import require_teacher, classroom_owner, validate_subject, throttle, is_admin
+    from models import TeacherForumAssignment
+    from learning_models import Classroom
     from learning_models import Lesson
     require_teacher(user, db)
+    throttle(db, user)
     validate_subject(db, user, data.subject)
+    if not is_admin(user) and data.classroom_id is None and (not data.forum_id or not db.query(TeacherForumAssignment.id).filter_by(teacher_id=user.id,forum_id=data.forum_id).first()):
+        raise HTTPException(403, "Choose an assigned forum or your classroom")
     if data.classroom_id is not None:
         room = classroom_owner(db, data.classroom_id, user)
+        db.query(Classroom.id).filter_by(id=room.id).with_for_update().one()
         if data.forum_id is not None or data.subject != room.subject:
             raise HTTPException(422, "Use the classroom subject and one audience")
         if data.lesson_id is not None and not db.query(Lesson.id).filter_by(id=data.lesson_id, classroom_id=room.id).first():
@@ -281,10 +287,19 @@ def add_course_item(data: ItemCreate, user: User = Depends(get_verified_user),
     return {"id": item.id}
 
 @router.get("/courses/items")
-def course_items(user: User = Depends(get_verified_user), db: Session = Depends(get_db)):
+def course_items(classroom_id: int | None = None, lesson_id: int | None = None, user: User = Depends(get_verified_user), db: Session = Depends(get_db)):
     require_feature(user, "material")
     now = datetime.utcnow()
     q = db.query(CourseItem).filter(CourseItem.published_at <= now)
+    if classroom_id is not None:
+        from learning import can_access_classroom
+        if not can_access_classroom(db, classroom_id, user):
+            raise HTTPException(404, "Classroom not found")
+        q = q.filter(CourseItem.classroom_id == classroom_id)
+    if lesson_id is not None:
+        if classroom_id is None:
+            raise HTTPException(422, "Lesson requires classroom")
+        q = q.filter(CourseItem.lesson_id == lesson_id)
     visible = []
     attempts = {a.item_id:a for a in db.query(CourseAttempt).filter_by(student_id=user.id).all()}
     for item in q.order_by(CourseItem.published_at.desc()).limit(300).all():

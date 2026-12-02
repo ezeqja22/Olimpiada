@@ -2,7 +2,7 @@ import React,{useState,useEffect,useRef} from "react";
 import {Link} from "react-router-dom";
 import MathRenderer from "./MathRenderer";
 import {useLanguage} from "./context/LanguageContext";
-import {api} from "./LearningHub";
+import {api} from "./learningApi";
 import "./Learning.css";
 const pad=n=>String(n).padStart(2,"0");
 const day=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());

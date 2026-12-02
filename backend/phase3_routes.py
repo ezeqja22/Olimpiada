@@ -153,6 +153,9 @@ def assign_teacher(data:AssignmentData,user:User=Depends(get_verified_user),
 
 @router.get("/teacher/classes")
 def my_classes(user:User=Depends(get_verified_user),db:Session=Depends(get_db)):
+    from learning import is_admin
+    if is_admin(user):
+        return [{"id":f.id,"title":f.title,"subject":f.subject} for f in db.query(Forum).order_by(Forum.id).limit(500).all()]
     if user.role!="teacher":
         raise HTTPException(403,"Teacher only")
     a=db.query(TeacherApplication).filter_by(user_id=user.id,status="approved").first()
@@ -318,8 +321,10 @@ class GradeData(BaseModel):
     feedback: str = Field(default="",max_length=4000)
 
 def assigned_teacher(user,forum_id,db):
-    if user.role!="teacher":
-        raise HTTPException(403,"Only teachers can use this route")
+    from learning import require_teacher, is_admin
+    require_teacher(user,db)
+    if not is_admin(user) and not db.query(TeacherForumAssignment.id).filter_by(teacher_id=user.id,forum_id=forum_id).first():
+        raise HTTPException(403,"Teacher not assigned to this class")
     if not can_enter_forum(user,db.get(Forum,forum_id),db):
         raise HTTPException(403,"Teacher not assigned to this class")
 
@@ -349,13 +354,13 @@ def create_meeting(data:MeetData,user:User=Depends(get_verified_user),db:Session
     db.commit();return {"message_id":message.id}
 
 def authorize_course_grading(user,item,db):
-    from learning import classroom_owner, require_teacher
+    from learning import classroom_owner, require_teacher, is_admin
     require_teacher(user,db)
     if item.classroom_id is not None:
         classroom_owner(db,item.classroom_id,user)
     elif item.forum_id:
         # Existing forum assignments remain compatible, but only assigned teachers may grade.
-        if not db.query(TeacherForumAssignment.id).filter_by(teacher_id=user.id,forum_id=item.forum_id).first():
+        if not is_admin(user) and not db.query(TeacherForumAssignment.id).filter_by(teacher_id=user.id,forum_id=item.forum_id).first():
             raise HTTPException(403,"Teacher not assigned to this class")
         assigned_teacher(user,item.forum_id,db)
     else:
@@ -388,12 +393,14 @@ def grade_submission(attempt_id:int,data:GradeData,user:User=Depends(get_verifie
 
 @router.get("/teacher/courses")
 def teacher_course_list(user:User=Depends(get_verified_user),db:Session=Depends(get_db)):
-    if user.role!="teacher":raise HTTPException(403,"Teacher access required")
-    from learning import require_teacher
+    from learning import require_teacher, is_admin
     from learning_models import Classroom
     require_teacher(user,db)
-    assignments=db.query(TeacherForumAssignment.forum_id).filter_by(teacher_id=user.id)
-    rooms=db.query(Classroom.id).filter_by(teacher_id=user.id,archived=False)
+    assignments=db.query(TeacherForumAssignment.forum_id)
+    rooms=db.query(Classroom.id).filter_by(archived=False)
+    if not is_admin(user):
+        assignments=assignments.filter_by(teacher_id=user.id)
+        rooms=rooms.filter_by(teacher_id=user.id)
     return [{"id":i.id,"title":i.title,"kind":i.kind,"forum_id":i.forum_id,"classroom_id":i.classroom_id}
             for i in db.query(CourseItem).filter((CourseItem.forum_id.in_(assignments)) | CourseItem.classroom_id.in_(rooms)).limit(500).all()]
 
