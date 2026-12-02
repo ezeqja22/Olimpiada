@@ -32,6 +32,7 @@ export const adminGroups = [
   item("user-history", "User history", "Historiku i përdoruesve", "history"),
  ]},
  {id:"learning", en:"Teachers & families", sq:"Mësuesit dhe familjet", items:[
+  item("learning", "Classrooms & calendar", "Grupet dhe kalendari", "forums", true),
   item("teachers", "Teacher applications", "Aplikimet e mësuesve", "history"),
   item("tutoring", "1-to-1 requests", "Kërkesat individuale", "analytics"),
   item("parents", "Parent reports", "Raportet për prindërit", "users"),

@@ -4,7 +4,7 @@ const entries = groups => groups.flatMap(group => group.items);
 
 test("every existing admin destination is present exactly once, in both languages", () => {
  const items=entries(adminGroups);
- const expected=["","analytics","olympiads","weekly","library","courses","content","users","forums","reports","user-history","teachers","tutoring","parents","site-content","faq","support","email","settings"].map(slug=>slug?"/admin/"+slug:"/admin");
+ const expected=["","analytics","olympiads","weekly","library","courses","content","users","forums","reports","user-history","learning","teachers","tutoring","parents","site-content","faq","support","email","settings"].map(slug=>slug?"/admin/"+slug:"/admin");
  expect(items.map(item=>item.path).sort()).toEqual(expected.sort());
  for(const group of adminGroups) {
   expect(group.en).toBeTruthy();expect(group.sq).toBeTruthy();

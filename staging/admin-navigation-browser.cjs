@@ -40,8 +40,8 @@ const stats={users:{total:3,active:3,banned:0,new_today:0},problems:{total:4,new
   };
   await page.goto(base+"/admin");
   await directory.getByRole("link",{name:"Olympiads",exact:true}).waitFor();
-  assert.equal(await nav.locator("a").count(),19);
-  assert.equal(await directory.locator("a").count(),19);
+  assert.equal(await nav.locator("a").count(),20);
+  assert.equal(await directory.locator("a").count(),20);
   await page.screenshot({path:output+"/dashboard-en-desktop.png",animations:"disabled"});
   await directory.getByRole("searchbox").fill("biblioteka");
   assert.equal(await directory.locator("a").count(),1);

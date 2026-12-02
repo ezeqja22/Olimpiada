@@ -4,11 +4,10 @@ export const primaryNavigation = [
   { to: "/forums", en: "Forums", sq: "Forumet" },
   { to: "/weekly", en: "Weekly", sq: "Sfida e javës" },
   { to: "/olympiads", en: "Olympiads", sq: "Olimpiadat" },
-  { to: "/courses", en: "Learning", sq: "Mësimi" },
+  { to: "/learning", en: "Learning", sq: "Mësimi" },
 ];
 export const moreNavigation = [
   { to: "/library", en: "Library", sq: "Biblioteka" },
-  { to: "/tutoring", en: "Tutoring", sq: "Mentorim" },
   { to: "/faq", en: "FAQ", sq: "Pyetje të shpeshta" },
   { to: "/support", en: "Support", sq: "Suport" },
   { to: "/teacher/apply", en: "Become a teacher", sq: "Bëhu mësues" },

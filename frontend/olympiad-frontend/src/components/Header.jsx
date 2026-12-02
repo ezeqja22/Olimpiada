@@ -172,8 +172,6 @@ export default function Header() {
               {currentUser ? (
                 <>
                   <Link to="/profile">{t("profile")}</Link>
-                  <Link to="/learning">{lang === "sq" ? "Mësimi" : "Learning"}</Link>
-                  <Link to="/calendar">{lang === "sq" ? "Kalendari" : "Calendar"}</Link>
                   <Link to="/profile?tab=drafts">
                     {lang === "sq" ? "Draftet" : "Drafts"}
                   </Link>
@@ -185,16 +183,6 @@ export default function Header() {
                   </button>
                   <Link to="/family">{t("family")}</Link>
                   <Link to="/settings">{t("settings")}</Link>
-                  {author && (
-                    <>
-                      <Link to="/teacher/workspace">{t("teacher")}</Link>
-                      <Link to="/teacher/courses">
-                        {lang === "sq"
-                          ? "Publiko materiale"
-                          : "Publish learning content"}
-                      </Link>
-                    </>
-                  )}
                   {staff && <Link to="/admin">{t("admin")}</Link>}
                   <button
                     onClick={() => {
