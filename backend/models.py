@@ -572,6 +572,7 @@ class OlympiadGuide(Base):
     importance = Column(Text, nullable=False)
     history = Column(Text, nullable=False)
     steps = Column(JSON, nullable=False)
+    editorial = Column(JSON, nullable=True)
     source_url = Column(String(500), nullable=False)
     local_url = Column(String(500), nullable=True)
     published = Column(Boolean, nullable=False, default=False)

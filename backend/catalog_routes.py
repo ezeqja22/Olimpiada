@@ -22,6 +22,34 @@ PRIVATE = {"Cache-Control": "private, no-store", "X-Content-Type-Options": "nosn
 ShortText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=250)]
 
 
+class EditorialForm(BaseModel):
+    roadmap: list[tuple[str, str, str]] = Field(default_factory=list, max_length=10)
+    organizers: list[tuple[str, str]] = Field(default_factory=list, max_length=10)
+    fact: str = Field(default="", max_length=1500)
+    fact_url: str = Field(default="", max_length=500)
+    photo_url: str = Field(default="", max_length=500)
+    photo_credit: str = Field(default="", max_length=500)
+
+    @field_validator("fact_url", "photo_url")
+    @classmethod
+    def valid_link(cls, value):
+        if value:
+            u = urlsplit(value)
+            if u.scheme != "https" or not u.hostname or u.username or u.password:
+                raise ValueError("Use HTTPS links.")
+        return value
+
+    @field_validator("roadmap", "organizers")
+    @classmethod
+    def validate_rows(cls, rows, info):
+        for row in rows:
+            if any(not s.strip() or len(s)>500 for s in row):
+                raise ValueError("Complete all row fields.")
+            if info.field_name == "organizers":
+                cls.valid_link(row[1])
+        return rows
+
+
 class GuideForm(BaseModel):
     slug: str = Field(min_length=2, max_length=100, pattern=r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
     name: ShortText
@@ -35,6 +63,7 @@ class GuideForm(BaseModel):
     source_url: str = Field(max_length=500)
     local_url: str | None = Field(default=None, max_length=500)
     published: bool = False
+    editorial: EditorialForm | None = None
 
     @field_validator("source_url", "local_url")
     @classmethod
@@ -93,7 +122,7 @@ def save_guide(data, db, guide_id=None):
     guide = db.get(OlympiadGuide, guide_id) if guide_id is not None else OlympiadGuide()
     if guide is None:
         raise HTTPException(404, "Olimpiada nuk u gjet.")
-    for field, value in data.model_dump().items():
+    for field, value in data.model_dump(exclude_unset=True).items():
         setattr(guide, field, value)
     db.add(guide)
     try:
