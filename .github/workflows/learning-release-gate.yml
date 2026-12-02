@@ -1,0 +1,101 @@
+name: Learning release gate
+on:
+  pull_request:
+    branches: [master]
+permissions:
+  contents: read
+jobs:
+  postgres-migrations:
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: learning_ci
+          POSTGRES_USER: learning_ci
+          POSTGRES_PASSWORD: disposable_ci_password
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U learning_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://learning_ci:disposable_ci_password@127.0.0.1:5432/learning_ci
+      SECRET_KEY: isolated-learning-ci
+      STAGING_MODE: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 72144436da1d9312b6c1818ed5a648eac789e66f
+          path: baseline
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r backend/requirements.txt pytest httpx
+      - name: Recreate isolated pre-feature staging schema
+        working-directory: baseline
+        env:
+          PYTHONPATH: backend
+        run: python staging/bootstrap.py
+      - name: Upgrade, verify and re-upgrade
+        env:
+          PYTHONPATH: backend
+        run: |
+          alembic upgrade 88f2705
+          alembic upgrade head
+          python staging/verify_learning_migrations.py
+          alembic downgrade 88f2703
+          alembic upgrade head
+          python staging/verify_learning_migrations.py
+      - name: Run classroom privacy tests against migrated PostgreSQL
+        env:
+          PYTHONPATH: backend
+          ENABLE_INLINE_SCHEDULER: "0"
+          ENABLE_INACTIVE_ACCOUNT_CLEANUP: "0"
+        run: python -m pytest backend/tests/test_learning_access.py backend/tests/test_learning_editorial.py -q
+  authenticated-browser:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/olympiad-frontend/package-lock.json
+      - run: pip install -r backend/requirements.txt httpx
+      - run: npm ci
+        working-directory: frontend/olympiad-frontend
+      - run: npm run build
+        working-directory: frontend/olympiad-frontend
+        env:
+          REACT_APP_API_URL: http://127.0.0.1:8018
+      - name: Install browser
+        run: |
+          npm install --prefix "$RUNNER_TEMP/learning-browser" --no-save playwright@1.56.1
+          "$RUNNER_TEMP/learning-browser/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Authenticated desktop and mobile workflow
+        run: |
+          python staging/ux_browser_harness.py > /tmp/learning-api.log 2>&1 &
+          (cd frontend/olympiad-frontend && npm exec -- vite preview --host 127.0.0.1 --port 5178 --strictPort) > /tmp/learning-ui.log 2>&1 &
+          for attempt in $(seq 1 45); do
+            if curl -fsS http://127.0.0.1:8018/health >/dev/null && curl -fsS http://127.0.0.1:5178/learning >/dev/null; then break; fi
+            sleep 1
+          done
+          NODE_PATH="$RUNNER_TEMP/learning-browser/node_modules" node staging/learning-browser.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: learning-acceptance-screenshots
+          path: staging/.local-state/learning-browser/*.png
+          include-hidden-files: true
+          if-no-files-found: ignore

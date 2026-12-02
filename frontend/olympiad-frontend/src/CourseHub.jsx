@@ -34,7 +34,7 @@ export default function CourseHub({ classroomId = null, lessonId = null, embedde
     let live = true;
     setStatus("loading");
     axios
-      .get(API + "/core/courses/items", { headers: hdr() })
+      .get(API + "/core/courses/items", { headers: hdr(), params: { ...(classroomId ? {classroom_id: classroomId} : {}), ...(lessonId ? {lesson_id: lessonId} : {}) } })
       .then((r) => {
         if (live) {
           setItems(r.data);
@@ -47,7 +47,7 @@ export default function CourseHub({ classroomId = null, lessonId = null, embedde
     return () => {
       live = false;
     };
-  }, [retry]);
+  }, [retry,classroomId,lessonId]);
   useEffect(() => {
     if (!active || !attempt || attempt.submitted || active.my_attempt?.submitted_at) return;
     const timer = setInterval(() => setNow(Date.now()), 1000);

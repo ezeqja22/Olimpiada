@@ -29,11 +29,11 @@ export default function LearningHub({adminMode=false}){
  {!data&&!error&&<p role="status">{t("Duke ngarkuar…","Loading…")}</p>}
  {data&&<>
  {["classrooms","calendar"].includes(tab)&&<Learning data={data} reload={load} calendarOnly={tab==="calendar"} onNavigate={switchTab} initialRoom={roomId} onPage={setOffset} offset={offset}/>}
- {tab==="materials"&&<>{roomId&&<button onClick={()=>switchTab("materials")}>{t("Të gjitha materialet","All materials")}</button>}<CourseHub embedded classroomId={roomId} lessonId={lessonId}/></>}
+ {tab==="materials"&&<>{roomId&&<button onClick={()=>switchTab("materials")}>{t("Të gjitha materialet","All materials")}</button>}<CourseHub key={(roomId||"all")+":"+(lessonId||"all")} embedded classroomId={roomId} lessonId={lessonId}/></>}
  {tab==="resources"&&<Resources/>}
  {tab==="tutoring"&&<Tutoring/>}
  {tab==="publish"&&teacher&&<AdminCourses key={(roomId||"all")+":"+(lessonId||"all")} embedded rooms={data.classrooms.filter(r=>r.manage)} initialRoom={roomId} initialLesson={lessonId} approvedSubjects={admin?null:data.approved_subjects}/>}
- {tab==="assessment"&&teacher&&<TeacherWorkspace/>}
+ {tab==="assessment"&&teacher&&<TeacherWorkspace embedded/>}
  </>}
  </div></>;
 }

@@ -50,7 +50,7 @@ def fixture(request:Request):
     with SessionLocal() as db:
         for role in ('admin','student'):
             password=secrets.token_urlsafe(24);email=f'ux-test-{role}@example.org'
-            user=models.User(username='[UX-TEST] '+role,email=email,password_hash=hash_password(password),role=role,is_verified=True,is_active=True,is_banned=False)
+            user=models.User(username='[UX-TEST] '+role,email=email,password_hash=hash_password(password),role=role,is_verified=True,is_active=True,is_banned=False,preferred_language="en")
             db.add(user);db.flush();credentials[role]={'email':email,'password':password,'id':user.id}
         admin=credentials['admin']['id']
         forum=models.Forum(title='[UX-TEST] Algebra community',description='Practice and discuss mathematics.',creator_id=admin,is_private=False,is_approved=True,subject='Mathematics',level='School',max_members=100)
@@ -71,6 +71,7 @@ def teacher_fixture(request: Request):
         credentials['teacher'] = {'email': teacher.email, 'password': password, 'id': teacher.id}
         forum = db.query(models.Forum).one()
         db.add(models.TeacherApplication(user_id=teacher.id, first_name='Synthetic', last_name='Teacher', birth_date=date(1990,1,1), bio='Isolated testing only', subject='Mathematics', id_photo_key='', portrait_key='', status='approved'))
+        db.add(models.TeacherSubject(teacher_id=teacher.id,subject="Mathematics"))
         db.add(models.TeacherForumAssignment(teacher_id=teacher.id, forum_id=forum.id, assigned_by=credentials['admin']['id']))
         db.add(models.ForumMembership(forum_id=forum.id, user_id=teacher.id, role='member', is_active=True, is_banned=False))
         item = db.query(models.CourseItem).one(); item.forum_id = forum.id
