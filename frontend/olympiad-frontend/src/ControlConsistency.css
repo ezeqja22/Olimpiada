@@ -85,3 +85,7 @@ body .lr-members button[data-ol-icon] { width: 24px; height: 24px; }
   /* Compact header language selector has a deliberately constrained width. */
   body .administration-language { font-size: 14px; }
 }
+
+@media (max-width: 767px) {
+  body .administration-language { padding-inline-end: 24px !important; background-position: right 5px center !important; background-size: 13px 13px !important; }
+}
