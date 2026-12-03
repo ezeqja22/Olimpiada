@@ -2529,7 +2529,7 @@ const ForumDetail = () => {
                     </div>
                   </div>
                   {currentUser?.id === forum?.creator_id && (
-                    <button
+                    <button data-ol-icon="close" aria-label="Close / Mbyll" type="button"
                       onClick={() => unpinMessage()}
                       style={{
                         backgroundColor: "transparent",
@@ -2547,9 +2547,7 @@ const ForumDetail = () => {
                       onMouseLeave={(e) => {
                         e.target.style.backgroundColor = "transparent";
                       }}
-                    >
-                      ✕
-                    </button>
+                    ><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
                   )}
                 </div>
               )}
@@ -3792,7 +3790,7 @@ const ForumDetail = () => {
               }}
               onClick={(e) => e.stopPropagation()}
             >
-              <button
+              <button data-ol-icon="close" aria-label="Close / Mbyll" type="button"
                 onClick={() => setShowImageModal(false)}
                 style={{
                   position: "absolute",
@@ -3811,9 +3809,7 @@ const ForumDetail = () => {
                   justifyContent: "center",
                   zIndex: 1002,
                 }}
-              >
-                ×
-              </button>
+              ><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
               <img
                 src={selectedImage}
                 alt="Forum image"
@@ -3857,7 +3853,7 @@ const ForumDetail = () => {
               }}
             >
               {/* Close Button */}
-              <button
+              <button data-ol-icon="close" aria-label="Close / Mbyll" type="button"
                 onClick={() => setShowDeleteModal(false)}
                 style={{
                   position: "absolute",
@@ -3870,9 +3866,7 @@ const ForumDetail = () => {
                   color: "#6B7280",
                   padding: "4px",
                 }}
-              >
-                ×
-              </button>
+              ><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
 
               {/* Modal Content */}
               <div style={{ textAlign: "center" }}>
@@ -4017,7 +4011,7 @@ const ForumDetail = () => {
                 >
                   Edit Forum
                 </h2>
-                <button
+                <button data-ol-icon="close" aria-label="Close / Mbyll" type="button"
                   onClick={() => setShowEditForumModal(false)}
                   style={{
                     background: "none",
@@ -4042,9 +4036,7 @@ const ForumDetail = () => {
                     e.target.style.backgroundColor = "transparent";
                     e.target.style.color = colors.gray[400];
                   }}
-                >
-                  ×
-                </button>
+                ><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
               </div>
 
               {/* Form Content */}
