@@ -112,7 +112,7 @@
 .platform-surface .notification-item { border-color:var(--line); }
 .platform-surface .notification-action-button { border-radius:6px; min-height:36px; }
 .platform-surface .searchbar-button { border-radius:7px!important; box-shadow:none!important; }
-.platform-surface .searchbar-input { box-shadow:none!important; }
+/* Composite search focus is managed in ControlConsistency.css. */
 @media(max-width:760px) {
  .platform-admin .admin-main { padding:18px 12px; }
  .platform-admin .admin-filter-grid, .platform-admin .admin-two-column-grid, .platform-admin .admin-help-grid { grid-template-columns:1fr; }

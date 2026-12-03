@@ -1,0 +1,87 @@
+/* Shared control details across public routes, lazy-loaded workspaces and body portals.
+   Keep page layout and action colours local; these rules normalize only controls. */
+:root {
+  --ol-control-border: #aebcb2;
+  --ol-control-surface: #fff;
+  --ol-control-ink: #203e32;
+  --ol-control-focus: #7254a3;
+  --ol-control-ring: #7254a329;
+  --ol-control-radius: 7px;
+  --ol-control-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='m4 6 4 4 4-4' fill='none' stroke='%23465f51' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+[data-theme="dark"], .theme-dark {
+  --ol-control-surface: #2d2d2d;
+  --ol-control-ink: #f0f3f0;
+  --ol-control-border: #68766e;
+  --ol-control-focus: #c4a8e0;
+  --ol-control-ring: #c4a8e033;
+  --ol-control-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='m4 6 4 4 4-4' fill='none' stroke='%23d6e5da' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+/* Native select retains keyboard interaction, the OS picker and existing labels. */
+body select:not([multiple]):is(:not([size]),[size="1"]) {
+  appearance: none !important;
+  box-sizing: border-box;
+  min-height: 40px;
+  max-width: 100%;
+  padding-inline-end: 34px !important;
+  border: 1px solid var(--ol-control-border) !important;
+  border-radius: var(--ol-control-radius) !important;
+  background-color: var(--ol-control-surface) !important;
+  background-image: var(--ol-control-arrow) !important;
+  background-repeat: no-repeat !important;
+  background-position: right 10px center !important;
+  background-size: 16px 16px !important;
+  color: var(--ol-control-ink) !important;
+  font-family: inherit;
+  cursor: pointer;
+}
+body select:disabled { cursor: not-allowed; opacity: .6; }
+body :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]):not([type="hidden"]):not([type="button"]):not([type="submit"]):not([type="reset"]), textarea, select):focus {
+  outline: 2px solid var(--ol-control-focus) !important;
+  outline-offset: 2px !important;
+}
+body :is(button, a, [tabindex]):focus-visible { outline: 2px solid var(--ol-control-focus); outline-offset: 3px; }
+body :is(input[type="checkbox"],input[type="radio"]) { accent-color: #1a4d3a; }
+body :is(input[type="checkbox"],input[type="radio"]):focus-visible { outline: 2px solid var(--ol-control-focus); outline-offset: 2px; }
+/* Focus the whole composite field, rather than drawing a second ring around its input. */
+body :is(.searchbar-input-wrap,.catalog-search):focus-within {
+  outline: 2px solid var(--ol-control-focus) !important;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px var(--ol-control-ring);
+}
+body :is(.searchbar-input-wrap,.catalog-search) input:focus { outline: none !important; box-shadow: none !important; }
+body .searchbar-input-wrap { border-radius: var(--ol-control-radius); }
+body .searchbar-input-wrap .searchbar-input { border-radius: var(--ol-control-radius) !important; }
+body .catalog-search input { background: transparent !important; border: 0 !important; box-shadow: none !important; }
+body .searchbar-icon { filter: brightness(0) saturate(100%); opacity: .56; }
+body .searchbar-input::placeholder { color: #66756b; }
+body .searchbar-button { border-radius: var(--ol-control-radius) !important; }
+body .searchbar-clear { color: #465f51; background: #edf2ed; }
+body .advanced-search-close { border-radius: var(--ol-control-radius); }
+/* Explicit icon-only buttons (including inline-styled legacy dialogs). Preserve
+   positions, semantic action colours and custom sizes; normalize the icon box. */
+body button[data-ol-icon] {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  box-sizing: border-box;
+  padding: 0 !important;
+  line-height: 1 !important;
+  flex-shrink: 0;
+}
+body button[data-ol-icon="close"] { min-width: 36px; min-height: 36px; }
+body button[data-ol-icon="remove"] { min-width: 24px; min-height: 24px; }
+body button[data-ol-icon] > svg { display: block; width: 1em; height: 1em; min-width: 14px; min-height: 14px; max-width: 24px; max-height: 24px; flex: none; pointer-events: none; }
+body :is(.problem-workspace-tag,.community-create-tag) > button[data-ol-icon] { width: 44px; height: 44px; color: #a42626; }
+body .notification-close-button { display: inline-flex; align-items: center; justify-content: center; padding: 0; }
+body .lr-icon { display: inline-flex; align-items: center; justify-content: center; padding: 0; }
+body .lr-members button[data-ol-icon] { width: 24px; height: 24px; }
+/* Keep dropdown triggers and close icons visible in high-contrast modes. */
+@media (forced-colors: active) {
+  body select:not([multiple]):is(:not([size]),[size="1"]) { appearance: auto !important; background-image: none !important; }
+}
+@media (max-width: 767px) {
+  body select:not([multiple]):is(:not([size]),[size="1"]) { font-size: 16px; }
+  /* Compact header language selector has a deliberately constrained width. */
+  body .administration-language { font-size: 14px; }
+}

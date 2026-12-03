@@ -3,3 +3,13 @@
 @media(max-width:540px){.lr-root{padding:6px 8px 24px;gap:13px}.lr-stats{gap:7px}.lr-stats .lr-panel{padding:10px}.lr-stats span{font-size:11px}.lr-stats strong{font-size:23px}.lr-day{min-height:55px;padding:3px;gap:3px}.lr-dayevents .lr-chip{font-size:0;width:7px;height:7px;padding:0;background:#579b70;border-radius:50%}.lr-dayevents .lr-chip.event{background:#dba14b}.lr-dayevents{display:flex;flex-wrap:wrap;gap:3px}.lr-dayevents small{font-size:10px}.lr-weekday{font-size:10px}.lr-formgrid{grid-template-columns:1fr;gap:0}.lr-modal{padding:16px}.lr-month{gap:5px}.lr-hero{min-height:200px}.lr-lesson{gap:7px}.lr-role{font-size:11px}.lr-nav{gap:5px}}
 @media(prefers-reduced-motion:reduce){.lr-root *{scroll-behavior:auto!important;transition:none!important}}
 .lr-hub{max-width:1440px;margin:0 auto;padding:clamp(12px,3vw,32px);min-width:0}.lr-hub-header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}.lr-hub-header h1{margin:0;font-size:clamp(25px,4vw,38px)}.lr-hub>.lr-nav{border-bottom:1px solid #dce6df;padding-bottom:12px;margin-bottom:16px}.lr-hub .lr-nav a{color:#284f3d}.lr-hub .lr-nav a.active{background:#dcece1}.lr-hub .lr-chip{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lr-hub .lr-panel button{max-width:100%}
+
+/* Hub and calendar controls use the same tokens as the classroom contents. */
+.lr-hub{--ink:#18382b;--green:#1a4d3a;--muted:#66786d;--line:#e0e8e1;--soft:#edf5ef;--amber:#a96814;color:var(--ink)}
+.lr-hub-header h1{font:400 clamp(28px,3.2vw,44px)/1.15 Georgia,'Times New Roman',serif;letter-spacing:-.03em}
+.lr-hub-header>a{color:var(--green);font-size:14px;text-underline-offset:4px}
+.lr-hub-feedback{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.lr-hub .lr-outline,.lr-hub .lr-primary,.lr-hub .lr-danger{min-height:40px;cursor:pointer;font-family:inherit;border-radius:7px}
+.lr-hub .lr-icon{min-width:36px;min-height:36px}
+.lr-hub .lr-sectionhead label{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;color:var(--ink)}
+.lr-hub .lr-sectionhead select{padding:8px 12px;min-width:126px}
