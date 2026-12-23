@@ -5,7 +5,8 @@ import os
 
 from sqlalchemy.pool import NullPool
 
-# Use environment variable for database URL, fallback to localhost for development
+# Server-only PostgreSQL connection. The application does not use Supabase's
+# Data API or Supabase Auth; see docs/supabase-security.md before changing RLS.
 DATABASE_URL = os.getenv("DATABASE_URL")
 
 if not DATABASE_URL:

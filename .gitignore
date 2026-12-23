@@ -2,6 +2,8 @@
 backend/venv/
 venv/
 .venv/
+.venv-security/
+.pytest_cache/
 env/
 ENV/
 
