@@ -1061,7 +1061,7 @@ function ProblemDetail() {
                 <label htmlFor="edit-problem-subject">Subject</label><input id="edit-problem-subject" value={editProblemData.subject} onChange={e=>setEditProblemData(previous=>({...previous,subject:e.target.value}))} placeholder="Subject"/>
                 <label htmlFor="edit-problem-level">Level</label><input id="edit-problem-level" value={editProblemData.level} onChange={e=>setEditProblemData(previous=>({...previous,level:e.target.value}))} placeholder="Level"/>
                 <label htmlFor="edit-problem-year">Year</label><input id="edit-problem-year" type="number" min="1900" max="2030" value={editProblemData.year} onChange={e=>setEditProblemData(previous=>({...previous,year:e.target.value}))} placeholder="Year"/>
-                <fieldset><legend>Tags ({editTags.length}/5)</legend>{editTags.map((tag,index)=><div className="problem-workspace-tag" key={index}><input value={tag} onChange={e=>handleEditTagChange(index,e.target.value)} placeholder={`Tag ${index+1}`} aria-label={`Tag ${index+1}`}/>{editTags.length>1&&<button type="button" onClick={()=>removeEditTag(index)} aria-label={`Remove tag ${index+1}`}>×</button>}</div>)}{editTags.length<5&&<button type="button" onClick={addEditTag}>+ Add Tag</button>}</fieldset>
+                <fieldset><legend>Tags ({editTags.length}/5)</legend>{editTags.map((tag,index)=><div className="problem-workspace-tag" key={index}><input value={tag} onChange={e=>handleEditTagChange(index,e.target.value)} placeholder={`Tag ${index+1}`} aria-label={`Tag ${index+1}`}/>{editTags.length>1&&<button data-ol-icon="remove" type="button" onClick={()=>removeEditTag(index)} aria-label={`Remove tag ${index+1}`}><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>}</div>)}{editTags.length<5&&<button type="button" onClick={addEditTag}>+ Add Tag</button>}</fieldset>
               </aside>
             </div>
           </section>
@@ -1190,7 +1190,7 @@ function ProblemDetail() {
             }}
             onClick={closeImageModal}
           >
-            <button
+            <button data-ol-icon="close" aria-label="Close / Mbyll"
               type="button"
               onClick={closeImageModal}
               style={{
@@ -1209,9 +1209,7 @@ function ProblemDetail() {
                 placeItems: "center",
                 zIndex: 10000,
               }}
-            >
-              ✕
-            </button>
+            ><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
 
             {modalImages.length > 1 && (
               <>

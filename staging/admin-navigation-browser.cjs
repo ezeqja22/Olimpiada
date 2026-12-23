@@ -7,6 +7,17 @@ const api="http://127.0.0.1:8000";
 const output="staging/.local-state/admin-navigation";
 const stats={users:{total:3,active:3,banned:0,new_today:0},problems:{total:4,new_today:1},
  forums:{total:2,public:2,private:0},reports:{pending:0},recent_users:[],recent_forums:[]};
+async function checkIcon(button){
+ await button.waitFor({state:"visible"});
+ const metrics=await button.evaluate(el=>{const b=el.getBoundingClientRect(),s=el.querySelector("svg")?.getBoundingClientRect();return s&&{dx:Math.abs(b.x+b.width/2-s.x-s.width/2),dy:Math.abs(b.y+b.height/2-s.y-s.height/2),padding:getComputedStyle(el).padding};});
+ assert.ok(metrics&&metrics.dx<=1.5&&metrics.dy<=1.5, "Uncentered icon "+JSON.stringify(metrics));
+ assert.equal(metrics.padding,"0px");
+}
+async function checkSelect(select){
+ await select.waitFor({state:"visible"});
+ const s=await select.evaluate(el=>{const c=getComputedStyle(el);return {appearance:c.appearance,arrow:c.backgroundImage,radius:c.borderRadius,height:el.getBoundingClientRect().height};});
+ assert.equal(s.appearance,"none");assert.ok(s.arrow.includes("data:image/svg+xml"));assert.equal(s.radius,"7px");assert.ok(s.height>=40);
+}
 (async()=>{
  fs.mkdirSync(output,{recursive:true});
  const browser=await chromium.launch({headless:true});
@@ -43,7 +54,11 @@ const stats={users:{total:3,active:3,banned:0,new_today:0},problems:{total:4,new
   assert.equal(await nav.locator("a").count(),20);
   assert.equal(await directory.locator("a").count(),20);
   await page.screenshot({path:output+"/dashboard-en-desktop.png",animations:"disabled"});
-  await directory.getByRole("searchbox").fill("biblioteka");
+  const search=directory.getByRole("searchbox");
+  await search.fill("biblioteka");
+  const ring=await search.evaluate(el=>getComputedStyle(el).outlineStyle);
+  assert.equal(ring,"solid","Admin search focus must remain visible");
+  await checkSelect(page.getByRole("combobox",{name:"Language",exact:true}));
   assert.equal(await directory.locator("a").count(),1);
   await directory.getByRole("link",{name:"Online library",exact:true}).click();
   await page.waitForURL("**/admin/library");

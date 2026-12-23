@@ -1350,7 +1350,7 @@ function NotificationBell({ onNotificationClick }) {
 
                     <button
                       type="button"
-                      className="notification-close-button"
+                      data-ol-icon="close" className="notification-close-button"
                       onClick={() => setShowDropdown(false)}
                       aria-label="Close notifications"
                     >
