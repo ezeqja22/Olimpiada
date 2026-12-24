@@ -2,24 +2,20 @@
 // src/Feed.jsx
 import React, { useState, useEffect, useRef } from "react";
 import axios from "axios";
-import { useNavigate, useLocation, Link } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import SearchBar from "./SearchBar";
-import Layout from "./components/Layout";
 import AnimatedLoader from "./components/AnimatedLoader";
 import { useFeatureSettings } from "./hooks/useFeatureSettings";
-import FeedBanner from "./components/feed/FeedBanner";
+import ProblemsFrame from "./components/feed/ProblemsFrame";
 import FeedTabs from "./components/feed/FeedTabs";
 import ProblemCard from "./components/feed/ProblemCard";
 import EmptyState from "./components/feed/EmptyState";
 import PaginationControls from "./components/feed/PaginationControls";
-import FloatingCreateButton from "./components/feed/FloatingCreateButton";
-import "./Feed.css";
-import "./DiscoveryWorkspace.css";
 import { useLanguage } from "./context/LanguageContext";
 import { useToast } from "./components/ToastProvider";
 
 function Feed() {
-  const { lang } = useLanguage();
+  const { lang } = useLanguage(), sq = lang === "sq";
   const [loadError, setLoadError] = useState(false);
   const retryPage = useRef(1);
   const location = useLocation();
@@ -347,7 +343,7 @@ function Feed() {
     const token = localStorage.getItem("token");
 
     if (!token) {
-      showToast("Please log in to save problems.", "error");
+      showToast(sq ? "Hyr që të ruash probleme." : "Please log in to save problems.", "error");
       return;
     }
 
@@ -407,9 +403,7 @@ function Feed() {
       console.error("Error details:", error.response?.data);
 
       showToast(
-        `Error updating bookmark: ${
-          error.response?.data?.detail || error.message
-        }`,
+        sq ? "Problemi nuk u ruajt. Provo përsëri." : "The problem was not saved. Please try again.",
         "error",
       );
     }
@@ -440,7 +434,7 @@ function Feed() {
       }));
     } catch (error) {
       console.error("Error voting:", error);
-      showToast("Error voting on problem", "error");
+      showToast(sq ? "Vota nuk u ruajt. Provo përsëri." : "Your vote was not saved. Please try again.", "error");
     }
   };
 
@@ -454,7 +448,7 @@ function Feed() {
       const token = localStorage.getItem("token");
 
       if (!token) {
-        showToast("Please log in to follow users", "error");
+        showToast(sq ? "Hyr që të ndjekësh përdorues." : "Please log in to follow users", "error");
         return;
       }
 
@@ -482,7 +476,7 @@ function Feed() {
       const token = localStorage.getItem("token");
 
       if (!token) {
-        showToast("Please log in to follow users", "error");
+        showToast(sq ? "Hyr që të ndjekësh përdorues." : "Please log in to follow users", "error");
         return;
       }
 
@@ -510,106 +504,62 @@ function Feed() {
     }
   };
 
-  const getEmptyStateContent = () => {
-    if (activeTab === "following") {
-      return {
-        title: "You're not following anyone yet",
-        description:
-          "Follow other users to see their problems here. Switch to All Problems to discover people.",
-        buttonText: null,
-      };
-    }
-
-    if (activeTab === "trending") {
-      return {
-        title: "No trending problems yet",
-        description:
-          "Problems with more comments and engagement will appear here.",
-        buttonText: "Create a Problem",
-      };
-    }
-
-    return {
-      title: "No problems yet",
-      description: "Be the first to create a science problem.",
-      buttonText: "Create First Problem",
-    };
-  };
-
-  const emptyState = getEmptyStateContent();
-
-  if (loading && problems.length === 0) {
-    return (
-      <Layout showHomeButton={true}>
-        <AnimatedLoader
-          type="problems"
-          message="Loading problems..."
-          size="large"
-        />
-      </Layout>
-    );
-  }
+  const emptyState = {
+    following: {
+      title: sq ? "Këtu dalin problemet e atyre që ndjek" : "Problems from people you follow appear here",
+      description: sq ? "Hap profilin e një autori te problemet më të reja dhe ndiqe." : "Open an author's profile from the newest problems and follow them.",
+    },
+    trending: {
+      title: sq ? "Asnjë problem në vëmendje" : "No trending problems yet",
+      description: sq ? "Këtu dalin problemet me më shumë komente dhe pëlqime." : "Problems with more comments and likes appear here.",
+    },
+    all: {
+      title: sq ? "Ende nuk ka probleme" : "No problems yet",
+      description: sq ? "Shto të parin." : "Add the first one.",
+      buttonText: sq ? "Shto problem" : "Add a problem",
+    },
+  }[activeTab];
 
   return (
-    <Layout showHomeButton={true}>
-      <div className="discovery-workspace">
-        <header className="discovery-heading"><div><span className="discovery-eyebrow">{lang==='sq'?'USHTRO & DISKUTO':'PRACTICE & DISCUSS'}</span><h1>{lang==='sq'?'Probleme':'Problems'}</h1><p>{lang==='sq'?'Gjej një problem. Zhvillo arsyetimin. Diskuto zgjidhjen.':'Find a problem, work through the reasoning and discuss a solution.'}</p></div><Link className="discovery-primary" to="/create-problem">{lang==='sq'?'+ Shto problem':'+ Add a problem'}</Link></header>
-        <div className="discovery-columns"><aside className="discovery-rail"><h2>{lang==='sq'?'Sipas lëndës':'Browse subjects'}</h2><nav aria-label={lang==='sq'?'Lëndët':'Subjects'}>{[['mathematics','Matematikë','Mathematics'],['physics','Fizikë','Physics'],['chemistry','Kimi','Chemistry'],['biology','Biologji','Biology'],['computer-science','Informatikë','Computer science']].map(([slug,sq,en],i)=><Link key={slug} to={'/subject/'+slug}><span className="discovery-subject-number">0{i+1}</span>{lang==='sq'?sq:en}<span aria-hidden="true">↗</span></Link>)}</nav><div className="discovery-rail-group"><h2>{lang==='sq'?'Hapësira jote':'Your workspace'}</h2><Link to="/profile">{lang==='sq'?'Draftet & të ruajturat':'Drafts & saved problems'} →</Link><Link to="/forums">{lang==='sq'?'Forumet':'Discussion forums'} →</Link></div><Link className="discovery-weekly" to="/weekly"><span>{lang==='sq'?'SFIDA JAVORE':'WEEKLY CHALLENGE'}</span><strong>{lang==='sq'?'Problema e javës':'This week’s problem'}</strong><span>{lang==='sq'?'Shiko problemin →':'View challenge →'}</span></Link></aside><section className="discovery-results" aria-label={lang==='sq'?'Lista e problemeve':'Problem list'}>
+    <ProblemsFrame
+      title={sq ? "Probleme" : "Problems"}
+      intro={sq ? "Sa më e lartë maja, aq më i lartë niveli i garës." : "The higher the peak, the higher the competition level."}
+      createTo="/create-problem"
+    >
+      <SearchBar placeholder={sq ? "Kërko problem, përdorues ose temë" : "Search problems, people or topics"} />
+      <FeedTabs activeTab={activeTab} onTabChange={handleTabChange} problemsCount={totalProblems} />
 
-        <div className="discovery-search">
-          <SearchBar placeholder="Search problems, users, tags, levels..." />
-        </div>
+      {loadError && <div className="ol-status" role="alert">
+        <p>{sq ? "Problemet nuk u ngarkuan. Provo përsëri." : "Could not load problems. Please try again."}</p>
+        <button className="p1-btn" disabled={refreshing} onClick={() => loadFeedPage(retryPage.current, activeTab)}>{sq ? "Provo përsëri" : "Retry"}</button>
+      </div>}
+      {loading && problems.length === 0 && <AnimatedLoader message={sq ? "Po ngarkohen problemet…" : "Loading problems…"} />}
+      {!loading && !loadError && problems.length === 0 && <EmptyState emptyState={emptyState} />}
+      {problems.length > 0 && <div className="problems-list" aria-busy={refreshing}>
+        {problems.map((problem) => (
+          <ProblemCard
+            key={problem.id}
+            problem={problem}
+            activeTab={activeTab}
+            currentUser={currentUser}
+            voteData={voteData}
+            bookmarkData={bookmarkData}
+            followStatus={followStatus}
+            onVote={handleVote}
+            onBookmark={handleBookmark}
+            onFollow={handleFollowUser}
+            onUnfollow={handleUnfollowUser}
+          />
+        ))}
+      </div>}
 
-        <FeedTabs
-          activeTab={activeTab}
-          onTabChange={handleTabChange}
-          problemsCount={problems.length}
-        />
-
-        {refreshing && problems.length > 0 && (
-          <div className="feed-refreshing-pill">Updating feed...</div>
-        )}
-
-        {loadError && <div className="ol-status" role="alert">
-          <p>{lang === 'sq' ? 'Problemet nuk u ngarkuan. Provo përsëri.' : 'Could not load problems. Please try again.'}</p>
-          <button className="p1-btn" disabled={refreshing} onClick={() => loadFeedPage(retryPage.current, activeTab)}>{lang === 'sq' ? 'Provo përsëri' : 'Retry'}</button>
-        </div>}
-        {problems.length === 0 ? (loadError ? null :
-          <EmptyState emptyState={emptyState} />
-        ) : (
-          <div
-            className={`feed-list ${refreshing ? "feed-list-refreshing" : ""}`}
-            aria-busy={refreshing}
-          >
-            {problems.map((problem) => (
-              <ProblemCard
-                key={problem.id}
-                problem={problem}
-                activeTab={activeTab}
-                currentUser={currentUser}
-                voteData={voteData}
-                bookmarkData={bookmarkData}
-                followStatus={followStatus}
-                onVote={handleVote}
-                onBookmark={handleBookmark}
-                onFollow={handleFollowUser}
-                onUnfollow={handleUnfollowUser}
-              />
-            ))}
-          </div>
-        )}
-
-        <PaginationControls
-          currentPage={currentPage}
-          totalPages={totalPages}
-          totalProblems={totalProblems}
-          refreshing={refreshing}
-          onPageChange={(page) => loadFeedPage(page, activeTab)}
-        />
-
-        </section></div>
-      </div>
-    </Layout>
+      <PaginationControls
+        currentPage={currentPage}
+        totalPages={totalPages}
+        refreshing={refreshing}
+        onPageChange={(page) => loadFeedPage(page, activeTab)}
+      />
+    </ProblemsFrame>
   );
 }
 

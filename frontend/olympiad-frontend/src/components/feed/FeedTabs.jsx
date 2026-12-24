@@ -5,8 +5,8 @@ import "./FeedTabs.css";
 export default function FeedTabs({ activeTab, onTabChange, problemsCount }) {
   const { lang } = useLanguage();
   const labels = lang === "sq"
-    ? [["all", "Të gjitha"], ["following", "Nga të ndjekurit"], ["trending", "Në vëmendje"]]
-    : [["all", "All Problems"], ["following", "Following"], ["trending", "Trending"]];
+    ? [["all", "Më të rejat"], ["following", "Nga të ndjekurit"], ["trending", "Në vëmendje"]]
+    : [["all", "Newest"], ["following", "Following"], ["trending", "Trending"]];
   return (
     <div className="discovery-tabs">
       <div className="discovery-tabs__choices" aria-label={lang === "sq" ? "Renditja e problemeve" : "Problem feeds"} role="group">

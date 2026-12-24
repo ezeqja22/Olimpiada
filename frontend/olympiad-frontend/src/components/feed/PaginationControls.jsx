@@ -1,40 +1,12 @@
 import React from "react";
-import Button from "../Button";
+import { useLanguage } from "../../context/LanguageContext";
 
-function PaginationControls({
-  currentPage,
-  totalPages,
-  totalProblems,
-  refreshing,
-  onPageChange,
-}) {
+export default function PaginationControls({ currentPage, totalPages, refreshing = false, onPageChange }) {
+  const { lang } = useLanguage(), sq = lang === "sq";
   if (totalPages <= 1) return null;
-
-  return (
-    <div className="pagination-shell">
-      <Button
-        onClick={() => onPageChange(currentPage - 1)}
-        disabled={currentPage === 1 || refreshing}
-        variant={currentPage === 1 || refreshing ? "ghost" : "primary"}
-        size="md"
-      >
-        ← Previous
-      </Button>
-
-      <span className="pagination-text">
-        Page {currentPage} of {totalPages} · {totalProblems} total
-      </span>
-
-      <Button
-        onClick={() => onPageChange(currentPage + 1)}
-        disabled={currentPage === totalPages || refreshing}
-        variant={currentPage === totalPages || refreshing ? "ghost" : "primary"}
-        size="md"
-      >
-        Next →
-      </Button>
-    </div>
-  );
+  return <nav className="problems-pages" aria-label={sq ? "Faqet e problemeve" : "Problem pages"}>
+    <button type="button" onClick={() => onPageChange(currentPage - 1)} disabled={currentPage === 1 || refreshing}>{sq ? "Më parë" : "Previous"}</button>
+    <span>{sq ? `Faqja ${currentPage} nga ${totalPages}` : `Page ${currentPage} of ${totalPages}`}</span>
+    <button type="button" onClick={() => onPageChange(currentPage + 1)} disabled={currentPage === totalPages || refreshing}>{sq ? "Më tej" : "Next"}</button>
+  </nav>;
 }
-
-export default PaginationControls;

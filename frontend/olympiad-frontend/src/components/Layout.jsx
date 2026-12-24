@@ -2,7 +2,7 @@ import React, { useState, useEffect } from "react";
 import Header from "./Header";
 import { colors, spacing } from "../designSystem";
 
-function Layout({ children, showHomeButton = false, maxWidth = "1200px", background = colors.gray[50], isFullWidth = false }) {
+function Layout({ children, showHomeButton = false, maxWidth = "1200px", background = colors.gray[50], isFullWidth = false, className = "" }) {
     const [isMobile, setIsMobile] = useState(false);
 
     useEffect(() => {
@@ -17,7 +17,7 @@ function Layout({ children, showHomeButton = false, maxWidth = "1200px", backgro
     }, []);
 
     return (
-        <div className="ol-layout" style={{
+        <div className={`ol-layout ${className}`.trim()} style={{
             minHeight: "100vh",
             background: background,
             display: "flex",

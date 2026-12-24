@@ -1,0 +1,22 @@
+/* Shared look of the redesign: palette, type, buttons and page headers. */
+@import "@fontsource-variable/schibsted-grotesk";
+:root {
+  --sun:#f5cf7a; --sand:#e2b567; --pine:#123c2f; --deep:#1f5745; --leaf:#2f735a; --moss:#8fae84; --mist:#e3ead9; --fire:#b93f20; --snow:#fffaf0;
+  --route-line:#123c2f2b;
+  --route-font:"Schibsted Grotesk Variable","Schibsted Grotesk",system-ui,sans-serif;
+}
+.route-wrap { width:100%; max-width:1280px; margin-inline:auto; padding-inline:clamp(18px,3vw,40px); box-sizing:border-box; }
+.route-button { display:inline-flex; align-items:center; justify-content:center; min-height:48px; padding:10px 22px; box-sizing:border-box; border:0; border-radius:6px; cursor:pointer; background:var(--fire); color:#fff; font:600 16px/1.3 var(--route-font); text-decoration:none; transition:background-color .15s; }
+.route-button:hover { background:#9c3218; }
+.route-button--line { background:none; color:inherit; box-shadow:inset 0 0 0 2px currentColor; }
+.route-button--line:hover { background:#123c2f1a; }
+.route-link { display:inline-block; padding:8px 0 3px; color:inherit; font-weight:600; text-decoration:none; border-bottom:3px solid var(--fire); }
+.route-link:hover { border-bottom-color:currentColor; }
+.site-footer { background:var(--pine); color:var(--snow); padding-block:28px; font:400 1rem/1.5 var(--route-font); }
+.site-footer .route-wrap, .site-footer nav { display:flex; flex-wrap:wrap; align-items:center; gap:8px 28px; }
+.site-footer a { padding-block:8px; color:inherit; text-decoration:none; }
+.site-footer a:hover { text-decoration:underline; text-decoration-color:var(--sun); text-decoration-thickness:3px; text-underline-offset:5px; }
+.site-footer-brand { font-weight:800; font-size:1.2rem; }
+.site-footer small { margin-left:auto; font-size:.9rem; }
+.site-footer :focus-visible { outline:3px solid var(--sun)!important; outline-offset:4px; }
+@media (max-width:760px) { .site-footer small { margin-left:0; } }

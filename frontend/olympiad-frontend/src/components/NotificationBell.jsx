@@ -25,7 +25,7 @@ const notificationStyles = `
     border: 0;
     border-radius: 12px;
     background: transparent;
-    color: #ffffff;
+    color: inherit;
     cursor: pointer;
     display: inline-flex;
     align-items: center;

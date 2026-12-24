@@ -1,8 +1,8 @@
 /* Shared foundations for Phase 1/2 surfaces, not a global visual rewrite.
    Blue is the existing SPARK wordmark fallback, not a claimed official palette. */
 :root {
-  --ol-green: #1a4d3a;
-  --ol-purple: #704795;
+  --ol-green: var(--deep);
+  --ol-purple: #b93f20;
   --ol-blue: #1d7cc6;
   --ol-ink: #182c24;
   --ol-muted: #55635b;
@@ -13,7 +13,7 @@
 }
 .p1-wrap {
   color: var(--ol-ink);
-  font-family: system-ui, sans-serif;
+  font-family: var(--route-font);
   line-height: 1.6;
   margin: 32px auto;
   padding: 0 24px;
@@ -49,12 +49,12 @@
 }
 .p1-btn {
   background: var(--ol-green);
+  color: #fff;
   border: 1px solid var(--ol-green);
   min-height: 44px;
   border-radius: 6px;
   font:
-    600 1rem/1.4 system-ui,
-    sans-serif;
+    600 1rem/1.4 var(--route-font);
   box-shadow: none;
   transition:
     background-color 120ms ease,
@@ -75,7 +75,7 @@
   background: #edf4ef;
 }
 .p1-pill {
-  background: #f1ebf6;
+  background: #e3ead9;
   color: var(--ol-purple);
   border-radius: 4px;
   font-size: 0.8rem;

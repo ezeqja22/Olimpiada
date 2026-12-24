@@ -51,11 +51,6 @@ body {
   color: #ffffff;
 }
 
-.theme-light .ol-nav {
-  /* Keep original header styling - same dark green as homepage */
-  background: #1a4d3a;
-  color: #ffffff;
-}
 
 /* Card theme support - Only apply to dark mode */
 .theme-dark .admin-card,

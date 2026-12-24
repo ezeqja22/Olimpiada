@@ -47,6 +47,6 @@ export function LanguageProvider({children}){
 }
 export function useLanguage(){const ctx=useContext(Context);if(!ctx)throw Error("LanguageProvider missing");return ctx;}
 export function LanguageSwitch(){const {lang,setLang}=useLanguage();return <div className="p3-languages" aria-label="Language / Gjuha">
- <button aria-pressed={lang==="sq"} onClick={()=>setLang("sq")} type="button" title="Shqip">🇦🇱 SQ</button>
- <button aria-pressed={lang==="en"} onClick={()=>setLang("en")} type="button" title="English">🇬🇧 EN</button>
+ <button aria-pressed={lang==="sq"} onClick={()=>setLang("sq")} type="button">Shqip</button>
+ <button aria-pressed={lang==="en"} onClick={()=>setLang("en")} type="button">English</button>
  </div>;}
