@@ -1,4 +1,4 @@
-"""Outgoing email, with one layout for every message.
+"""Outgoing email. Every message uses the layout in email_layout.py.
 
 With EMAIL_RELAY_SECRET set, every message goes through the site's Gmail account, using the function in
 frontend/olympiad-frontend/api/send-email.mjs. Without it: Resend first, SMTP as the fallback.
@@ -14,16 +14,20 @@ import smtplib
 
 import requests
 
-logger = logging.getLogger(__name__)
+import email_layout as layout
 
-LOGO_URL = "https://res.cloudinary.com/dqmmgk88b/image/upload/v1760809158/Olimpiada_Logo_hosmuj.png"
-BRAND_GREEN = "#2d7a5f"
-DANGER_RED = "#b42318"
+logger = logging.getLogger(__name__)
 
 
 def public_site_url() -> str:
     """Address used in links inside emails. Set PUBLIC_SITE_URL when the domain changes."""
     return os.getenv("PUBLIC_SITE_URL", "https://science-pioneers.vercel.app").strip().rstrip("/")
+
+
+def site_link(path) -> str:
+    """Full address of a page on the site, or "" when `path` is not one."""
+    path = str(path or "")
+    return public_site_url() + path if path.startswith("/") and not path.startswith("//") else ""
 
 
 def plain_text_to_html(text) -> str:
@@ -61,50 +65,49 @@ class EmailService:
         """Get verification code expiry time (15 minutes from now)"""
         return datetime.utcnow() + timedelta(minutes=15)
 
-    def _layout(self, title: str, content: str, color: str = BRAND_GREEN) -> str:
-        """Wrap trusted HTML content. Escape anything written by people before calling this."""
-        return f"""<!DOCTYPE html>
-<html>
-<body style="font-family: Arial, sans-serif; line-height: 1.6; color: #333;">
-  <div style="max-width: 600px; margin: 0 auto; padding: 20px;">
-    <div style="background: {color}; color: white; padding: 20px; text-align: center;">
-      <img src="{LOGO_URL}" alt="Olimpiada" height="48">
-      <h1 style="margin: 8px 0 0; font-size: 22px;">{title}</h1>
-    </div>
-    <div style="background: #f9f9f9; padding: 24px;">{content}</div>
-  </div>
-</body>
-</html>"""
-
-    def _code_block(self, code: str, color: str) -> str:
-        return (f'<p style="font-size: 28px; font-weight: bold; letter-spacing: 6px; text-align: center; '
-                f'color: {color};">{escape(code)}</p>')
+    def _bilingual(self, albanian: tuple, english: tuple) -> str:
+        """All of the Albanian first, then all of the English. Each is (title, introduction, *more blocks)."""
+        sections = [layout.section(language, title, layout.text(introduction), *blocks, labelled=True)
+                    for language, (title, introduction, *blocks) in (("sq", albanian), ("en", english))]
+        return layout.document(public_site_url(), albanian[1], *sections)
 
     def create_verification_email(self, username: str, verification_code: str) -> str:
         """Bilingual sign-up code email"""
-        name = escape(username)
-        return self._layout("Verifikimi i email-it / Email verification", f"""
-<p>Përshëndetje {name},</p>
-<p>Mirë se erdhe në Olimpiada. Shkruaj këtë kod në faqen e verifikimit. Kodi vlen 15 minuta.</p>
-{self._code_block(verification_code, BRAND_GREEN)}
-<p>Hello {name},</p>
-<p>Welcome to Olimpiada. Enter this code on the verification page. It is valid for 15 minutes.</p>
-<p style="color: #666; font-size: 13px;">Nëse nuk ke krijuar llogari, injoroje këtë email. /
-If you did not create an account, ignore this email.</p>""")
+        return self._bilingual(
+            (f"Mirë se erdhe, {username}!",
+             "Shkruaj këtë kod në faqen e verifikimit për të hapur llogarinë tënde.",
+             layout.code_box("Kodi yt", verification_code, "Vlen 15 minuta"),
+             layout.small("Nëse nuk ke krijuar llogari, injoroje këtë email.")),
+            (f"Welcome, {username}!",
+             "Enter this code on the verification page to open your account.",
+             layout.code_box("Your code", verification_code, "Valid for 15 minutes"),
+             layout.small("If you did not create an account, ignore this email.")))
 
     def create_account_deletion_email(self, username: str, verification_code: str) -> str:
         """Bilingual account-deletion code email"""
-        name = escape(username)
-        return self._layout("Fshirja e llogarisë / Account deletion", f"""
-<p>Përshëndetje {name},</p>
-<p>Ke kërkuar të fshish llogarinë tënde në Olimpiada. Ky veprim nuk kthehet pas. Kodi vlen 15 minuta.
-Përmbajtja që ke publikuar mbetet pa emrin tënd.</p>
-{self._code_block(verification_code, DANGER_RED)}
-<p>Hello {name},</p>
-<p>You asked to delete your Olimpiada account. This cannot be undone. The code is valid for 15 minutes.
-Content you published stays on the site without your name.</p>
-<p style="color: #666; font-size: 13px;">Nëse nuk e ke kërkuar ti, injoroje këtë email dhe ndrysho fjalëkalimin. /
-If this was not you, ignore this email and change your password.</p>""", DANGER_RED)
+        return self._bilingual(
+            ("Fshirja e llogarisë",
+             f"Përshëndetje {username}, ke kërkuar të fshish llogarinë tënde në Olimpiada. Ky veprim nuk kthehet pas.",
+             layout.code_box("Kodi për fshirjen", verification_code, "Vlen 15 minuta", danger=True),
+             layout.text("Përmbajtja që ke publikuar mbetet pa emrin tënd."),
+             layout.small("Nëse nuk e ke kërkuar ti, injoroje këtë email dhe ndrysho fjalëkalimin.")),
+            ("Account deletion",
+             f"Hello {username}, you asked to delete your Olimpiada account. This cannot be undone.",
+             layout.code_box("Your deletion code", verification_code, "Valid for 15 minutes", danger=True),
+             layout.text("Content you published stays on the site without your name."),
+             layout.small("If this was not you, ignore this email and change your password.")))
+
+    def create_password_reset_email(self, username: str, reset_link: str) -> str:
+        """Bilingual password-reset email"""
+        return self._bilingual(
+            ("Rivendos fjalëkalimin",
+             f"Përshëndetje {username}, përdor këtë lidhje për të vendosur një fjalëkalim të ri.",
+             layout.button("Vendos fjalëkalim të ri", reset_link),
+             layout.small("Lidhja vlen 30 minuta. Nëse nuk e ke kërkuar ti, injoroje këtë email.")),
+            ("Reset your password",
+             f"Hello {username}, use this link to choose a new password.",
+             layout.button("Choose a new password", reset_link),
+             layout.small("The link is valid for 30 minutes. If you did not ask for this, ignore this email.")))
 
     def send_verification_email(self, to_email: str, username: str, verification_code: str) -> bool:
         return self._send_html(to_email, "Olimpiada - Kodi i verifikimit / Verification code",
@@ -115,25 +118,19 @@ If this was not you, ignore this email and change your password.</p>""", DANGER_
                                self.create_account_deletion_email(username, verification_code))
 
     def send_password_reset_email(self, to_email: str, username: str, reset_link: str) -> bool:
-        name, link = escape(username), escape(reset_link, quote=True)
+        return self._send_html(to_email, "Olimpiada - Rivendos fjalëkalimin / Reset your password",
+                               self.create_password_reset_email(username, reset_link))
 
-        def button(text):
-            return (f'<p style="text-align: center;"><a href="{link}" style="background: {BRAND_GREEN}; '
-                    f'color: white; padding: 12px 20px; text-decoration: none;">{text}</a></p>')
-        return self._send_html(to_email, "Olimpiada - Rivendos fjalëkalimin / Reset your password", self._layout(
-            "Rivendos fjalëkalimin / Reset your password", f"""
-<p>Përshëndetje {name},</p>
-<p>Përdor këtë lidhje për të vendosur një fjalëkalim të ri. Lidhja vlen 30 minuta.</p>
-{button("Vendos fjalëkalim të ri")}
-<p>Hello {name},</p>
-<p>Use this link to choose a new password. It is valid for 30 minutes.</p>
-{button("Choose a new password")}
-<p style="color: #666; font-size: 13px;">Nëse nuk e ke kërkuar ti, injoroje këtë email. /
-If you did not ask for this, ignore this email.</p>"""))
+    def send_notification_email(self, to_email: str, subject: str, body: str, *, title: str = "",
+                                language: str = "sq", blocks: tuple = (), preview: str = "") -> bool:
+        """Send an email in one language. `body` is HTML: escape anything written by people first.
 
-    def send_notification_email(self, to_email: str, subject: str, body: str) -> bool:
-        """Send a general email. `body` is HTML: escape anything written by people first."""
-        return self._send_html(to_email, subject, self._layout("Olimpiada", f"<p>{body}</p>"))
+        `blocks` are parts from email_layout that follow the body. The title is the subject unless given.
+        """
+        title = title or subject.removeprefix("Olimpiada - ")
+        return self._send_html(to_email, subject, layout.document(
+            public_site_url(), preview, layout.section(language, title, layout.body_html(body), *blocks),
+            language=language))
 
     def _send_html(self, to_email: str, subject: str, html_content: str) -> bool:
         """Send one message. Never raises: callers only need to know if it was sent."""

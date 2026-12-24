@@ -1,12 +1,14 @@
 """In-app notifications and their matching emails."""
 import logging
 from typing import Optional
+from urllib.parse import quote
 
 from fastapi import BackgroundTasks
 from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 
-from email_service import email_service, plain_text_to_html, public_site_url
+import email_layout as layout
+from email_service import email_service, plain_text_to_html, public_site_url, site_link
 from models import Notification, NotificationPreferences, User
 from settings_service import get_settings_service
 
@@ -76,6 +78,24 @@ TEXTS = {
 }
 
 
+def email_button(notification_type: str, data: Optional[dict], english: bool) -> tuple:
+    """(label, address) of an email's button. Opens the same page as notificationTarget in NotificationBell.jsx."""
+    data = data or {}
+    path, albanian, label = "", "Hap Olimpiadën", "Open Olimpiada"
+    if notification_type in ("forum_deleted", "forum_rejected", "forum_invitation"):
+        pass  # No page to open: an invitation is answered from the bell on the site.
+    elif data.get("problem_id"):
+        path, albanian, label = f"/problem/{data['problem_id']}", "Shiko problemin", "View the problem"
+    elif data.get("forum_id") and data.get("message_id"):
+        path = f"/forum/{data['forum_id']}/thread/{data['message_id']}"
+        albanian, label = "Shiko përgjigjen", "View the reply"
+    elif data.get("forum_id"):
+        path, albanian, label = f"/forum/{data['forum_id']}", "Hap forumin", "Open the forum"
+    elif notification_type == "follow" and data.get("username"):
+        path, albanian, label = f"/user/{quote(data['username'], safe='')}", "Shiko profilin", "View the profile"
+    return label if english else albanian, site_link(path) or public_site_url()
+
+
 async def _deliver(bind, method, arguments):
     # The request's own session is closed by now, so use a new one on the same database.
     with Session(bind=bind) as db:
@@ -92,8 +112,11 @@ class NotificationService:
         self.db = db
 
     async def create_notification(self, user_id: int, notification_type: str, title: str, message: str,
-                                  data: Optional[dict] = None) -> Optional[Notification]:
+                                  data: Optional[dict] = None, actor: str = "",
+                                  subject: str = "") -> Optional[Notification]:
         """Create the in-app notification and send the email, each only if it is switched on.
+
+        `actor` and `subject` are the member and the problem or forum in the message. The email highlights them.
 
         A failure here must never break the action that caused the notification.
         """
@@ -109,7 +132,8 @@ class NotificationService:
                 self.db.commit()
                 self.db.refresh(notification)
             if self._email_enabled(settings, preferences, notification_type):
-                await self._send_email(self.db.get(User, user_id), title, message)
+                await self._send_email(self.db.get(User, user_id), notification_type, title, message,
+                                       data, actor, subject)
             return notification
         except Exception:
             self.db.rollback()
@@ -132,17 +156,25 @@ class NotificationService:
                 and settings.get_boolean("in_app_notifications_enabled", True)
                 and self._allowed(preferences, IN_APP_PREFERENCES.get(notification_type)))
 
-    async def _send_email(self, user: Optional[User], title: str, message: str):
+    async def _send_email(self, user: Optional[User], notification_type: str, title: str, message: str,
+                          data: Optional[dict], actor: str, subject: str):
         if not user or not user.is_verified or not user.is_active or user.is_banned:
             return
         english = user.preferred_language == "en"
-        site = public_site_url()
         greeting = f"Hello {user.username}," if english else f"Përshëndetje {user.username},"
-        visit = "Open Olimpiada" if english else "Hap Olimpiadën"
-        body = (f"{plain_text_to_html(greeting)}<br><br>{plain_text_to_html(message)}<br><br>"
-                f'<a href="{site}">{visit}</a>')
+        blocks = [layout.event_card(message, actor, subject),
+                  layout.button(*email_button(notification_type, data, english))]
+        if EMAIL_PREFERENCES[notification_type]:
+            settings = site_link("/settings")
+            blocks.append(
+                layout.small("You get this email because email notifications are on.",
+                             ("Change notifications", settings)) if english else
+                layout.small("E merr këtë email sepse njoftimet me email janë aktive.",
+                             ("Ndrysho njoftimet", settings)))
         # Delivery uses blocking network calls, so keep it off the event loop.
-        await run_in_threadpool(email_service.send_notification_email, user.email, f"Olimpiada: {title}", body)
+        await run_in_threadpool(
+            email_service.send_notification_email, user.email, f"Olimpiada: {title}", plain_text_to_html(greeting),
+            title=title, language="en" if english else "sq", blocks=tuple(blocks), preview=message)
 
     async def _notify(self, user_id, notification_type, actor="", title="", data=None):
         user = self.db.get(User, user_id) if user_id else None
@@ -152,7 +184,7 @@ class NotificationService:
         texts = TEXTS[notification_type]
         return await self.create_notification(
             user_id, notification_type, texts[1 if english else 0],
-            texts[3 if english else 2].format(actor=actor, title=title), data)
+            texts[3 if english else 2].format(actor=actor, title=title), data, actor, title)
 
     async def send_like_notification(self, user_id: int, liker_username: str, problem_title: str,
                                      problem_id: int = None):
