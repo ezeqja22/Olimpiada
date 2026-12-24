@@ -112,6 +112,11 @@ const renderMathContent = (text) => {
   });
 };
 
+const errorText = (error, fallback) => {
+  const detail = error.response?.data?.detail;
+  return typeof detail === "string" ? detail : fallback;
+};
+
 const ForumDetail = () => {
   const { forumId } = useParams();
   const navigate = useNavigate();
@@ -170,7 +175,7 @@ const ForumDetail = () => {
   const [showReportModal, setShowReportModal] = useState(false);
   const [reportTarget, setReportTarget] = useState(null);
   const [editForumData, setEditForumData] = useState({
-    name: "",
+    title: "",
     description: "",
     is_private: false,
   });
@@ -222,7 +227,7 @@ const ForumDetail = () => {
       fetchMessages();
     } catch (error) {
       console.error("Error pinning message:", error);
-      console.error("Error details:", error.response?.data);
+      showToast(errorText(error, "The message could not be pinned"), "error");
     }
   };
 
@@ -241,8 +246,7 @@ const ForumDetail = () => {
       setPinnedMessage(null);
     } catch (error) {
       console.error("Error unpinning message:", error);
-      console.error("Error details:", error.response?.data);
-      console.error("Status:", error.response?.status);
+      showToast(errorText(error, "The message could not be unpinned"), "error");
     }
   };
 
@@ -263,6 +267,7 @@ const ForumDetail = () => {
       fetchMessages();
     } catch (error) {
       console.error("Error deleting message:", error);
+      showToast(errorText(error, "The message could not be deleted"), "error");
     }
   };
 
@@ -283,6 +288,7 @@ const ForumDetail = () => {
       fetchMembers();
     } catch (error) {
       console.error("Error kicking member:", error);
+      showToast(errorText(error, "The member could not be removed"), "error");
     }
   };
 
@@ -304,13 +310,14 @@ const ForumDetail = () => {
       fetchMembers();
     } catch (error) {
       console.error("Error banning member:", error);
+      showToast(errorText(error, "The member could not be banned"), "error");
     }
   };
 
   // Open edit forum modal
   const openEditForumModal = () => {
     setEditForumData({
-      name: forum?.name || "",
+      title: forum?.title || "",
       description: forum?.description || "",
       is_private: forum?.is_private || false,
     });
@@ -336,6 +343,7 @@ const ForumDetail = () => {
       setShowEditForumModal(false);
     } catch (error) {
       console.error("Error updating forum:", error);
+      showToast(errorText(error, "The forum could not be updated"), "error");
     }
   };
 
@@ -376,6 +384,7 @@ const ForumDetail = () => {
       fetchMembers();
     } catch (error) {
       console.error("Error unbanning member:", error);
+      showToast(errorText(error, "The member could not be unbanned"), "error");
     }
   };
 
@@ -395,6 +404,7 @@ const ForumDetail = () => {
       fetchMembers();
     } catch (error) {
       console.error("Error assigning role:", error);
+      showToast(errorText(error, "The role could not be changed"), "error");
     }
   };
 
@@ -4069,11 +4079,11 @@ const ForumDetail = () => {
                   </label>
                   <input
                     type="text"
-                    value={editForumData.name}
+                    value={editForumData.title}
                     onChange={(e) =>
                       setEditForumData({
                         ...editForumData,
-                        name: e.target.value,
+                        title: e.target.value,
                       })
                     }
                     style={{

@@ -160,7 +160,7 @@ class Phase1Integration(unittest.TestCase):
     def test_revoked_idle_session_rejected(self):
         session = self.db.query(models.UserSession).filter(
             models.UserSession.user_id == self.student.id).first()
-        session.last_activity_at = datetime.utcnow()-timedelta(minutes=11)
+        session.last_activity_at = datetime.utcnow()-timedelta(hours=2, minutes=1)
         self.db.commit()
         r = self.client.get("/access/me", headers=self.headers(self.student_token))
         self.assertEqual(r.status_code,401,r.text)

@@ -2,9 +2,9 @@ import React, {
   createContext, useCallback, useContext, useEffect, useMemo, useRef, useState,
 } from "react";
 import axios from "axios";
+import { idleLimit, sessionRejected } from "../session";
 
 const API_URL = process.env.REACT_APP_API_URL || "http://127.0.0.1:8000";
-const TEN_MINUTES = 10 * 60 * 1000;
 const REFRESH_INTERVAL = 3 * 60 * 1000;
 const AuthContext = createContext(null);
 const header = token => ({ Authorization: "Bearer " + token });
@@ -34,7 +34,7 @@ export function AuthProvider({ children }) {
       lastRefresh.current = Date.now();
       return user.data;
     } catch (error) {
-      if(localStorage.getItem("token")===token){localStorage.removeItem("token");setCurrentUser(null);}
+      if(sessionRejected(error)&&localStorage.getItem("token")===token){localStorage.removeItem("token");setCurrentUser(null);}
       return null;
     } finally {
       setAuthLoading(false);
@@ -49,6 +49,13 @@ export function AuthProvider({ children }) {
 
   useEffect(() => { refreshUser(); }, [refreshUser]);
   useEffect(() => {
+    // The first check may have failed because the connection was down.
+    if (currentUser) return undefined;
+    const retry = () => { if (localStorage.getItem("token")) refreshUser(); };
+    window.addEventListener("online", retry);
+    return () => window.removeEventListener("online", retry);
+  }, [currentUser, refreshUser]);
+  useEffect(() => {
     const recordActivity = () => { lastInteraction.current = Date.now(); };
     const eventTypes = ["click", "keydown", "pointerdown", "touchstart", "scroll"];
     eventTypes.forEach(type => window.addEventListener(type, recordActivity, { passive: true }));
@@ -56,7 +63,7 @@ export function AuthProvider({ children }) {
       const token = localStorage.getItem("token");
       if (!token) return;
       const now = Date.now();
-      if (now - lastInteraction.current >= TEN_MINUTES) {
+      if (now - lastInteraction.current >= idleLimit(token)) {
         logout();
         return;
       }
@@ -69,7 +76,7 @@ export function AuthProvider({ children }) {
           localStorage.setItem("token", response.data.token);
         }
       } catch (error) {
-        if (localStorage.getItem("token") === token) logout();
+        if (sessionRejected(error) && localStorage.getItem("token") === token) logout();
       }
     };
     const timer = window.setInterval(tick, 30000);

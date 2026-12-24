@@ -104,6 +104,21 @@ const AdminForums = () => {
     }
   };
 
+  const handleApproveForum = async (forumId) => {
+    try {
+      const token = localStorage.getItem("token");
+      await axios.post(`${API_URL}/admin/forums/${forumId}/approve`, {}, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+
+      showToast(tr("Forum approved","Forumi u miratua"), "success");
+      fetchForums();
+    } catch (err) {
+      console.error("Approve forum error:", err);
+      showToast(tr("Failed to approve forum","Forumi nuk u miratua"), "error");
+    }
+  };
+
   const getPrivacyBadge = (isPrivate) => (
     <span className={`status-badge ${isPrivate ? "inactive" : "active"}`}>
       {isPrivate ? tr("Private","Privat") : tr("Public","Publik")}
@@ -128,7 +143,7 @@ const AdminForums = () => {
       <div className="administration-directory-columns">
         <aside className="administration-filters"><h3>{tr("Find a forum","Gjej një forum")}</h3>
           <label htmlFor="forum-search">{tr("Search all forums","Kërko të gjitha forumet")}</label><input id="forum-search" type="search" value={search} onChange={event=>setSearch(event.target.value)} placeholder={tr("Forum title…","Titulli i forumit…")}/>
-          <label htmlFor="forum-privacy">{tr("Privacy","Dukshmëria")}</label><select id="forum-privacy" value={filters.privacy} onChange={event=>handleFilterChange("privacy",event.target.value)}><option value="">{tr("All forums","Të gjitha forumet")}</option><option value="public">{tr("Public","Publik")}</option><option value="private">{tr("Private","Privat")}</option></select>
+          <label htmlFor="forum-privacy">{tr("Privacy","Dukshmëria")}</label><select id="forum-privacy" value={filters.privacy} onChange={event=>handleFilterChange("privacy",event.target.value)}><option value="">{tr("All forums","Të gjitha forumet")}</option><option value="public">{tr("Public","Publik")}</option><option value="private">{tr("Private","Privat")}</option><option value="pending">{tr("Waiting for approval","Në pritje të miratimit")}</option></select>
           <button onClick={()=>{setSearch("");setFilters({search:"",privacy:"",page:1});}}>{tr("Clear filters","Pastro filtrat")}</button>
           <p>{tr("Review forum visibility and ownership. Open a forum to manage its discussions and memberships.","Kontrollo dukshmërinë dhe pronësinë e forumeve. Hap një forum për të menaxhuar diskutimet dhe anëtarësitë.")}</p>
         </aside>
@@ -167,10 +182,13 @@ const AdminForums = () => {
                   <td>
                     <strong>{forum.creator}</strong>
                   </td>
-                  <td>{getPrivacyBadge(forum.is_private)}</td>
+                  <td>
+                    {getPrivacyBadge(forum.is_private)}
+                    {!forum.is_approved && <span className="status-badge inactive">{tr("Waiting for approval","Në pritje të miratimit")}</span>}
+                  </td>
                   <td>
                     <span className="admin-neutral-badge">
-                      {forum.max_members} max
+                      {forum.member_count} / {forum.max_members}
                     </span>
                   </td>
                   <td>{formatDate(forum.created_at)}</td>
@@ -178,6 +196,13 @@ const AdminForums = () => {
                   <td>
                     <div className="admin-table-actions">
                       <Link className="admin-btn secondary admin-btn-small" to={`/forum/${forum.id}`}>{tr("View","Shiko")}</Link>
+
+                      {!forum.is_approved && (
+                        <button
+                          className="admin-btn admin-btn-small"
+                          onClick={() => handleApproveForum(forum.id)}
+                        >{tr("Approve","Mirato")}</button>
+                      )}
 
                       <button
                         className="admin-btn danger admin-btn-small"

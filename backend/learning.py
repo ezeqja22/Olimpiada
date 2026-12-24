@@ -226,13 +226,18 @@ def enroll(classroom_id: int, data: EnrollmentInput, db: Session = Depends(get_d
     throttle(db, user, "invite", 15, 3600)
     room = classroom_owner(db, classroom_id, user)
     # Lock the room for concurrent invitations; return the same response for unknown,
-    # ineligible, already enrolled or declined accounts.
+    # ineligible or already enrolled accounts.
     db.query(Classroom.id).filter_by(id=room.id).with_for_update().one()
     if db.query(Enrollment).filter_by(classroom_id=room.id).count() >= 200:
         raise HTTPException(409, "Classroom membership limit reached")
     student = db.query(User).filter(User.username == data.username.strip(), User.is_verified.is_(True), User.is_active.is_(True), User.is_banned.is_(False), User.role.in_(("user", "student"))).first()
-    if student and not db.query(Enrollment).filter_by(classroom_id=room.id, student_id=student.id).first():
-        db.add(Enrollment(classroom_id=room.id, student_id=student.id, status="pending"))
+    entry = db.query(Enrollment).filter_by(classroom_id=room.id, student_id=student.id).first() if student else None
+    # Someone who declined, left or was removed can be invited again and decides anew.
+    if student and (entry is None or entry.status == "declined"):
+        if entry is None:
+            db.add(Enrollment(classroom_id=room.id, student_id=student.id, status="pending"))
+        else:
+            entry.status = "pending"
         en = student.preferred_language == "en"
         db.add(Notification(user_id=student.id,type="classroom_invitation",title="Classroom invitation" if en else "Ftesë në grup",
             message=room.title, data={"link":"/learning"}))

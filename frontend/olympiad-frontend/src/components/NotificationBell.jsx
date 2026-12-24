@@ -1,6 +1,7 @@
 /* eslint-disable no-unused-vars */
 import React, { useEffect, useRef, useState } from "react";
 import axios from "axios";
+import { useNavigate } from "react-router-dom";
 import { colors } from "../designSystem";
 import { useToast } from "./ToastProvider";
 
@@ -715,18 +716,28 @@ const EmptyBellIcon = () => (
   </svg>
 );
 
-function NotificationBell({ onNotificationClick }) {
+// Where a notification leads, or null when there is nothing to open.
+export function notificationTarget({ type, data }) {
+  if (data?.link) return /^\/(?!\/)/.test(data.link) ? data.link : null;
+  if (["forum_deleted", "forum_rejected", "forum_invitation"].includes(type)) return null;
+  if (data?.problem_id) return `/problem/${data.problem_id}`;
+  if (data?.forum_id && data?.message_id) return `/forum/${data.forum_id}/thread/${data.message_id}`;
+  if (data?.forum_id) return `/forum/${data.forum_id}`;
+  if (type === "follow" && data?.username) return `/user/${encodeURIComponent(data.username)}`;
+  return null;
+}
+
+function NotificationBell() {
+  const navigate = useNavigate();
   const [unreadCount, setUnreadCount] = useState(0);
   const [showDropdown, setShowDropdown] = useState(false);
   const [notifications, setNotifications] = useState([]);
   const [loading, setLoading] = useState(false);
-  const [userPreferences, setUserPreferences] = useState(null);
 
   const rootRef = useRef(null);
   const { showToast } = useToast();
 
   useEffect(() => {
-    fetchUserPreferences();
     fetchUnreadCount();
 
     const interval = setInterval(fetchUnreadCount, 30000);
@@ -769,26 +780,6 @@ function NotificationBell({ onNotificationClick }) {
     };
   }, [showDropdown]);
 
-  const fetchUserPreferences = async () => {
-    try {
-      const token = localStorage.getItem("token");
-      if (!token) return;
-
-      const response = await axios.get(
-        `${API_URL}/auth/notification-preferences`,
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        },
-      );
-
-      setUserPreferences(response.data);
-    } catch (error) {
-      console.error("Error fetching user preferences:", error);
-    }
-  };
-
   const fetchUnreadCount = async () => {
     try {
       const token = localStorage.getItem("token");
@@ -809,35 +800,6 @@ function NotificationBell({ onNotificationClick }) {
     }
   };
 
-  const filterNotificationsByPreferences = (notificationList) => {
-    if (!userPreferences) return notificationList;
-
-    return notificationList.filter((notification) => {
-      switch (notification.type) {
-        case "like":
-        case "comment":
-          return userPreferences.in_app_likes;
-
-        case "follow":
-          return userPreferences.in_app_follows;
-
-        case "forum_join_request":
-        case "forum_request_accepted":
-        case "forum_request_declined":
-        case "forum_invitation":
-        case "forum_invitation_accepted":
-        case "forum_invitation_declined":
-          return true;
-
-        case "forum_deleted":
-          return userPreferences.in_app_forum_deleted;
-
-        default:
-          return true;
-      }
-    });
-  };
-
   const fetchNotifications = async () => {
     try {
       setLoading(true);
@@ -851,11 +813,7 @@ function NotificationBell({ onNotificationClick }) {
         },
       });
 
-      const filteredNotifications = filterNotificationsByPreferences(
-        response.data,
-      );
-
-      setNotifications(filteredNotifications);
+      setNotifications(response.data);
     } catch (error) {
       console.error("Error fetching notifications:", error);
     } finally {
@@ -880,8 +838,10 @@ function NotificationBell({ onNotificationClick }) {
       markAsRead(notification.id);
     }
 
-    if (onNotificationClick) {
-      onNotificationClick(notification);
+    const target = notificationTarget(notification);
+    if (target) {
+      setShowDropdown(false);
+      navigate(target);
     }
   };
 
@@ -1151,6 +1111,8 @@ function NotificationBell({ onNotificationClick }) {
         return "https://res.cloudinary.com/dqmmgk88b/image/upload/v1760795079/Like_Icon_hf3gef.svg";
 
       case "comment":
+      case "comment_reply":
+      case "forum_reply":
         return "https://res.cloudinary.com/dqmmgk88b/image/upload/v1760811309/Comment_Icon_Green_x7qrz6.svg";
 
       case "follow":
@@ -1160,9 +1122,13 @@ function NotificationBell({ onNotificationClick }) {
         return "https://res.cloudinary.com/dqmmgk88b/image/upload/v1760811442/Forums_admin_panel_bmseel.svg";
 
       case "forum_request_accepted":
+      case "forum_join_request_accepted":
+      case "forum_approved":
         return "https://res.cloudinary.com/dqmmgk88b/image/upload/v1760811399/Tick_Icon_Green_a28qin.svg";
 
       case "forum_request_declined":
+      case "forum_join_request_declined":
+      case "forum_rejected":
         return "https://res.cloudinary.com/dqmmgk88b/image/upload/v1760907040/kryq_icon_red_kl8yvv.svg";
 
       case "forum_invitation":

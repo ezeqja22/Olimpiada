@@ -19,7 +19,7 @@ def can_enter_forum(user, forum, db):
         ForumMembership.is_banned.is_(True)).first()
     if denied:
         return False
-    if is_staff(user):
+    if is_staff(user) or forum.creator_id == user.id:
         return True
     # A teacher also remains a regular member of the site. Teacher approval or
     # classroom assignments must never hide ordinary forums or public content.

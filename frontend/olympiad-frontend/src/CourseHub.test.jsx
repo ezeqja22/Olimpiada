@@ -20,6 +20,7 @@ const item = {
 };
 beforeEach(() => {
   vi.clearAllMocks();
+  localStorage.clear();
   axios.get.mockResolvedValue({ data: [item] });
 });
 test("viewing a test does not start it; the server clock controls the countdown", async () => {
@@ -84,4 +85,31 @@ test("reviewed work displays the learner feedback without starting a new attempt
   fireEvent.click(await screen.findByRole("button", { name: "View test" }));
   expect(screen.getByText(/85\/100 · Good explanation/)).toBeInTheDocument();
   expect(axios.post).not.toHaveBeenCalled();
+});
+
+test("the written answer is handed in once when the time ends", async () => {
+  render(<MemoryRouter><CourseHub /></MemoryRouter>);
+  fireEvent.click(await screen.findByRole("button", { name: "View test" }));
+  axios.post.mockResolvedValueOnce({
+    data: { server_now: "2020-01-01T12:00:00", deadline: "2020-01-01T12:00:02", body: "Question" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Start timed test" }));
+  fireEvent.change(await screen.findByLabelText("Your answer"), { target: { value: "x = 2" } });
+  axios.post.mockResolvedValue({ data: {} });
+  await waitFor(() => expect(axios.post).toHaveBeenCalledTimes(2), { timeout: 4000 });
+  expect(axios.post.mock.calls[1][0]).toContain("/items/8/submit");
+  expect(axios.post.mock.calls[1][1]).toEqual({ answers: "x = 2" });
+  await screen.findByText(/Answer submitted/);
+  expect(axios.post).toHaveBeenCalledTimes(2);
+});
+
+test("an unsent answer is still there after the page is opened again", async () => {
+  axios.get.mockResolvedValue({ data: [{ ...item, id: 9, kind: "homework", body: "Question" }] });
+  const view = render(<MemoryRouter><CourseHub /></MemoryRouter>);
+  fireEvent.click(await screen.findByRole("button", { name: "View homework" }));
+  fireEvent.change(screen.getByLabelText("Your answer"), { target: { value: "Half a proof" } });
+  view.unmount();
+  render(<MemoryRouter><CourseHub /></MemoryRouter>);
+  fireEvent.click(await screen.findByRole("button", { name: "View homework" }));
+  expect(screen.getByLabelText("Your answer")).toHaveValue("Half a proof");
 });

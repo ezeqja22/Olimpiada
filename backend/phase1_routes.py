@@ -66,8 +66,8 @@ def public_problem_of_week(db: Session = Depends(get_db)):
 @router.post("/access/admin/problem-of-week")
 def set_weekly_problem(data: WeeklyProblemSet, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     require_staff(user)
-    if not db.query(Problem).filter(Problem.id == data.problem_id).first():
-        raise HTTPException(404, "Problem not found")
+    if not db.query(Problem).filter(Problem.id == data.problem_id, Problem.forum_id.is_(None)).first():
+        raise HTTPException(404, "Public problem not found")
     setting = db.query(SystemSettings).filter(SystemSettings.key == "weekly_problem_id").first()
     if setting:
         setting.value = str(data.problem_id)

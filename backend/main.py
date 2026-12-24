@@ -1,43 +1,31 @@
 import warnings
 warnings.filterwarnings("ignore")
 
-import uvicorn
+import asyncio
+import logging
+import os
+from datetime import datetime, timedelta
 
-from fastapi import FastAPI, Request, HTTPException, WebSocket, WebSocketDisconnect, Depends # pyright: ignore[reportMissingImports]
+import uvicorn
+from dotenv import load_dotenv
+from fastapi import FastAPI, Request, HTTPException, Depends # pyright: ignore[reportMissingImports]
 from fastapi.middleware.cors import CORSMiddleware # pyright: ignore[reportMissingImports]
 from fastapi.responses import JSONResponse
-import models
-from database import engine, get_db, SessionLocal
-from starlette.concurrency import run_in_threadpool
-from sqlalchemy import text
-# Import routers with error handling for production
-try:
-    from auth.routes import router as auth_router
-except ImportError as e:
-    print(f"Warning: Could not import auth routes: {e}")
-    auth_router = None
-
-try:
-    from admin_routes import router as admin_router
-except ImportError as e:
-    print(f"Warning: Could not import admin routes: {e}")
-    admin_router = None
-# Removed notification admin routes
-# Removed StaticFiles import - will use Cloudinary in production
-import asyncio
-from datetime import datetime, timedelta
 from sqlalchemy.orm import Session
+from starlette.concurrency import run_in_threadpool
+
+import models
+from account_service import cleanup_unverified_accounts
+from admin_dependencies import require_admin
+from admin_routes import router as admin_router
+from auth.account_security import lift_expired_ban
+from auth.routes import router as auth_router
+from database import get_db, SessionLocal
+from email_service import email_service
 from models import User
-from dotenv import load_dotenv
-import os
-# Import settings service with error handling
-try:
-    from settings_service import get_settings_service
-except ImportError:
-    get_settings_service = None
-# Removed push notification service
-import jwt
-from auth.dependencies import SECRET_KEY, get_current_user
+from settings_service import SETTING_RULES, get_settings_service, list_settings, save_settings
+
+logger = logging.getLogger(__name__)
 
 # Load environment variables
 load_dotenv()
@@ -74,7 +62,7 @@ async def health_check():
 def disabled_feature(path):
     feature = next((name for name in ("forums", "problems")
                     if path.startswith("/" + name)), None)
-    if not feature or not get_settings_service:
+    if not feature:
         return None
     with SessionLocal() as db:
         return feature if not get_settings_service(db).is_feature_enabled(feature) else None
@@ -85,8 +73,7 @@ async def settings_middleware(request: Request, call_next):
         disabled = await run_in_threadpool(disabled_feature, request.url.path)
     except Exception:
         # Preserve the existing fail-open settings behavior, but never replay a request.
-        import logging
-        logging.getLogger(__name__).exception("Could not read feature settings")
+        logger.exception("Could not read feature settings")
         disabled = None
     if disabled:
         return JSONResponse(status_code=404, content={"message": f"{disabled.title()} are currently disabled"})
@@ -105,11 +92,8 @@ app.add_middleware(
     allow_headers=["Authorization", "Content-Type", "Accept", "X-Requested-With"],
 )
 
-# Include routers only if they were imported successfully
-if auth_router:
-    app.include_router(auth_router, prefix="/auth", tags=["auth"])
-if admin_router:
-    app.include_router(admin_router, tags=["admin"])
+app.include_router(auth_router, prefix="/auth", tags=["auth"])
+app.include_router(admin_router, tags=["admin"])
 from phase1_routes import router as phase1_router
 app.include_router(phase1_router)
 from phase2_routes import router as phase2_router
@@ -131,86 +115,60 @@ app.include_router(help_router)
 def get_site_info(db: Session = Depends(get_db)):
     """Get public site information (no auth required)"""
     try:
-        settings_service = get_settings_service(db) if get_settings_service else None
-        site_settings = settings_service.get_site_settings() if settings_service else {}
-        
-        # Site settings loaded
-        
-        # Get feature settings
-        feature_settings = settings_service.get_feature_settings() if settings_service else {}
-        
-        result = {
-            "ga4_measurement_id": (lambda row: row.value if row else "")(db.query(models.SystemSettings).filter(models.SystemSettings.key == "google_analytics_id").first()),
-            "site_name": site_settings.get('name', 'Science Pioneers'),
-            "site_description": site_settings.get('description', 'A platform for science enthusiasts'),
-            "site_logo": site_settings.get('logo', ''),
-            "site_favicon": site_settings.get('favicon', ''),
-            "site_theme": site_settings.get('theme', 'light'),
-            "maintenance_mode": site_settings.get('maintenance_mode', False),
-            "maintenance_message": site_settings.get('maintenance_message', 'Site under maintenance'),
-            # Add feature settings
-            "forums_enabled": feature_settings.get('forums_enabled', True),
-            "comments_enabled": feature_settings.get('comments_enabled', True),
-            "voting_enabled": feature_settings.get('voting_enabled', True),
-            "bookmarks_enabled": feature_settings.get('bookmarks_enabled', True),
-            "following_enabled": feature_settings.get('following_enabled', True),
-            "notifications_enabled": feature_settings.get('notifications_enabled', True),
-            "reports_enabled": feature_settings.get('reports_enabled', True),
-            # Add privacy settings
-            "profile_visibility": site_settings.get('profile_visibility', 'public')
-        }
-        
-        return result
-    except Exception as e:
-        # Return defaults if settings service fails
-        return {
-            "ga4_measurement_id": "",
-            "site_name": "Science Pioneers",
-            "site_description": "A platform for science enthusiasts",
-            "site_logo": "",
-            "site_favicon": "",
-            "site_theme": "light",
-            "maintenance_mode": False,
-            "maintenance_message": "Site under maintenance",
-            # Default feature settings
-            "forums_enabled": True,
-            "comments_enabled": True,
-            "voting_enabled": True,
-            "bookmarks_enabled": True,
-            "following_enabled": True,
-            "notifications_enabled": True,
-            "reports_enabled": True,
-            # Default privacy settings
-            "profile_visibility": "public"
-        }
-    
-def require_staff_user(current_user: User):
-    if current_user.role not in ["admin", "moderator"]:
-        raise HTTPException(status_code=403, detail="Admin access required")
-    return current_user
+        settings_service = get_settings_service(db)
+        site = settings_service.get_site_settings()
+        features = settings_service.get_feature_settings()
+        analytics_id = settings_service.get_setting("google_analytics_id") or ""
+    except Exception:
+        # The public pages must still open if the settings cannot be read.
+        logger.exception("Could not read site settings")
+        site, features, analytics_id = {}, {}, ""
+    return {
+        "ga4_measurement_id": analytics_id,
+        "site_name": site.get("name") or "Olimpiada",
+        "site_description": site.get("description") or "A learning community for olympiad students",
+        "site_logo": site.get("logo") or "",
+        "site_favicon": site.get("favicon") or "",
+        "site_theme": site.get("theme") or "light",
+        "maintenance_mode": site.get("maintenance_mode", False),
+        "maintenance_message": site.get("maintenance_message") or "Site under maintenance",
+        "profile_visibility": "public",
+        **{f"{feature}_enabled": features.get(f"{feature}_enabled", True) for feature in (
+            "forums", "comments", "voting", "bookmarks", "following", "notifications", "reports", "registration")}
+    }
 
-# Auto-cleanup function
 def cleanup_expired_users():
-    """Clean up unverified users older than 1 hour"""
-    from database import get_db
-    db = SessionLocal()
+    """Remove sign-ups that were never confirmed within a day"""
+    with SessionLocal() as db:
+        try:
+            cleanup_unverified_accounts(db)
+        except Exception:
+            db.rollback()
+            logger.exception("Could not remove unconfirmed sign-ups")
+
+def automatic_cleanup_enabled():
     try:
-        cutoff_time = datetime.utcnow() - timedelta(minutes=15)  # 15 minutes expiry
-        expired_users = db.query(User).filter(
-            User.is_verified == False,
-            User.created_at < cutoff_time
-        ).all()
-        
-        count = len(expired_users)
-        for user in expired_users:
-            db.delete(user)
-        
-        db.commit()
-        
-    except Exception as e:
-        pass
-    finally:
-        db.close()
+        with SessionLocal() as db:
+            return get_settings_service(db).get_boolean("auto_cleanup_enabled", True)
+    except Exception:
+        logger.exception("Could not read the cleanup setting")
+        return True
+
+def lift_finished_bans():
+    """End temporary bans on time, even for members who do not come back to sign in"""
+    with SessionLocal() as db:
+        for user in db.query(User).filter(User.is_banned.is_(True)).all():
+            lift_expired_ban(user, db)
+
+def delete_old_notifications():
+    """Delete old notifications only if the administrator chose how long to keep them"""
+    with SessionLocal() as db:
+        days = get_settings_service(db).get_int("notification_retention_days", 0)
+        if days > 0:
+            db.query(models.Notification).filter(
+                models.Notification.created_at < datetime.utcnow() - timedelta(days=days)
+            ).delete(synchronize_session=False)
+            db.commit()
 
 # Background task for cleanup
 @app.on_event("startup")
@@ -232,12 +190,17 @@ async def startup_event():
         traceback.print_exc()
 
 def run_cleanup_cycle():
-    """Keep the existing unverified-user cleanup; do not activate previously broken jobs.
+    """Short housekeeping. One failing step must not stop the others.
 
     Account anonymization/annual emails remain the responsibility of the explicit
-    phase1_cron worker. Repairing a NameError must not silently enable those effects.
+    phase1_cron worker.
     """
-    cleanup_expired_users()
+    steps = ([cleanup_expired_users] if automatic_cleanup_enabled() else []) + [lift_finished_bans, delete_old_notifications]
+    for step in steps:
+        try:
+            step()
+        except Exception:
+            logger.exception("Housekeeping step failed")
 
 async def periodic_cleanup():
     """Run cleanup every 5 minutes"""
@@ -252,227 +215,46 @@ async def periodic_cleanup():
 
 @app.get("/")
 def read_root():
-    return {"message": "Hello, Science Pioneers with PostgreSQL!"}
+    return {"message": "Olimpiada API"}
 
 @app.get("/test-settings")
-def test_settings_simple(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    require_staff_user(current_user)
-    """Simple test endpoint without authentication"""
-    try:
-        from database import get_db
-        from models import SystemSettings
-        
-        settings = db.query(SystemSettings).filter(
-            SystemSettings.key.in_([
-                'site_name', 'site_description', 'maintenance_mode', 
-                'forums_enabled', 'registration_enabled',
-                'smtp_server', 'smtp_port', 'smtp_username', 'smtp_password', 'smtp_use_tls',
-                'email_from_name', 'email_from_address'
-            ])
-        ).all()
-        
-        settings_dict = {setting.key: setting.value for setting in settings}
-        
-        return {
-            "message": "Settings test completed",
-            "results": {
-                "settings_loaded": len(settings_dict) > 0,
-                "site_name": settings_dict.get('site_name', 'Not Set'),
-                "maintenance_mode": settings_dict.get('maintenance_mode') == 'true',
-                "forums_enabled": settings_dict.get('forums_enabled') == 'true',
-                "registration_enabled": settings_dict.get('registration_enabled') == 'true',
-                "smtp_server": settings_dict.get('smtp_server', 'Not Set'),
-                "smtp_port": settings_dict.get('smtp_port', 'Not Set'),
-                "smtp_username": settings_dict.get('smtp_username', 'Not Set'),
-                "smtp_password": 'Set' if settings_dict.get('smtp_password') else 'Not Set',
-                "smtp_use_tls": settings_dict.get('smtp_use_tls') == 'true',
-                "email_from_name": settings_dict.get('email_from_name', 'Not Set'),
-                "email_from_address": settings_dict.get('email_from_address', 'Not Set'),
-                "total_settings": len(settings_dict)
-            },
-            "all_settings": settings_dict
+def test_settings(_admin: User = Depends(require_admin), db: Session = Depends(get_db)):
+    """What the site is really using right now. Never returns passwords or keys."""
+    settings_service = get_settings_service(db)
+    site = settings_service.get_site_settings()
+    features = settings_service.get_feature_settings()
+    return {
+        "message": "Settings test completed",
+        "results": {
+            "settings_loaded": True,
+            "site_name": site["name"],
+            "maintenance_mode": site["maintenance_mode"],
+            "forums_enabled": features["forums_enabled"],
+            "registration_enabled": features["registration_enabled"],
+            "email_configured": email_service.is_configured(),
+            "total_settings": len(SETTING_RULES)
         }
-    except Exception as e:
-        return {
-            "message": f"Settings test failed: {str(e)}",
-            "error": str(e)
-        }
+    }
 
 @app.get("/get-settings")
-def get_all_settings(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    require_staff_user(current_user)
-    """Get all settings without authentication"""
-    try:
-        from database import get_db
-        from models import SystemSettings
-        
-        all_settings = db.query(SystemSettings).all()
-        
-        # Organize settings by category
-        settings_by_category = {
-            'site': {},
-            'email': {},
-            'security': {},
-            'content': {},
-            'forum': {},
-            'notification': {},
-            'analytics': {},
-            'maintenance': {},
-            'feature': {},
-            'privacy': {},
-            'integration': {},
-            'advanced': {}
-        }
-        
-        for setting in all_settings:
-            key = setting.key
-            value = setting.value
-            
-            # Categorize settings
-            if key.startswith('site_'):
-                settings_by_category['site'][key] = {
-                    'value': value,
-                    'updated_at': setting.updated_at.isoformat() if setting.updated_at else None,
-                    'updated_by': setting.updater.username if setting.updater else None
-                }
-            elif key.startswith('smtp_') or (key.startswith('email_') and not key.startswith('email_notifications_')):
-                # Don't return password in API response
-                if key == 'smtp_password':
-                    settings_by_category['email'][key] = {
-                        'value': 'ENCRYPTED',
-                        'updated_at': setting.updated_at.isoformat() if setting.updated_at else None,
-                        'updated_by': setting.updater.username if setting.updater else None
-                    }
-                else:
-                    settings_by_category['email'][key] = {
-                        'value': value,
-                        'updated_at': setting.updated_at.isoformat() if setting.updated_at else None,
-                        'updated_by': setting.updater.username if setting.updater else None
-                    }
-            elif key.startswith('password_') or key.startswith('session_') or key.startswith('max_login_') or key.startswith('lockout_'):
-                settings_by_category['security'][key] = {
-                    'value': value,
-                    'updated_at': setting.updated_at.isoformat() if setting.updated_at else None,
-                    'updated_by': setting.updater.username if setting.updater else None
-                }
-            elif key.startswith('forum_') or key.startswith('max_forum_') or key.startswith('max_members_'):
-                settings_by_category['forum'][key] = {
-                    'value': value,
-                    'updated_at': setting.updated_at.isoformat() if setting.updated_at else None,
-                    'updated_by': setting.updater.username if setting.updater else None
-                }
-            elif key.startswith('max_') and ('problem' in key or 'comment' in key):
-                settings_by_category['content'][key] = {
-                    'value': value,
-                    'updated_at': setting.updated_at.isoformat() if setting.updated_at else None,
-                    'updated_by': setting.updater.username if setting.updater else None
-                }
-            elif key.startswith('notification_') or key.startswith('email_notifications_') or key.startswith('in_app_notifications_') or key.startswith('push_notifications_'):
-                settings_by_category['notification'][key] = {
-                    'value': value,
-                    'updated_at': setting.updated_at.isoformat() if setting.updated_at else None,
-                    'updated_by': setting.updater.username if setting.updater else None
-                }
-            elif key.startswith('analytics_') or key.startswith('track_') or key.startswith('data_retention_') or key.startswith('export_'):
-                settings_by_category['analytics'][key] = {
-                    'value': value,
-                    'updated_at': setting.updated_at.isoformat() if setting.updated_at else None,
-                    'updated_by': setting.updater.username if setting.updater else None
-                }
-            elif key.startswith('maintenance_') or key.startswith('backup_') or key.startswith('auto_'):
-                settings_by_category['maintenance'][key] = {
-                    'value': value,
-                    'updated_at': setting.updated_at.isoformat() if setting.updated_at else None,
-                    'updated_by': setting.updater.username if setting.updater else None
-                }
-            elif key.endswith('_enabled') or key.startswith('registration_') or key.startswith('auto_'):
-                settings_by_category['feature'][key] = {
-                    'value': value,
-                    'updated_at': setting.updated_at.isoformat() if setting.updated_at else None,
-                    'updated_by': setting.updater.username if setting.updater else None
-                }
-            elif key.startswith('gdpr_') or key.startswith('profile_') or key.startswith('show_') or key.startswith('allow_'):
-                settings_by_category['privacy'][key] = {
-                    'value': value,
-                    'updated_at': setting.updated_at.isoformat() if setting.updated_at else None,
-                    'updated_by': setting.updater.username if setting.updater else None
-                }
-            elif key.startswith('google_') or key.startswith('facebook_') or key.startswith('twitter_') or key.startswith('discord_'):
-                settings_by_category['integration'][key] = {
-                    'value': value,
-                    'updated_at': setting.updated_at.isoformat() if setting.updated_at else None,
-                    'updated_by': setting.updater.username if setting.updater else None
-                }
-            else:
-                settings_by_category['advanced'][key] = {
-                    'value': value,
-                    'updated_at': setting.updated_at.isoformat() if setting.updated_at else None,
-                    'updated_by': setting.updater.username if setting.updater else None
-                }
-        
-        return settings_by_category
-        
-    except Exception as e:
-        return {
-            "error": str(e)
-        }
+def get_all_settings(_admin: User = Depends(require_admin), db: Session = Depends(get_db)):
+    """All settings by category, with the value in force"""
+    return list_settings(db)
 
 @app.post("/save-settings")
-def save_settings_simple(
-    settings_data: dict,
-    current_user: User = Depends(get_current_user),
-    db: Session = Depends(get_db)
-):
-    require_staff_user(current_user)
-    """Simple save endpoint without authentication"""
+def save_all_settings(data: dict, admin: User = Depends(require_admin), db: Session = Depends(get_db)):
+    """Save settings, given directly or under "settings" """
+    values = data.get("settings", data)
+    if not isinstance(values, dict):
+        raise HTTPException(status_code=422, detail="Settings must be an object")
     try:
-        from database import get_db
-        from models import SystemSettings
-        
-        # Handle both direct settings and nested settings
-        if 'settings' in settings_data:
-            settings = settings_data.get('settings', {})
-        else:
-            settings = settings_data
-        
-        # Saving settings
-        
-        updated_count = 0
-        for key, value in settings.items():
-            # Encrypt password fields (only if not already encrypted and not empty)
-            if key == 'smtp_password' and value and value != 'ENCRYPTED' and value.strip() != '':
-                import base64
-                value = base64.b64encode(str(value).encode('utf-8')).decode('utf-8')
-            
-            # Find existing setting or create new one
-            setting = db.query(SystemSettings).filter(SystemSettings.key == key).first()
-            if setting:
-                setting.value = str(value)
-                setting.updated_at = datetime.utcnow()
-            else:
-                new_setting = SystemSettings(
-                    key=key,
-                    value=str(value),
-                    updated_at=datetime.utcnow()
-                )
-                db.add(new_setting)
-            updated_count += 1
-        
-        db.commit()
-        
-        # Refresh the settings cache
-        from settings_service import refresh_settings_cache
-        refresh_settings_cache(db)
-        
-        return {
-            "message": f"Settings saved successfully! Updated {updated_count} settings.",
-            "updated_count": updated_count
-        }
-    except Exception as e:
-        return {
-            "message": f"Failed to save settings: {str(e)}",
-            "error": str(e)
-        }
+        saved = save_settings(db, values, admin.id)
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error))
+    return {
+        "message": f"Settings saved successfully! Updated {len(saved)} settings.",
+        "updated_count": len(saved)
+    }
 
 if __name__ == "__main__":
     uvicorn.run(app, host="0.0.0.0", port=8000)

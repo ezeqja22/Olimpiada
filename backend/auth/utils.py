@@ -11,7 +11,11 @@ SECRET_KEY = os.getenv("SECRET_KEY")
 if not SECRET_KEY:
     raise RuntimeError("SECRET_KEY environment variable is not set")
 
-SESSION_MINUTES = 10
+def session_minutes(db) -> int:
+    """Idle time before sign-out: the administrator's setting in hours, two by default."""
+    from settings_service import get_settings_service
+    hours = get_settings_service(db).get_security_settings()["session_timeout_hours"]
+    return min(168, max(1, hours)) * 60
 
 def hash_password(password: str) -> str:
     return bcrypt.hash(password)
@@ -40,5 +44,5 @@ def create_jwt(user_id: int, db, session_id=None) -> str:
     db.commit()
     return jwt.encode({
         "user_id": user_id, "sid": session_id,
-        "iat": now, "exp": now + timedelta(minutes=SESSION_MINUTES),
+        "iat": now, "exp": now + timedelta(minutes=session_minutes(db)),
     }, SECRET_KEY, algorithm="HS256")
