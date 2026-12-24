@@ -1,6 +1,6 @@
 import {useLanguage} from "./context/LanguageContext";
 import {PublishingHeader,PublishingSection} from "./components/PublishingWorkspace";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import axios from "axios";
 import { Link } from "react-router-dom";
 import MathRenderer from "./MathRenderer";
@@ -8,6 +8,7 @@ import VisualMathEditor from "./components/VisualMathEditor";
 import "./phase1.css";
 import "./LearningWorkspace.css";
 import SitePageIntro from "./components/SitePageIntro";
+import { tokenClaims } from "./session";
 const API = process.env.REACT_APP_API_URL || "http://127.0.0.1:8000",
   hdr = () => ({ Authorization: "Bearer " + localStorage.getItem("token") });
 const toUTC = (local) => new Date(local).toISOString().slice(0, 19);
@@ -15,6 +16,19 @@ const utcMillis = (s) =>
   Date.parse(/[zZ]|[+-]\d{2}:\d{2}$/.test(s) ? s : s + "Z");
 const readUTC = (s) =>
   new Date(utcMillis(s)).toLocaleString("sq-AL", { timeZone: "Europe/Tirane" });
+// The server still accepts a test for a short time after the timer, for slow connections.
+const HAND_IN_WINDOW = 25;
+// Unsent answers stay in this browser, separately for each account.
+const draftKey = (itemId) =>
+  `olimpiada_answer_${tokenClaims(localStorage.getItem("token") || "").user_id || "guest"}_${itemId}`;
+const saveDraft = (itemId, text) => {
+  try {
+    if (text) localStorage.setItem(draftKey(itemId), text);
+    else localStorage.removeItem(draftKey(itemId));
+  } catch {
+    // Storage may be full or blocked; the answer is still on the page.
+  }
+};
 export default function CourseHub({ classroomId = null, lessonId = null, embedded = false }) {
   const {lang}=useLanguage();
   const t=(sq,en)=>lang==="en"?en:sq;
@@ -70,7 +84,7 @@ export default function CourseHub({ classroomId = null, lessonId = null, embedde
     if (!leave()) return;
     setActive(item);
     setAttempt(null);
-    setAnswer("");
+    setAnswer(item.my_attempt?.submitted_at ? "" : localStorage.getItem(draftKey(item.id)) || "");
     setNotice("");
   };
   const start = async () => {
@@ -97,7 +111,7 @@ export default function CourseHub({ classroomId = null, lessonId = null, embedde
     }
   };
   const submit = async (e) => {
-    e.preventDefault();
+    e?.preventDefault();
     if (busy) return;
     setBusy(true);
     try {
@@ -106,6 +120,7 @@ export default function CourseHub({ classroomId = null, lessonId = null, embedde
         { answers: answer },
         { headers: hdr() },
       );
+      saveDraft(active.id, "");
       setAnswer("");
       setActive(null);
       setNotice(
@@ -121,13 +136,19 @@ export default function CourseHub({ classroomId = null, lessonId = null, embedde
       setBusy(false);
     }
   };
-  const seconds = attempt
-    ? Math.max(
-        0,
-        Math.floor((utcMillis(attempt.deadline) - (now + clockOffset)) / 1000),
-      )
+  const secondsLeft = attempt
+    ? Math.floor((utcMillis(attempt.deadline) - (now + clockOffset)) / 1000)
     : null;
+  const seconds = attempt ? Math.max(0, secondsLeft) : null;
+  const canHandIn = secondsLeft > -HAND_IN_WINDOW;
   const submitted = active?.my_attempt?.submitted_at || attempt?.submitted;
+  const handedIn = useRef(null);
+  useEffect(() => {
+    // Hand in what is written when the time ends, once per test.
+    if (seconds !== 0 || !canHandIn || submitted || !answer.trim() || handedIn.current === active?.id) return;
+    handedIn.current = active.id;
+    submit();
+  });
   const visible = items.filter(
     (i) =>
       (!classroomId || Number(i.classroom_id) === Number(classroomId)) &&
@@ -212,16 +233,19 @@ export default function CourseHub({ classroomId = null, lessonId = null, embedde
                     rows={8}
                     required
                     value={answer}
-                    onChange={(e) => setAnswer(e.target.value)}
+                    onChange={(e) => {
+                      setAnswer(e.target.value);
+                      saveDraft(active.id, e.target.value);
+                    }}
                   />
                 </label>
                 <button
                   className="p1-btn"
-                  disabled={busy || (active.kind === "test" && seconds <= 0)}
+                  disabled={busy || (active.kind === "test" && !canHandIn)}
                 >
                   {busy
                     ? t("Duke dorëzuar…","Submitting…")
-                    : seconds === 0
+                    : active.kind === "test" && !canHandIn
                       ? t("Koha mbaroi","Time expired")
                       : t("Dorëzo përgjigjen","Submit answer")}
                 </button>

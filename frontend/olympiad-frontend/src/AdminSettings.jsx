@@ -15,24 +15,19 @@ const AdminSettings = () => {
   const [saving, setSaving] = useState(false);
   const [activeTab, setActiveTab] = useState("site");
   const [searchTerm, setSearchTerm] = useState("");
-  const [showAdvanced, setShowAdvanced] = useState(false);
   const { showToast } = useToast();
   const { confirm } = useConfirm();
 
   // Settings categories
   const categories = {
     site: { name: tr("Site Settings","Cilësimet e faqes"), searchName: "Site Settings" + " " + "Cilësimet e faqes", icon: "🌐", color: "#3b82f6" },
-    email: { name: tr("Email Settings","Cilësimet e email-it"), searchName: "Email Settings" + " " + "Cilësimet e email-it", icon: "", color: "#10b981" },
     security: { name: tr("Security","Siguria"), searchName: "Security" + " " + "Siguria", icon: "", color: "#ef4444" },
     content: { name: tr("Content","Përmbajtja"), searchName: "Content" + " " + "Përmbajtja", icon: "", color: "#8b5cf6" },
     forum: { name: tr("Forums","Forumet"), searchName: "Forums" + " " + "Forumet", icon: "", color: "#f59e0b" },
     notification: { name: tr("Notifications","Njoftimet"), searchName: "Notifications" + " " + "Njoftimet", icon: "", color: "#06b6d4" },
-    analytics: { name: tr("Analytics","Analitika"), searchName: "Analytics" + " " + "Analitika", icon: "📊", color: "#84cc16" },
     maintenance: { name: tr("Maintenance","Mirëmbajtja"), searchName: "Maintenance" + " " + "Mirëmbajtja", icon: "🔧", color: "#6b7280" },
     feature: { name: tr("Features","Funksionalitetet"), searchName: "Features" + " " + "Funksionalitetet", icon: "", color: "#ec4899" },
-    privacy: { name: tr("Privacy","Privatësia"), searchName: "Privacy" + " " + "Privatësia", icon: "🛡️", color: "#14b8a6" },
     integration: { name: tr("Integrations","Integrimet"), searchName: "Integrations" + " " + "Integrimet", icon: "🔗", color: "#f97316" },
-    advanced: { name: tr("Advanced","Të avancuara"), searchName: "Advanced" + " " + "Të avancuara", icon: "⚡", color: "#6366f1" },
   };
 
   // Settings definitions with types and validation
@@ -51,22 +46,9 @@ const AdminSettings = () => {
         label: tr("Theme","Tema"), searchLabel: "Theme" + " " + "Tema",
         options: ["light", "dark", "auto"],
       },
-      site_language: {
-        type: "select",
-        label: tr("Language","Gjuha"), searchLabel: "Language" + " " + "Gjuha",
-        options: ["en", "es", "fr", "de"],
-      },
-    },
-    email: {
-      smtp_server: { type: "text", label: tr("SMTP Server","Serveri SMTP"), searchLabel: "SMTP Server" + " " + "Serveri SMTP", required: true },
-      smtp_port: { type: "number", label: tr("SMTP Port","Porta SMTP"), searchLabel: "SMTP Port" + " " + "Porta SMTP", min: 1, max: 65535 },
-      smtp_username: { type: "text", label: tr("SMTP Username","Përdoruesi SMTP"), searchLabel: "SMTP Username" + " " + "Përdoruesi SMTP" },
-      smtp_password: { type: "password", label: tr("SMTP Password","Fjalëkalimi SMTP"), searchLabel: "SMTP Password" + " " + "Fjalëkalimi SMTP" },
-      smtp_use_tls: { type: "boolean", label: tr("Use TLS","Përdor TLS"), searchLabel: "Use TLS" + " " + "Përdor TLS" },
-      email_from_name: { type: "text", label: tr("From Name","Emri i dërguesit"), searchLabel: "From Name" + " " + "Emri i dërguesit" },
-      email_from_address: { type: "email", label: tr("From Address","Adresa e dërguesit"), searchLabel: "From Address" + " " + "Adresa e dërguesit" },
     },
     security: {
+      registration_enabled: { type: "boolean", label: tr("New sign-ups allowed","Lejo regjistrime të reja"), searchLabel: "New sign-ups allowed" + " " + "Lejo regjistrime të reja" },
       password_min_length: {
         type: "number",
         label: tr("Min Password Length","Gjatësia minimale e fjalëkalimit"), searchLabel: "Min Password Length" + " " + "Gjatësia minimale e fjalëkalimit",
@@ -115,14 +97,6 @@ const AdminSettings = () => {
         min: 50,
         max: 10000,
       },
-      auto_moderate_content: {
-        type: "boolean",
-        label: tr("Auto Moderate Content","Modero automatikisht përmbajtjen"), searchLabel: "Auto Moderate Content" + " " + "Modero automatikisht përmbajtjen",
-      },
-      require_approval_for_problems: {
-        type: "boolean",
-        label: tr("Require Approval for Problems","Kërko miratim për problemat"), searchLabel: "Require Approval for Problems" + " " + "Kërko miratim për problemat",
-      },
     },
     forum: {
       max_members_per_forum: {
@@ -134,11 +108,6 @@ const AdminSettings = () => {
       forum_creation_requires_approval: {
         type: "boolean",
         label: tr("Forum Creation Requires Approval","Krijimi i forumit kërkon miratim"), searchLabel: "Forum Creation Requires Approval" + " " + "Krijimi i forumit kërkon miratim",
-      },
-      default_forum_visibility: {
-        type: "select",
-        label: tr("Default Forum Visibility","Dukshmëria e parazgjedhur e forumit"), searchLabel: "Default Forum Visibility" + " " + "Dukshmëria e parazgjedhur e forumit",
-        options: ["public", "private", "invite_only"],
       },
     },
     notification: {
@@ -157,29 +126,12 @@ const AdminSettings = () => {
         max: 365,
       },
     },
-    analytics: {
-      analytics_enabled: { type: "boolean", label: tr("Analytics Enabled","Analitika aktive"), searchLabel: "Analytics Enabled" + " " + "Analitika aktive" },
-      track_user_activity: { type: "boolean", label: tr("Track User Activity","Gjurmo aktivitetin e përdoruesve"), searchLabel: "Track User Activity" + " " + "Gjurmo aktivitetin e përdoruesve" },
-      data_retention_days: {
-        type: "number",
-        label: tr("Data Retention (days)","Ruajtja e të dhënave (ditë)"), searchLabel: "Data Retention (days)" + " " + "Ruajtja e të dhënave (ditë)",
-        min: 30,
-        max: 1095,
-      },
-      export_data_enabled: { type: "boolean", label: tr("Allow Data Export","Lejo eksportin e të dhënave"), searchLabel: "Allow Data Export" + " " + "Lejo eksportin e të dhënave" },
-    },
     maintenance: {
       maintenance_mode: { type: "boolean", label: tr("Maintenance Mode","Modaliteti i mirëmbajtjes"), searchLabel: "Maintenance Mode" + " " + "Modaliteti i mirëmbajtjes" },
       maintenance_message: {
         type: "textarea",
         label: tr("Maintenance Message","Mesazhi i mirëmbajtjes"), searchLabel: "Maintenance Message" + " " + "Mesazhi i mirëmbajtjes",
         rows: 3,
-      },
-      backup_frequency_hours: {
-        type: "number",
-        label: tr("Backup Frequency (hours)","Frekuenca e kopjeve rezervë (orë)"), searchLabel: "Backup Frequency (hours)" + " " + "Frekuenca e kopjeve rezervë (orë)",
-        min: 1,
-        max: 168,
       },
       auto_cleanup_enabled: { type: "boolean", label: tr("Auto Cleanup Enabled","Pastrimi automatik aktiv"), searchLabel: "Auto Cleanup Enabled" + " " + "Pastrimi automatik aktiv" },
     },
@@ -195,46 +147,8 @@ const AdminSettings = () => {
       },
       reports_enabled: { type: "boolean", label: tr("Reports Enabled","Raportimet aktive"), searchLabel: "Reports Enabled" + " " + "Raportimet aktive" },
     },
-    privacy: {
-      profile_visibility: {
-        type: "select",
-        label: tr("Profile Visibility","Dukshmëria e profilit"), searchLabel: "Profile Visibility" + " " + "Dukshmëria e profilit",
-        options: ["public", "private", "friends_only"],
-      },
-      show_online_status: {
-        type: "boolean",
-        label: tr("Show Online Status","Shfaq statusin online"), searchLabel: "Show Online Status" + " " + "Shfaq statusin online",
-        disabled: true,
-      },
-      allow_data_export: {
-        type: "boolean",
-        label: tr("Allow Data Export","Lejo eksportin e të dhënave"), searchLabel: "Allow Data Export" + " " + "Lejo eksportin e të dhënave",
-        disabled: true,
-      },
-      gdpr_compliance: {
-        type: "boolean",
-        label: tr("GDPR Compliance","Pajtueshmëria me GDPR"), searchLabel: "GDPR Compliance" + " " + "Pajtueshmëria me GDPR",
-        disabled: true,
-      },
-    },
     integration: {
       google_analytics_id: { type: "text", label: tr("Google Analytics ID","ID e Google Analytics"), searchLabel: "Google Analytics ID" + " " + "ID e Google Analytics" },
-      facebook_app_id: { type: "text", label: tr("Facebook App ID","ID e aplikacionit Facebook"), searchLabel: "Facebook App ID" + " " + "ID e aplikacionit Facebook" },
-      twitter_handle: { type: "text", label: tr("Twitter Handle","Emri në Twitter"), searchLabel: "Twitter Handle" + " " + "Emri në Twitter" },
-      discord_webhook: { type: "url", label: tr("Discord Webhook URL","Lidhja e webhook-ut Discord"), searchLabel: "Discord Webhook URL" + " " + "Lidhja e webhook-ut Discord" },
-    },
-    advanced: {
-      cache_enabled: { type: "boolean", label: tr("Cache Enabled","Memoria e përkohshme aktive"), searchLabel: "Cache Enabled" + " " + "Memoria e përkohshme aktive" },
-      cache_ttl_minutes: {
-        type: "number",
-        label: tr("Cache TTL (minutes)","Afati i memories së përkohshme (minuta)"), searchLabel: "Cache TTL (minutes)" + " " + "Afati i memories së përkohshme (minuta)",
-        min: 1,
-        max: 1440,
-      },
-      cdn_enabled: { type: "boolean", label: tr("CDN Enabled","CDN aktive"), searchLabel: "CDN Enabled" + " " + "CDN aktive" },
-      cdn_url: { type: "url", label: tr("CDN URL","Lidhja CDN"), searchLabel: "CDN URL" + " " + "Lidhja CDN" },
-      ssl_required: { type: "boolean", label: tr("SSL Required","SSL i detyrueshëm"), searchLabel: "SSL Required" + " " + "SSL i detyrueshëm" },
-      cors_origins: { type: "textarea", label: tr("CORS Origins","Origjinat CORS"), searchLabel: "CORS Origins" + " " + "Origjinat CORS", rows: 2 },
     },
   };
 
@@ -308,25 +222,13 @@ const AdminSettings = () => {
         if (settings[category]) {
           Object.keys(settings[category]).forEach((key) => {
             if (settings[category][key]?.value !== undefined) {
-              // For password fields, only save if user has entered a new password
-              if (key === "smtp_password") {
-                const passwordValue = settings[category][key].value;
-                // Only save if it's not "ENCRYPTED" and not empty
-                if (
-                  passwordValue !== "ENCRYPTED" &&
-                  passwordValue.trim() !== ""
-                ) {
-                  settingsToSave[key] = passwordValue;
-                }
-              } else {
-                settingsToSave[key] = settings[category][key].value;
-              }
+              settingsToSave[key] = settings[category][key].value;
             }
           });
         }
       });
 
-      const saveResponse = await axios.post(
+      await axios.post(
         `${process.env.REACT_APP_API_URL || "http://127.0.0.1:8000"}/save-settings`,
         {
           settings: settingsToSave,
@@ -337,7 +239,8 @@ const AdminSettings = () => {
       showToast(tr("Settings saved successfully!","Cilësimet u ruajtën me sukses!"), "success");
     } catch (err) {
       console.error("Error saving settings:", err);
-      showToast(tr("Failed to save settings","Cilësimet nuk u ruajtën"), "error");
+      const detail = err.response?.data?.detail;
+      showToast(tr("Failed to save settings","Cilësimet nuk u ruajtën") + (typeof detail === "string" ? `: ${detail}` : ""), "error");
     } finally {
       setSaving(false);
     }
@@ -403,7 +306,7 @@ const AdminSettings = () => {
     try {
       const token = localStorage.getItem("token");
       const response = await axios.get(
-        `${process.env.REACT_APP_API_URL || "http://127.0.0.1:8000"}/test-settings`,
+        `${process.env.REACT_APP_API_URL || "http://127.0.0.1:8000"}/admin/settings/export`,
         getAuthHeaders(),
       );
 
@@ -427,7 +330,7 @@ const AdminSettings = () => {
       // Testing settings
 
       const response = await axios.get(
-        `${process.env.REACT_APP_API_URL || "http://127.0.0.1:8000"}/get-settings`,
+        `${process.env.REACT_APP_API_URL || "http://127.0.0.1:8000"}/test-settings`,
         getAuthHeaders(),
       );
 
@@ -439,30 +342,17 @@ const AdminSettings = () => {
       }
 
       const results = response.data.results;
-      const message = `
-🧪 Settings Test Results:
+      const yesNo = (value) => value ? tr("Yes","Po") : tr("No","Jo");
+      const message = [
+        `${tr("Settings loaded","Cilësimet u ngarkuan")}: ${yesNo(results.settings_loaded)}`,
+        `${tr("Site name","Emri i faqes")}: ${results.site_name}`,
+        `${tr("Maintenance mode","Modaliteti i mirëmbajtjes")}: ${yesNo(results.maintenance_mode)}`,
+        `${tr("Forums enabled","Forumet aktive")}: ${yesNo(results.forums_enabled)}`,
+        `${tr("Sign-ups allowed","Regjistrimet e lejuara")}: ${yesNo(results.registration_enabled)}`,
+        `${tr("Email sending configured","Dërgimi i email-it i konfiguruar")}: ${yesNo(results.email_configured)}`,
+      ].join("\n");
 
- Settings Loaded: ${results.settings_loaded ? "Yes" : "No"}
- Site Name: ${results.site_name || "Not Set"}
-🔧 Maintenance Mode: ${results.maintenance_mode ? "ON" : "OFF"}
- Forums Enabled: ${results.forums_enabled ? "Yes" : "No"}
-👥 Registration Enabled: ${results.registration_enabled ? "Yes" : "No"}
-
- EMAIL SETTINGS:
-🌐 SMTP Server: ${results.smtp_server || "Not Set"}
-🔌 SMTP Port: ${results.smtp_port || "Not Set"}
-👤 SMTP Username: ${results.smtp_username || "Not Set"}
- SMTP Password: ${results.smtp_password || "Not Set"}
-🔐 Use TLS: ${results.smtp_use_tls ? "Yes" : "No"}
- From Name: ${results.email_from_name || "Not Set"}
- From Address: ${results.email_from_address || "Not Set"}
-
-📈 Total Settings: ${results.total_settings || 0}
-
-All settings are working correctly! 🎉
-              `;
-
-      showToast(message, "success");
+      showToast(message, results.email_configured ? "success" : "error");
     } catch (err) {
       console.error("Error testing settings:", err);
       console.error("Error details:", err.response?.data);
@@ -487,14 +377,7 @@ All settings are working correctly! 🎉
 
     switch (config.type) {
       case "boolean":
-        // Check if this is a non-implemented feature or explicitly disabled
-        const nonImplementedFeatures = [
-          "auto_moderate_content",
-          "require_approval_for_problems",
-          "forum_creation_requires_approval",
-        ];
-        const isDisabled =
-          nonImplementedFeatures.includes(key) || config.disabled;
+        const isDisabled = config.disabled;
 
         return (
           <label
@@ -538,10 +421,7 @@ All settings are working correctly! 🎉
         );
 
       case "select":
-        // Check if this is a non-implemented feature or explicitly disabled
-        const nonImplementedSelectFeatures = [];
-        const isSelectDisabled =
-          nonImplementedSelectFeatures.includes(key) || config.disabled;
+        const isSelectDisabled = config.disabled;
 
         return (
           <select aria-label={config.label}
@@ -604,34 +484,6 @@ All settings are working correctly! 🎉
           />
         );
 
-      case "password":
-        return (
-          <div>
-            <input aria-label={config.label}
-              type="password"
-              value={value && value !== "ENCRYPTED" ? value : ""}
-              onChange={(e) =>
-                handleSettingChange(category, key, e.target.value)
-              }
-              placeholder={
-                value && value !== "ENCRYPTED" ? "••••••••" : "Enter password"
-              }
-              style={{
-                width: "100%",
-                padding: "8px 12px",
-                border: "1px solid #d1d5db",
-                borderRadius: "6px",
-                fontSize: "14px",
-              }}
-            />
-            {value === "ENCRYPTED" && (
-              <div
-                style={{ fontSize: "12px", color: "#666", marginTop: "4px" }}
-              >{tr("Password is encrypted. Enter a new password to change it.","Fjalëkalimi është i enkriptuar. Shkruaj një fjalëkalim të ri për ta ndryshuar.")}</div>
-            )}
-          </div>
-        );
-
       default:
         // Check if this is a non-implemented feature
         const nonImplementedNumberFeatures = [];
@@ -667,7 +519,7 @@ All settings are working correctly! 🎉
   const matchingKeys = category => Object.keys(settingsConfig[category] || {}).filter(key =>
     !query || categoryMatches(category) || normalize(settingsConfig[category][key].searchLabel + " " + key).includes(query));
   const filteredCategories = Object.keys(categories).filter(category =>
-    (showAdvanced || category !== "advanced" || !!query) && (!query || categoryMatches(category) || matchingKeys(category).length > 0));
+    !query || categoryMatches(category) || matchingKeys(category).length > 0);
   const visibleTab = filteredCategories.includes(activeTab) ? activeTab : filteredCategories[0];
 
   if (loading) {
@@ -693,7 +545,7 @@ All settings are working correctly! 🎉
       <PublishingHeader eyebrow={tr("Website / Configuration","Faqja / Konfigurimi")} title={tr("System settings","Cilësimet e sistemit")} description={tr("Manage platform behavior. Review changes before saving; maintenance actions are separate below.","Menaxho funksionimin e platformës. Kontrollo ndryshimet para ruajtjes; veprimet e mirëmbajtjes janë më poshtë.")} />
       <div className="publishing-actions settings-primary-actions"><button className="p1-btn" onClick={saveSettings} disabled={saving}>{saving?tr("Saving…","Duke ruajtur…"):tr("Save all changes","Ruaj të gjitha ndryshimet")}</button><button className="p1-btn alt" onClick={fetchSettings}>{tr("Refresh","Rifresko")}</button><button className="p1-btn alt" onClick={exportSettings}>{tr("Export","Eksporto")}</button></div>
       <details className="publishing-maintenance"><summary>{tr("Maintenance actions","Veprimet e mirëmbajtjes")}</summary><p>{tr("These actions affect system configuration. Review the confirmation before proceeding.","Këto veprime ndikojnë konfigurimin e sistemit. Kontrollo konfirmimin para se të vazhdosh.")}</p><div className="publishing-actions"><button className="p1-btn alt" onClick={testSettings}>{tr("Test settings","Testo cilësimet")}</button><button className="p1-btn alt" onClick={initializeSettings}>{tr("Initialize","Inicializo")}</button><button className="p1-btn alt" onClick={resetSettings}>{tr("Reset","Rivendos")}</button></div></details>
-      <div className="publishing-settings-columns"><aside className="publishing-section"><label>{tr("Search settings","Kërko cilësimet")}<input type="search" value={searchTerm} onChange={e=>setSearchTerm(e.target.value)} placeholder={tr("Setting name…","Emri i cilësimit…")}/></label><label className="help-checkbox"><input type="checkbox" checked={showAdvanced} onChange={e=>setShowAdvanced(e.target.checked)}/>{tr("Show advanced settings","Shfaq cilësimet e avancuara")}</label><nav className="publishing-queue" aria-label={tr("Settings categories","Kategoritë e cilësimeve")}>{filteredCategories.map(category=><button key={category} aria-pressed={visibleTab===category} onClick={()=>setActiveTab(category)}>{categories[category].name}<span aria-hidden="true">→</span></button>)}</nav></aside><div>
+      <div className="publishing-settings-columns"><aside className="publishing-section"><label>{tr("Search settings","Kërko cilësimet")}<input type="search" value={searchTerm} onChange={e=>setSearchTerm(e.target.value)} placeholder={tr("Setting name…","Emri i cilësimit…")}/></label><nav className="publishing-queue" aria-label={tr("Settings categories","Kategoritë e cilësimeve")}>{filteredCategories.map(category=><button key={category} aria-pressed={visibleTab===category} onClick={()=>setActiveTab(category)}>{categories[category].name}<span aria-hidden="true">→</span></button>)}</nav></aside><div>
       {/* Settings Content */}
       {!visibleTab ? <p role="status">{tr("No matching settings.","Nuk u gjet asnjë cilësim.")}</p> : <div className="admin-card">
         <h2

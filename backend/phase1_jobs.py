@@ -2,7 +2,7 @@
 from datetime import datetime, timedelta
 from sqlalchemy.orm import Session
 from models import User, UserSession, MonthlyExpense, AnnualReportDelivery
-from email_service import email_service
+from email_service import email_service, plain_text_to_html
 from phase1_service import is_super_admin
 import os
 import secrets
@@ -67,7 +67,7 @@ def send_annual_finance_report(db: Session, now=None):
     # Do not mark sent until every Super Admin has received the email.
     for user in recipients:
         if not email_service.send_notification_email(
-            user.email, f"Olimpiada - Raporti financiar {year}", body):
+            user.email, f"Olimpiada - Raporti financiar {year}", plain_text_to_html(body)):
             return False
     if not delivery:
         delivery = AnnualReportDelivery(year=year)

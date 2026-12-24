@@ -25,7 +25,7 @@ const stats={users:{total:3,active:3,banned:0,new_today:0},problems:{total:4,new
     data={language:lang};
    }else if(path==="/admin/dashboard")data=stats;
    else if(path==="/core/olympiads/admin"||path==="/core/library/admin")data=[];
-   else if(path==="/get-settings")data={email:{smtp_server:{value:"mail.example.test"}},site:{site_name:{value:"Olimpiada"}}};
+   else if(path==="/get-settings")data={security:{max_login_attempts:{value:"5"}},site:{site_name:{value:"Olimpiada"}}};
    else if(path==="/site-info")data={site_name:"Olimpiada",maintenance_mode:false};
    await route.fulfill({status:200,json:data,headers:{"access-control-allow-origin":"*","access-control-allow-headers":"*","access-control-allow-methods":"GET, PUT, POST, OPTIONS"}});
   });
@@ -56,8 +56,8 @@ const stats={users:{total:3,active:3,banned:0,new_today:0},problems:{total:4,new
   await page.getByLabel("Emri",{exact:true}).waitFor();
   await page.screenshot({path:output+"/olympiads-sq-desktop.png",animations:"disabled"});
   await nav.getByRole("link",{name:"Cilësimet",exact:true}).click();
-  await page.getByRole("searchbox",{name:"Kërko cilësimet"}).fill("smtp server");
-  await page.getByRole("textbox",{name:"Serveri SMTP",exact:true}).waitFor();
+  await page.getByRole("searchbox",{name:"Kërko cilësimet"}).fill("login attempts");
+  await page.getByRole("spinbutton",{name:"Numri maksimal i tentativave të hyrjes",exact:true}).waitFor();
   await page.getByRole("searchbox",{name:"Kërko cilësimet"}).fill("not-a-setting");
   await page.getByText("Nuk u gjet asnjë cilësim.",{exact:true}).waitFor();
   await page.goto(base+"/admin");

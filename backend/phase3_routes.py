@@ -87,12 +87,20 @@ def teacher_apply(data: TeacherApplicationData,
     if min(len(first_name.strip()),len(last_name.strip()),len(subject.strip()))<2:
         raise HTTPException(422,"Name, surname and subject are required")
     existing=db.query(TeacherApplication).filter_by(user_id=user.id).first()
-    if existing:
+    if existing and existing.status!="rejected":
         raise HTTPException(409,"Teacher application already submitted")
-    request=TeacherApplication(user_id=user.id,first_name=first_name.strip()[:90],
-        last_name=last_name.strip()[:90],birth_date=birth_date,bio=bio.strip()[:6000],
-        subject=subject.strip()[:100],id_photo_key="",portrait_key="",
-        status="pending",submitted_at=datetime.utcnow())
+    # A rejected applicant may correct the details and apply again.
+    request=existing or TeacherApplication(user_id=user.id,id_photo_key="",portrait_key="")
+    request.first_name=first_name.strip()[:90]
+    request.last_name=last_name.strip()[:90]
+    request.birth_date=birth_date
+    request.bio=bio.strip()[:6000]
+    request.subject=subject.strip()[:100]
+    request.status="pending"
+    request.submitted_at=datetime.utcnow()
+    request.reviewed_at=None
+    request.reviewed_by=None
+    request.review_note=""
     db.add(request);db.commit()
     return {"id":request.id,"status":"pending"}
 
@@ -372,10 +380,11 @@ def teacher_submissions(item_id:int,user:User=Depends(get_verified_user),db:Sess
     item=db.get(CourseItem,item_id)
     if not item:raise HTTPException(404,"Class assignment not found")
     authorize_course_grading(user,item,db)
-    return [{"attempt_id":a.id,"student_id":a.student_id,"answers":a.answers,
+    return [{"attempt_id":a.id,"student_id":a.student_id,"student_username":username,"answers":a.answers,
              "submitted_at":a.submitted_at,"score":a.score,"feedback":a.feedback}
-             for a in db.query(CourseAttempt).filter_by(item_id=item_id)
-             .filter(CourseAttempt.submitted_at.isnot(None)).all()]
+             for a,username in db.query(CourseAttempt,User.username).join(User,User.id==CourseAttempt.student_id)
+             .filter(CourseAttempt.item_id==item_id,CourseAttempt.submitted_at.isnot(None))
+             .order_by(CourseAttempt.submitted_at).all()]
 
 @router.post("/teacher/submissions/{attempt_id}/grade")
 def grade_submission(attempt_id:int,data:GradeData,user:User=Depends(get_verified_user),

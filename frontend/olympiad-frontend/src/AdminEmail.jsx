@@ -402,7 +402,7 @@ const AdminEmail = () => {
                   <td>{formatDate(campaign.sent_at)}</td>
                   <td>
                     <div className="admin-table-actions">
-                      {campaign.status === "draft" && (
+                      {["draft", "failed"].includes(campaign.status) && (
                         <button
                           className="admin-btn"
                           onClick={() => handleSendCampaign(campaign.id)}
@@ -417,7 +417,7 @@ const AdminEmail = () => {
                             fontSize: "0.8rem",
                             fontWeight: "500",
                           }}
-                        >{tr("Send","Dërgo")}</button>
+                        >{campaign.status === "failed" ? tr("Try again","Provo përsëri") : tr("Send","Dërgo")}</button>
                       )}
                       <button
                         className="admin-btn secondary"
@@ -427,7 +427,7 @@ const AdminEmail = () => {
                           fontSize: "0.8rem",
                         }}
                       >{tr("View","Shiko")}</button>
-                      {campaign.status === "draft" && (
+                      {["draft", "failed"].includes(campaign.status) && (
                         <button
                           className="admin-btn danger"
                           onClick={() => handleDeleteCampaign(campaign.id)}

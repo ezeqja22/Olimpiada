@@ -120,8 +120,12 @@ def schedule_week(data: WeeklySchedule, user: User = Depends(get_verified_user),
     start, close = weekly_bounds(data.week_date)
     if start <= datetime.utcnow():
         raise HTTPException(422, "Schedule must be set before Monday 08:00 Europe/Tirane")
-    if not db.get(Problem, data.problem_id):
+    problem = db.get(Problem, data.problem_id)
+    if not problem:
         raise HTTPException(404, "Problem not found")
+    if problem.forum_id:
+        # The challenge is public, so it must not reveal what members posted inside a forum.
+        raise HTTPException(422, "A forum problem cannot be used. Choose a public problem")
     challenge = WeeklyChallenge(week_date=data.week_date.isoformat(),
                                 problem_id=data.problem_id, starts_at=start,
                                 closes_at=close, official_solution=data.official_solution,
@@ -352,6 +356,9 @@ def start_test(item_id: int, user: User = Depends(get_verified_user), db: Sessio
             "submitted": attempt.submitted_at is not None,
             "body": item.body if not attempt.submitted_at and now < deadline else None}
 
+# The page hands in the answer by itself when the time ends; allow for a slow connection.
+SUBMISSION_GRACE = timedelta(seconds=30)
+
 @router.post("/courses/items/{item_id}/submit")
 def submit_test(item_id: int, data: ItemSubmit, user: User = Depends(get_verified_user),
                 db: Session = Depends(get_db)):
@@ -362,14 +369,15 @@ def submit_test(item_id: int, data: ItemSubmit, user: User = Depends(get_verifie
     if not can_access_course(item, user, db):
         raise HTTPException(403, "Not authorized for this classroom")
     now = datetime.utcnow()
-    if now < item.published_at or (item.due_at and now > item.due_at):
+    grace = SUBMISSION_GRACE if item.kind == "test" else timedelta(0)
+    if now < item.published_at or (item.due_at and now > item.due_at + grace):
         raise HTTPException(409, "Assignment is not open")
     attempt = db.query(CourseAttempt).filter_by(item_id=item_id, student_id=user.id).with_for_update().first()
     if item.kind == "test" and not attempt:
         raise HTTPException(409, "Start your test before submitting")
     if attempt and attempt.submitted_at:
         raise HTTPException(409, "Already submitted")
-    if item.kind == "test" and now > attempt.started_at + timedelta(minutes=item.duration_minutes):
+    if item.kind == "test" and now > attempt.started_at + timedelta(minutes=item.duration_minutes) + grace:
         raise HTTPException(409, "Timer expired")
     if not attempt:
         attempt = CourseAttempt(item_id=item_id, student_id=user.id, started_at=now)

@@ -104,9 +104,7 @@ const ReportDetailsModal = ({
       setResolution(response.data.resolution || "");
 
       // Set target user from the report data
-      if (response.data.target_user) {
-        setTargetUser(response.data.target_user);
-      }
+      setTargetUser(response.data.target_user || null);
     } catch (err) {
       setError(tr("Failed to load report details","Detajet e raportimit nuk u ngarkuan"));
       console.error("Report details error:", err);
@@ -240,7 +238,7 @@ const ReportDetailsModal = ({
   };
 
   const handleModerationAction = async (action, additionalData = {}) => {
-    if (!report?.target_id) {
+    if (!targetUser?.id) {
       showToast(tr("No target user found for this report","Nuk u gjet përdoruesi i raportuar"), "error");
       return;
     }
@@ -258,7 +256,7 @@ const ReportDetailsModal = ({
       };
 
       await axios.post(
-        `${process.env.REACT_APP_API_URL || "http://127.0.0.1:8000"}/admin/users/${report.target_id}/${action}`,
+        `${process.env.REACT_APP_API_URL || "http://127.0.0.1:8000"}/admin/users/${targetUser.id}/${action}`,
         data,
         {
           headers: { Authorization: `Bearer ${token}` },
@@ -267,23 +265,8 @@ const ReportDetailsModal = ({
 
       showToast(`User ${action} successfully`, "success");
 
-      // Refresh both report details and target user data
+      // The report also holds the reported member's current state
       await fetchReportDetails();
-
-      // If this is a user report, refresh the target user data
-      if (report.report_type === "user" && report.target_id) {
-        try {
-          const userResponse = await axios.get(
-            `${process.env.REACT_APP_API_URL || "http://127.0.0.1:8000"}/auth/users/${report.target_id}`,
-            {
-              headers: { Authorization: `Bearer ${token}` },
-            },
-          );
-          setTargetUser(userResponse.data);
-        } catch (userErr) {
-          console.error("Failed to refresh target user:", userErr);
-        }
-      }
 
       if (onReportUpdate) onReportUpdate();
     } catch (err) {
@@ -411,7 +394,7 @@ ${currentUser?.username || "Admin"}`;
 
   const isAssignedToMe = report && report.assigned_to === currentUser?.username;
   const isAdminOrMod =
-    currentUser && ["admin", "moderator"].includes(currentUser.role);
+    currentUser && ["admin", "super_admin", "moderator", "reviewer"].includes(currentUser.role);
   const canTakeReport =
     report &&
     !report.assigned_to &&
@@ -763,9 +746,7 @@ ${currentUser?.username || "Admin"}`;
                 >
                   {targetUser
                     ? targetUser.username
-                    : report?.target_user
-                      ? report.target_user.username
-                      : `User ID: ${report?.target_id}`}
+                    : tr("The account or content no longer exists","Llogaria ose përmbajtja nuk ekziston më")}
                 </span>
               </div>
               <div
@@ -816,6 +797,40 @@ ${currentUser?.username || "Admin"}`;
                 {report?.description || tr("No description provided","Nuk është dhënë përshkrim")}
               </div>
             </div>
+            {report?.content?.text && (
+              <div style={{ marginTop: spacing.lg }}>
+                <span
+                  style={{
+                    fontSize: typography.size.sm,
+                    color: colors.gray[700],
+                    fontWeight: typography.weight.medium,
+                  }}
+                >{tr("Reported content","Përmbajtja e raportuar")}</span>
+                <div
+                  style={{
+                    marginTop: spacing.xs,
+                    padding: spacing.md,
+                    backgroundColor: colors.white,
+                    borderRadius: borderRadius.md,
+                    border: `1px solid ${colors.gray[200]}`,
+                    fontSize: typography.size.base,
+                    color: colors.gray[800],
+                    lineHeight: "1.5",
+                    whiteSpace: "pre-wrap",
+                    overflowWrap: "anywhere",
+                  }}
+                >
+                  {report.content.text}
+                  {report.content.link && (
+                    <div>
+                      <a href={report.content.link} target="_blank" rel="noreferrer">
+                        {tr("Open on the site","Hape në faqe")}
+                      </a>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Actions */}
@@ -872,10 +887,10 @@ ${currentUser?.username || "Admin"}`;
                 </button>
               )}
 
-            {isAssignedToMe && (
+            {isAssignedToMe && targetUser && (
               <>
                 <button
-                  onClick={() => fetchUserHistory(report?.reporter?.id)}
+                  onClick={() => fetchUserHistory(targetUser.id)}
                   className="admin-btn"
                   style={{
                     marginRight: spacing.sm,
@@ -887,7 +902,7 @@ ${currentUser?.username || "Admin"}`;
               </>
             )}
 
-            {canModerate && (
+            {canModerate && targetUser && (
               <>
                 <button
                   onClick={() => handleModerationAction("warn")}

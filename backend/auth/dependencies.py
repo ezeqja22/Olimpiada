@@ -5,14 +5,15 @@ from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from sqlalchemy.orm import Session
 from database import get_db
 from models import User, UserSession
-from auth.utils import SECRET_KEY, SESSION_MINUTES
+from auth.account_security import lift_expired_ban
+from auth.utils import SECRET_KEY
 
 security = HTTPBearer()
 
 def authenticate_token(token: str, db: Session):
     """Validate both JWT expiry and the server-side sliding idle timeout."""
     try:
-        payload = jwt.decode(token, SECRET_KEY, algorithms=["HS256"])
+        payload = jwt.decode(token, SECRET_KEY, algorithms=["HS256"], options={"require": ["exp", "iat"]})
     except jwt.ExpiredSignatureError:
         raise HTTPException(401, "Token expired")
     except jwt.InvalidTokenError:
@@ -27,7 +28,9 @@ def authenticate_token(token: str, db: Session):
     if not session:
         raise HTTPException(401, "Session revoked")
     now = datetime.utcnow()
-    if now - session.last_activity_at > timedelta(minutes=SESSION_MINUTES):
+    # The limit in force when the token was issued; every refresh picks up the current setting.
+    idle_limit = timedelta(seconds=payload["exp"] - payload["iat"])
+    if now - session.last_activity_at > idle_limit:
         session.revoked_at = now
         db.commit()
         raise HTTPException(401, "Session expired due to inactivity")
@@ -36,8 +39,10 @@ def authenticate_token(token: str, db: Session):
         raise HTTPException(401, "User not found")
     if not user.is_active:
         raise HTTPException(403, "Account deactivated")
-    if user.is_banned:
+    if lift_expired_ban(user, db):
         raise HTTPException(403, "Account banned")
+    # Lets a password change keep this device signed in while the others are signed out.
+    user.current_session_id = session.id
     if now - session.last_activity_at >= timedelta(seconds=30):
         session.last_activity_at = now
         user.last_activity_at = now

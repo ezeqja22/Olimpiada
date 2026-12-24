@@ -241,11 +241,6 @@ function Settings() {
       return;
     }
 
-    if (newPassword.length < 6) {
-      setPasswordError("Password must be at least 6 characters long");
-      return;
-    }
-
     const passwordToUse = verifiedOldPassword || oldPassword;
 
     if (!passwordToUse) {

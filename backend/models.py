@@ -680,3 +680,7 @@ class ContentEventDelivery(Base):
     event_key=Column(String(150),nullable=False)
     recipient_user_id=Column(Integer,ForeignKey("users.id"),nullable=False)
     created_at=Column(DateTime,default=datetime.utcnow,nullable=False)
+
+# Register the academic tables with Base.metadata whenever models are used alone
+# (bootstrap scripts, cron workers and tests). CourseItem refers to them by name.
+import learning_models  # noqa: E402,F401

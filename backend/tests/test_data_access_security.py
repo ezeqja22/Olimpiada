@@ -54,13 +54,16 @@ def client():
             yield db
 
     app.dependency_overrides[get_db] = test_db
+    global open_session
+    open_session = sessions
     with TestClient(app) as test_client:
         yield test_client
     engine.dispose()
 
 
 def headers(user=1):
-    return {"Authorization": f"Bearer {create_jwt(user)}"}
+    with open_session() as db:
+        return {"Authorization": f"Bearer {create_jwt(user, db)}"}
 
 
 @pytest.mark.parametrize("path", ["/auth/me", "/auth/drafts", "/auth/notifications",

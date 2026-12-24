@@ -1,9 +1,9 @@
-from pydantic import BaseModel, EmailStr
-from typing import Optional, List
+from pydantic import BaseModel, EmailStr, Field
+from typing import Literal, Optional, List
 from datetime import datetime
 
 class RegisterRequest(BaseModel):
-    username: str
+    username: str = Field(min_length=2, max_length=50)
     email: EmailStr
     password: str
     email_notifications: bool = False  # Default to False, user opts in
@@ -28,6 +28,20 @@ class UserOut(BaseModel):
     class Config:
         from_attributes = True
 
+class PublicUser(BaseModel):
+    """The only account fields other members may see. Never add email or auth data here."""
+    id: int
+    username: str
+    profile_picture: Optional[str] = None
+    created_at: Optional[datetime] = None
+    role: Optional[str] = "student"
+
+    class Config:
+        from_attributes = True
+
+class FollowUser(PublicUser):
+    bio: Optional[str] = None
+
 class UserUpdate(BaseModel):
     bio: Optional[str] = None
     profile_picture: Optional[str] = None
@@ -45,6 +59,28 @@ class ForgotPasswordRequest(BaseModel):
 class ResetPasswordRequest(BaseModel):
     token: str
     new_password: str
+
+class EmailRequest(BaseModel):
+    email: EmailStr
+
+class VerifyEmailRequest(EmailRequest):
+    verification_code: str = Field(min_length=1, max_length=20)
+
+class VerificationCodeRequest(BaseModel):
+    verification_code: str = Field(min_length=1, max_length=20)
+
+class ReportBase(BaseModel):
+    category: str = Field(min_length=1, max_length=100)
+    description: Optional[str] = Field(default=None, max_length=5000)
+
+class CommentReport(ReportBase):
+    comment_id: int
+
+class MessageReport(ReportBase):
+    message_id: int
+
+class UserReport(ReportBase):
+    user_id: int
 
 class ProblemCreate(BaseModel):
     title: str
@@ -87,7 +123,7 @@ class CommentResponse(BaseModel):
     is_solution: bool = False
     images: Optional[List[str]] = None
     created_at: datetime
-    author: UserOut
+    author: Optional[PublicUser] = None
     updated_at: Optional[datetime] = None
 
     class Config:
@@ -100,11 +136,11 @@ class ThreadedCommentResponse(CommentResponse):
         from_attributes = True
 
 class VoteCreate(BaseModel):
-    vote_type: str
+    vote_type: Literal["like", "dislike"]
 
 class VoteResponse(BaseModel):
     id: int
-    user_id: int
+    user_id: Optional[int] = None  # Set only on the reader's own vote
     problem_id: int
     vote_type: str
     created_at: datetime
@@ -185,21 +221,21 @@ class NotificationCreate(BaseModel):
 # Forum Schemas
 class ForumBase(BaseModel):
     title: str
-    description: str = None
+    description: Optional[str] = None
     is_private: bool = False
-    max_members: int = 100
+    max_members: Optional[int] = None
     # Badge fields
     subject: Optional[str] = None
     level: Optional[str] = None
     tags: Optional[str] = None  # Comma-separated string of up to 5 tags
 
 class ForumCreate(ForumBase):
-    pass
+    max_members: Optional[int] = Field(default=None, ge=2)
 
 class ForumUpdate(BaseModel):
-    title: str = None
-    description: str = None
-    is_private: bool = None
+    title: Optional[str] = None
+    description: Optional[str] = None
+    is_private: Optional[bool] = None
     # Badge fields
     subject: Optional[str] = None
     level: Optional[str] = None
@@ -214,6 +250,8 @@ class Forum(ForumBase):
     is_member: Optional[bool] = None
     user_role: Optional[str] = None
     has_pending_request: Optional[bool] = None
+    is_approved: Optional[bool] = True
+    message: Optional[str] = None
     
     class Config:
         from_attributes = True
@@ -230,7 +268,8 @@ class ForumMembership(ForumMembershipBase):
     id: int
     joined_at: datetime
     is_active: bool = True
-    user: Optional[UserOut] = None
+    is_banned: Optional[bool] = False
+    user: Optional[PublicUser] = None
     
     class Config:
         from_attributes = True
@@ -256,7 +295,7 @@ class ForumMessage(ForumMessageBase):
     is_edited: bool = False
     edited_at: Optional[datetime] = None
     is_pinned: bool = False
-    author: Optional[UserOut] = None
+    author: Optional[PublicUser] = None
     
     class Config:
         from_attributes = True
@@ -276,8 +315,8 @@ class ForumInvitation(ForumInvitationBase):
     created_at: datetime
     responded_at: Optional[datetime] = None
     expires_at: Optional[datetime] = None
-    inviter: Optional[UserOut] = None
-    invitee: Optional[UserOut] = None
+    inviter: Optional[PublicUser] = None
+    invitee: Optional[PublicUser] = None
     
     class Config:
         from_attributes = True
@@ -292,8 +331,8 @@ class ForumInvitationResponse(BaseModel):
     responded_at: Optional[datetime] = None
     expires_at: Optional[datetime] = None
     forum: Optional[Forum] = None
-    inviter: Optional[UserOut] = None
-    invitee: Optional[UserOut] = None
+    inviter: Optional[PublicUser] = None
+    invitee: Optional[PublicUser] = None
     
     class Config:
         from_attributes = True
@@ -312,7 +351,7 @@ class ForumJoinRequest(ForumJoinRequestBase):
     created_at: datetime
     responded_at: Optional[datetime] = None
     response_message: Optional[str] = None
-    user: Optional[UserOut] = None
+    user: Optional[PublicUser] = None
     forum: Optional[Forum] = None
     
     class Config:
@@ -327,7 +366,7 @@ class ForumJoinRequestResponse(BaseModel):
     responded_at: Optional[datetime] = None
     response_message: Optional[str] = None
     forum: Optional[Forum] = None
-    user: Optional[UserOut] = None
+    user: Optional[PublicUser] = None
     
     class Config:
         from_attributes = True
@@ -359,7 +398,7 @@ class DraftResponse(BaseModel):
     author_id: int
     created_at: datetime
     updated_at: datetime
-    author: Optional[UserOut] = None
+    author: Optional[PublicUser] = None
     
     class Config:
         from_attributes = True
@@ -375,7 +414,7 @@ class UserOnlineStatusResponse(BaseModel):
 
 class ForumReplyCreate(BaseModel):
     content: str
-    parent_message_id: int
+    parent_message_id: Optional[int] = None
 
 class ForumReply(BaseModel):
     id: int
@@ -385,7 +424,7 @@ class ForumReply(BaseModel):
     parent_message_id: int
     created_at: datetime
     is_deleted: bool = False
-    author: Optional[UserOut] = None
+    author: Optional[PublicUser] = None
     
     class Config:
         from_attributes = True
