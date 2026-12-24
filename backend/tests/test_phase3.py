@@ -216,6 +216,8 @@ class Phase3Tests(unittest.TestCase):
             self.assertEqual(mail.call_count,1)
             self.assertTrue(mail.call_args.args[1].startswith("New test"))
             self.assertIn("Hello",mail.call_args.args[2])
+            self.assertRegex(mail.call_args.args[2],r"https://\S+/courses")
+            self.assertRegex(mail.call_args.kwargs["blocks"][0],r'href="https://[^"]+/courses"')
         record=self.db.query(Notification).filter_by(user_id=self.student.id,type="new_test").first()
         self.assertTrue(record and record.title.startswith("New test"))
 

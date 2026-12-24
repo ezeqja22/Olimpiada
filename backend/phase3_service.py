@@ -1,10 +1,10 @@
 """Safe email-template rendering and notification outbox."""
-import html
 import re
 from datetime import datetime
 from fastapi import HTTPException
 from models import EmailTemplate, EmailDeliveryLog, Notification, User
-from email_service import email_service
+import email_layout as layout
+from email_service import email_service, plain_text_to_html, site_link
 
 TEMPLATE_DEFAULTS = {
  "new_homework": ("Detyrë e re: {{title}}","New homework: {{title}}",
@@ -48,18 +48,22 @@ def enqueue_notice(db, user, template_key, data):
         return False
     english=user.preferred_language=="en"
     subject=(template.subject_en if english else template.subject_sq) if template else defaults[1 if english else 0]
-    body=(template.body_en if english else template.body_sq) if template else defaults[3 if english else 2]
+    template_body=(template.body_en if english else template.body_sq) if template else defaults[3 if english else 2]
     subject=render(subject,data)
-    body=render(body,data)
+    body=render(template_body,data)
     db.add(Notification(user_id=user.id,type=template_key,title=subject[:250],
                         message=body[:1500],data={"link":str(data.get("link",""))[:300]}))
     db.flush()
     sent=False
     if user.is_active and user.is_verified:
         try:
-            # The current mailer treats 'body' as HTML: escape all submitted content.
-            sent=email_service.send_notification_email(user.email,html.escape(subject),
-                                                       html.escape(body).replace("\n","<br>"))
+            # In an email, a page of the site needs its full address.
+            link=site_link(data.get("link"))
+            email_text=render(template_body,{**data,"link":link} if link else data)
+            sent=email_service.send_notification_email(
+                user.email,subject,plain_text_to_html(email_text),language="en" if english else "sq",
+                blocks=(layout.button("Open on Olimpiada" if english else "Hape në Olimpiada",link),) if link else (),
+                preview=email_text)
         except Exception:
             sent=False
     db.add(EmailDeliveryLog(template_key=template_key,recipient_user_id=user.id,

@@ -586,9 +586,11 @@ def send_report_email(
     if is_deleted_account(report.reporter):
         raise HTTPException(status_code=400, detail="The reporter has deleted their account")
 
+    english = report.reporter.preferred_language == "en"
     if not email_service.send_notification_email(
-            report.reporter.email, "Olimpiada - Përgjigje për raportimin tënd / Your report",
-            plain_text_to_html(data.email_content)):
+            report.reporter.email,
+            "Olimpiada - Reply to your report" if english else "Olimpiada - Përgjigje për raportimin tënd",
+            plain_text_to_html(data.email_content), language="en" if english else "sq"):
         raise HTTPException(status_code=503, detail="Failed to send email")
     report.email_sent = True
     report.email_content = data.email_content
