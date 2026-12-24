@@ -1,4 +1,8 @@
-"""Outgoing email: Resend first, SMTP as the fallback, one layout for every message."""
+"""Outgoing email, with one layout for every message.
+
+With EMAIL_RELAY_SECRET set, every message goes through the site's Gmail account, using the function in
+frontend/olympiad-frontend/api/send-email.mjs. Without it: Resend first, SMTP as the fallback.
+"""
 from datetime import datetime, timedelta
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
@@ -42,9 +46,12 @@ class EmailService:
         self.resend_api_key = os.getenv('RESEND_API_KEY')
         self.resend_from_email = os.getenv('RESEND_FROM_EMAIL', 'onboarding@resend.dev')
 
+        self.relay_secret = os.getenv('EMAIL_RELAY_SECRET', '').strip()
+        self.relay_url = os.getenv('EMAIL_RELAY_URL', '').strip() or f"{public_site_url()}/api/send-email"
+
     def is_configured(self):
         """True if at least one delivery method can be used."""
-        return bool(self.resend_api_key or (self.smtp_server and self.sender_email and self.sender_password))
+        return bool(self.relay_secret or self.resend_api_key or (self.smtp_server and self.sender_email and self.sender_password))
 
     def generate_verification_code(self) -> str:
         """Generate an unpredictable 6-digit verification code"""
@@ -129,13 +136,35 @@ If you did not ask for this, ignore this email.</p>"""))
         return self._send_html(to_email, subject, self._layout("Olimpiada", f"<p>{body}</p>"))
 
     def _send_html(self, to_email: str, subject: str, html_content: str) -> bool:
-        """Try every configured provider. Never raises: callers only need to know if it was sent."""
+        """Send one message. Never raises: callers only need to know if it was sent."""
         if os.getenv("STAGING_MODE") == "1":
             return self._staging_email(to_email, subject, html_content)
         # A header value must stay on one line.
         subject = " ".join(subject.split())
+        if self.relay_secret:
+            # No fallback: the other routes are the ones that do not work, and SMTP makes sign-up wait.
+            return self._send_via_relay(to_email, subject, html_content)
         return (self._send_via_resend(to_email, subject, html_content)
                 or self._send_via_smtp(to_email, subject, html_content))
+
+    def _send_via_relay(self, to_email: str, subject: str, html_content: str) -> bool:
+        try:
+            response = requests.post(
+                self.relay_url,
+                headers={"Authorization": f"Bearer {self.relay_secret}"},
+                json={"to": to_email, "subject": subject, "html": html_content},
+                timeout=30, allow_redirects=False)
+        except (requests.RequestException, ValueError) as error:
+            logger.error("Email relay request failed: %s", type(error).__name__)
+            return False
+        # The site answers unknown addresses with its home page and status 200, so check the body too.
+        try:
+            sent = response.status_code == 200 and response.json().get("sent") is True
+        except (ValueError, AttributeError):
+            sent = False
+        if not sent:
+            logger.error("Email relay refused an email with status %s", response.status_code)
+        return sent
 
     def _send_via_resend(self, to_email: str, subject: str, html_content: str) -> bool:
         if not self.resend_api_key:
