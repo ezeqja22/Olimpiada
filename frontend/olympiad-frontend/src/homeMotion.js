@@ -1,20 +1,13 @@
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { dashesUpTo } from "./trailDashes";
 
 gsap.registerPlugin(ScrollTrigger);
 
-const DASH = 20, GAP = 13;
 // Where in the window the torch travels, from its top.
 const EYE = "62%";
 const RIDGE_BELOW = "polygon(0% 112%, 18% 101%, 36% 114%, 55% 100%, 74% 113%, 100% 102%, 100% 130%, 0% 130%)";
 const RIDGE_ABOVE = "polygon(0% -9%, 18% -20%, 36% -7%, 55% -21%, 74% -8%, 100% -19%, 100% 130%, 0% 130%)";
-
-/** A dash pattern that covers the first `length` units of a path and leaves the rest empty. */
-export function dashesUpTo(length) {
-  const whole = Math.floor(length / (DASH + GAP));
-  const rest = Math.min(length - whole * (DASH + GAP), DASH);
-  return `${`${DASH} ${GAP} `.repeat(whole)}${rest.toFixed(1)} 99999`;
-}
 
 /** Carries the torch down the trail as the visitor scrolls, drawing the line behind it. */
 function followTrail(route, wide, smooth) {

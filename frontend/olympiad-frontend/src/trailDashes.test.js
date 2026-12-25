@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { dashesUpTo } from "./homeMotion";
+import { dashesUpTo } from "./trailDashes";
 
 // The trail once jumped from empty to complete because its length was rounded to whole pixels.
 test("the trail grows with the distance travelled", () => {
