@@ -1,7 +1,8 @@
 import React from "react";
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import ConfirmProvider, { useConfirm } from "./ConfirmProvider";
+vi.mock("../context/LanguageContext", () => ({ useLanguage: () => ({ lang: "en" }) }));
 function Example() {
   const { confirm } = useConfirm();
   return (

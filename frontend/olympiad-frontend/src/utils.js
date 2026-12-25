@@ -30,10 +30,8 @@ export const isDeletedUser = (username) => {
  * Get display name for a user (handles deleted users)
  * Shows clean "[deleted user]" to users regardless of database format
  */
-export const getDisplayName = (username) => {
-    if (!username) return "Unknown";
-    if (isDeletedUser(username)) {
-        return "[deleted user]";
-    }
+export const getDisplayName = (username, lang) => {
+    if (!username) return lang === "sq" ? "I panjohur" : "Unknown";
+    if (isDeletedUser(username)) return lang === "sq" ? "[llogari e fshirë]" : "[deleted user]";
     return String(username);
 };

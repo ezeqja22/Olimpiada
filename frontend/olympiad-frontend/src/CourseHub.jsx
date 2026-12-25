@@ -9,13 +9,11 @@ import "./phase1.css";
 import "./Learning.css";
 import SectionIntro from "./components/SectionIntro";
 import { subjectLabel } from "./navigation";
-import { dateTime } from "./dates";
+import { dateTime, utcMillis } from "./dates";
 import { tokenClaims } from "./session";
 const API = process.env.REACT_APP_API_URL || "http://127.0.0.1:8000",
   hdr = () => ({ Authorization: "Bearer " + localStorage.getItem("token") });
 const toUTC = (local) => new Date(local).toISOString().slice(0, 19);
-const utcMillis = (s) =>
-  Date.parse(/[zZ]|[+-]\d{2}:\d{2}$/.test(s) ? s : s + "Z");
 // The server still accepts a test for a short time after the timer, for slow connections.
 const HAND_IN_WINDOW = 25;
 // Unsent answers stay in this browser, separately for each account.

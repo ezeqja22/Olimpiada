@@ -1,15 +1,20 @@
 import React, { useState, useRef } from 'react';
 import { InlineMath } from 'react-katex';
 import 'katex/dist/katex.min.css';
+import Dialog from './components/Dialog';
+import { useLanguage } from './context/LanguageContext';
+import './MathEditor.css';
 
 const MathEditor = ({ isOpen, onClose, onInsert, initialValue = "" }) => {
+  const { lang } = useLanguage();
+  const t = (sq, en) => (lang === 'sq' ? sq : en);
   const [activeTab, setActiveTab] = useState('basic');
   const [mathInput, setMathInput] = useState(initialValue || "$");
   const textareaRef = useRef(null);
 
   const symbolCategories = {
     basic: {
-      name: 'Basic',
+      name: t('Bazë', 'Basic'),
       symbols: [
         { symbol: '+', latex: '+' },
         { symbol: '-', latex: '-' },
@@ -28,7 +33,7 @@ const MathEditor = ({ isOpen, onClose, onInsert, initialValue = "" }) => {
       ]
     },
     fractions: {
-      name: 'Fractions',
+      name: t('Thyesa', 'Fractions'),
       symbols: [
         { symbol: '½', latex: '\\frac{1}{2}' },
         { symbol: '⅓', latex: '\\frac{1}{3}' },
@@ -40,7 +45,7 @@ const MathEditor = ({ isOpen, onClose, onInsert, initialValue = "" }) => {
       ]
     },
     powers: {
-      name: 'Powers',
+      name: t('Fuqi dhe rrënjë', 'Powers'),
       symbols: [
         { symbol: 'x²', latex: 'x^2' },
         { symbol: 'x³', latex: 'x^3' },
@@ -53,7 +58,7 @@ const MathEditor = ({ isOpen, onClose, onInsert, initialValue = "" }) => {
       ]
     },
     integrals: {
-      name: 'Integrals',
+      name: t('Integrale', 'Integrals'),
       symbols: [
         { symbol: '∫', latex: '\\int' },
         { symbol: '∬', latex: '\\iint' },
@@ -64,7 +69,7 @@ const MathEditor = ({ isOpen, onClose, onInsert, initialValue = "" }) => {
       ]
     },
     derivatives: {
-      name: 'Derivatives',
+      name: t('Derivate', 'Derivatives'),
       symbols: [
         { symbol: '∂', latex: '\\partial' },
         { symbol: 'd/dx', latex: '\\frac{d}{dx}', template: true },
@@ -75,7 +80,7 @@ const MathEditor = ({ isOpen, onClose, onInsert, initialValue = "" }) => {
       ]
     },
     greek: {
-      name: 'Greek',
+      name: t('Shkronja greke', 'Greek'),
       symbols: [
         { symbol: 'α', latex: '\\alpha' },
         { symbol: 'β', latex: '\\beta' },
@@ -96,7 +101,7 @@ const MathEditor = ({ isOpen, onClose, onInsert, initialValue = "" }) => {
       ]
     },
     sets: {
-      name: 'Sets',
+      name: t('Bashkësi', 'Sets'),
       symbols: [
         { symbol: '∈', latex: '\\in' },
         { symbol: '∉', latex: '\\notin' },
@@ -112,7 +117,7 @@ const MathEditor = ({ isOpen, onClose, onInsert, initialValue = "" }) => {
       ]
     },
     arrows: {
-      name: 'Arrows',
+      name: t('Shigjeta', 'Arrows'),
       symbols: [
         { symbol: '→', latex: '\\rightarrow' },
         { symbol: '←', latex: '\\leftarrow' },
@@ -127,7 +132,7 @@ const MathEditor = ({ isOpen, onClose, onInsert, initialValue = "" }) => {
       ]
     },
     functions: {
-      name: 'Functions',
+      name: t('Funksione', 'Functions'),
       symbols: [
         { symbol: 'sin', latex: '\\sin' },
         { symbol: 'cos', latex: '\\cos' },
@@ -188,70 +193,29 @@ const MathEditor = ({ isOpen, onClose, onInsert, initialValue = "" }) => {
   if (!isOpen) return null;
 
   return (
-    <div className="math-editor-overlay">
+    <Dialog wide title={t('Simbole dhe formula', 'Symbols and formulas')} onClose={onClose}>
       <div className="math-editor">
-        <div className="math-editor-header">
-          <h3>Math Editor</h3>
-          <button onClick={onClose} className="close-btn">×</button>
+        <div className="route-tabs">
+          {Object.entries(symbolCategories).map(([key, category]) => (
+            <button key={key} type="button" aria-pressed={activeTab === key} onClick={() => setActiveTab(key)}>{category.name}</button>
+          ))}
         </div>
-
-        <div className="math-toolbar">
-          <div className="toolbar-tabs">
-            {Object.entries(symbolCategories).map(([key, category]) => (
-              <button
-                key={key}
-                className={activeTab === key ? 'active' : ''}
-                onClick={() => setActiveTab(key)}
-              >
-                {category.name}
-              </button>
-            ))}
-          </div>
-
-          <div className="symbol-grid">
-            {symbolCategories[activeTab].symbols.map((symbolData, index) => (
-              <button
-                key={index}
-                className="symbol-btn"
-                onClick={() => insertSymbol(symbolData)}
-                title={symbolData.latex}
-              >
-                {symbolData.symbol}
-              </button>
-            ))}
-          </div>
+        <div className="symbol-grid">
+          {symbolCategories[activeTab].symbols.map((symbolData, index) => (
+            <button key={index} type="button" className="symbol-btn" onClick={() => insertSymbol(symbolData)} title={symbolData.latex}>{symbolData.symbol}</button>
+          ))}
         </div>
-
         <div className="math-input-area">
-          <div className="input-section">
-            <label>LaTeX Input:</label>
-            <textarea
-              ref={textareaRef}
-              value={mathInput}
-              onChange={(e) => setMathInput(e.target.value)}
-              placeholder="Type LaTeX or click symbols above..."
-              className="math-textarea"
-            />
-          </div>
-
-          <div className="preview-section">
-            <label>Preview:</label>
-            <div className="math-preview">
-              {mathInput ? (
-                <InlineMath math={mathInput.replace(/\$/g, '')} />
-              ) : (
-                <div className="preview-placeholder">Math preview will appear here...</div>
-              )}
-            </div>
-          </div>
+          <label className="route-field">LaTeX<textarea ref={textareaRef} value={mathInput} onChange={(e) => setMathInput(e.target.value)} rows={4} className="math-textarea" /></label>
+          <div><strong>{t('Pamja', 'Preview')}</strong>
+            <div className="math-preview">{mathInput.replace(/\$/g, '').trim() ? <InlineMath math={mathInput.replace(/\$/g, '')} renderError={() => <span>{mathInput}</span>} /> : t('Formula shfaqet këtu.', 'The formula appears here.')}</div></div>
         </div>
-
-        <div className="math-actions">
-          <button onClick={onClose} className="cancel-btn">Cancel</button>
-          <button onClick={handleInsert} className="insert-btn">Insert Symbols</button>
+        <div className="route-actions">
+          <button type="button" className="route-button" onClick={handleInsert}>{t('Vendose në tekst', 'Insert')}</button>
+          <button type="button" className="route-button route-button--line" onClick={onClose}>{t('Anulo', 'Cancel')}</button>
         </div>
       </div>
-    </div>
+    </Dialog>
   );
 };
 

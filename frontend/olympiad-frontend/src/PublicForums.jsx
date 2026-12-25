@@ -1,49 +1,33 @@
-import React, { useEffect, useState } from "react";
-import axios from "axios";
+import React, { useState } from "react";
 import { Link } from "react-router-dom";
-import Layout from "./components/Layout";
+import RoutePage from "./components/RoutePage";
 import SitePageIntro from "./components/SitePageIntro";
+import { CampScene, ForumRow } from "./components/ForumDirectory";
+import { CatalogueState, textKey, useCatalogue } from "./catalogue";
 import { loginIntent } from "./navigation";
-import "./ForumDirectory.css";
 import { useLanguage } from "./context/LanguageContext";
+
+/** The forum list for visitors without an account. */
 export default function PublicForums() {
-  const { lang } = useLanguage();
-  const [rows, setRows] = useState([]),
-    [query, setQuery] = useState(""),
-    [status, setStatus] = useState("loading"),
-    [retry, setRetry] = useState(0);
-  useEffect(() => {
-    let active = true;
-    setStatus("loading");
-    axios
-      .get(
-        (process.env.REACT_APP_API_URL || "http://127.0.0.1:8000") +
-          "/public/forums",
-      )
-      .then((r) => {
-        if (active) {
-          setRows(r.data);
-          setStatus("ready");
-        }
-      })
-      .catch(() => {
-        if (active) setStatus("error");
-      });
-    return () => {
-      active = false;
-    };
-  }, [retry]);
-  const sq=lang==='sq';
-  const visible=rows.filter(f=>(f.title+' '+f.subject).toLowerCase().includes(query.toLowerCase()));
-  return <Layout><div className="public-community-directory">
-    <SitePageIntro contentKey="page_forums" title={sq?'Forumet':'Forums'} subtitle={sq?'Gjej një komunitet dhe bashkohu në diskutim.':'Find a community and join the discussion.'}/>
-    <div className="forum-directory-layout">
-      <aside className="forum-directory-rail"><h2>{sq?'Komuniteti':'Community'}</h2><p>{sq?'Shfleto forumet publike. Hyr për t’u bashkuar ose për të krijuar një forum. Diskutimet private kërkojnë anëtarësi.':'Browse public forums. Sign in to join or create a forum. Private discussions require membership.'}</p><Link className="public-community-login" to="/login" state={loginIntent('/forums')}>{sq?'Hyr në komunitet':'Join the community'} →</Link></aside>
-      <section className="public-community-results"><label>{sq?'Kërko forume':'Search forums'}<input type="search" value={query} onChange={e=>setQuery(e.target.value)}/></label>
-        {status==='loading'&&<p role="status">{sq?'Duke ngarkuar…':'Loading…'}</p>}
-        {status==='error'&&<div role="alert">{sq?'Forumet nuk u ngarkuan.':'Could not load forums.'}<button onClick={()=>setRetry(x=>x+1)}>{sq?'Provo përsëri':'Retry'}</button></div>}
-        {status==='ready'&&<><p className="public-community-count">{visible.length} {sq?'forume publike':'public forums'}</p>{visible.map(f=><article className="forum-directory-entry" key={f.id}><div className="forum-directory-symbol" aria-hidden="true">{f.title?.slice(0,1)}</div><div className="forum-directory-content"><div className="forum-directory-meta">{f.subject} · {f.level}</div><h2>{f.title}</h2></div><Link className="public-community-join" to="/login" state={loginIntent('/forums')}>{sq?'Hyr për t’u bashkuar':'Log in to join'} →</Link></article>)}{!visible.length&&<p>{query?(sq?'Nuk u gjetën forume për këtë kërkim.':'No forums match this search.'):(sq?'Ende nuk ka forume publike.':'No public forums yet.')}</p>}</>}
+  const { lang } = useLanguage(), sq = lang === "sq";
+  const [query, setQuery] = useState("");
+  const forums = useCatalogue("/public/forums");
+  const visible = (forums.rows || []).filter((forum) => textKey(`${forum.title} ${forum.subject}`).includes(textKey(query)));
+  const signIn = { to: "/login", state: loginIntent("/forums") };
+  return <RoutePage className="forums-page-v2">
+    <SitePageIntro camp contentKey="page_forums" title={sq ? "Forumet" : "Forums"} scene={<CampScene />} />
+    <div className="route-wrap route-body route-columns">
+      <section aria-label={sq ? "Forumet publike" : "Public forums"}>
+        {!!forums.rows?.length && <label className="route-field forum-search">{sq ? "Kërko forume" : "Search forums"}<input type="search" value={query} onChange={(event) => setQuery(event.target.value)} /></label>}
+        {!forums.rows ? <CatalogueState state={forums} />
+          : visible.length ? <ul className="route-rows">{visible.map((forum) => <ForumRow key={forum.id} forum={forum}><Link className="route-link" {...signIn}>{sq ? "Hyr për t’u bashkuar" : "Log in to join"}</Link></ForumRow>)}</ul>
+            : <p>{query ? (sq ? "Nuk u gjetën forume për këtë kërkim." : "No forums match this search.") : (sq ? "Ende nuk ka forume publike." : "No public forums yet.")}</p>}
       </section>
+      <aside className="route-aside"><section>
+        <h2>{sq ? "Merr pjesë" : "Take part"}</h2>
+        <p>{sq ? "Me llogari mund të bashkohesh në forume, të shkruash dhe të krijosh një forum. Forumet private kanë nevojë për miratim." : "With an account you can join forums, write in them and create your own. Private forums need approval."}</p>
+        <div className="route-actions forum-aside-actions"><Link className="route-button" {...signIn}>{sq ? "Hyr" : "Log in"}</Link><Link className="route-button route-button--line" to="/signup">{sq ? "Regjistrohu" : "Sign up"}</Link></div>
+      </section></aside>
     </div>
-  </div></Layout>;
+  </RoutePage>;
 }

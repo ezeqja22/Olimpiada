@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import ImageUpload from '../ImageUpload';
 import { getDisplayName } from '../../utils';
 import { isEdited, renderMathContent, UserAvatar } from './commentUi';
-import { dateTime } from '../../dates';
+import { dateTime, utcMillis } from '../../dates';
 import { useLanguage } from '../../context/LanguageContext';
 import './DiscussionEntry.css';
 
@@ -26,9 +26,9 @@ export default function CommentThread(props) {
       <header className="discussion-entry-heading">
         <button type="button" className="discussion-entry-author" onClick={() => onOpenAuthor(comment.author)}>
           <UserAvatar user={comment.author} size={38} />
-          {getDisplayName(comment.author?.username)}
+          {getDisplayName(comment.author?.username, lang)}
         </button>
-        <div className="discussion-entry-meta"><time dateTime={comment.created_at}>{dateTime(comment.created_at, lang)}</time>{isEdited(comment.created_at, comment.updated_at) && <span>{t('ndryshuar', 'edited')}</span>}{comment.is_solution && <strong>{t('Zgjidhje e pranuar', 'Accepted solution')}</strong>}</div>
+        <div className="discussion-entry-meta"><time dateTime={comment.created_at}>{dateTime(utcMillis(comment.created_at), lang)}</time>{isEdited(comment.created_at, comment.updated_at) && <span>{t('ndryshuar', 'edited')}</span>}{comment.is_solution && <strong>{t('Zgjidhje e pranuar', 'Accepted solution')}</strong>}</div>
       </header>
       {editingCommentId === comment.id ? <div className="discussion-entry-editor">
         <label htmlFor={`edit-comment-${comment.id}`}>{t('Ndrysho komentin', 'Edit comment')}</label><textarea id={`edit-comment-${comment.id}`} value={editText} onChange={e=>setEditText(e.target.value)} autoFocus rows={4} />

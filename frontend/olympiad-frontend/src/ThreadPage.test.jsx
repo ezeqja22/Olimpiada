@@ -9,7 +9,7 @@ vi.mock('./components/Header',()=>({default:()=>null}));
 vi.mock('./context/LanguageContext',()=>({useLanguage:()=>({lang:'en'})}));
 const reply={id:4,author_id:2,content:'Reasoning $x^2$',author:{username:'Student'},created_at:'2026-01-01T12:00:00Z'};
 function setup(role='member'){
- axios.get.mockImplementation(url=>Promise.resolve({data:url.endsWith('/me')?{id:1}:url.endsWith('/members')?[{user_id:1,role}]:url.endsWith('/replies')?[reply]:url.endsWith('/messages')?[{id:3,content:'Original question',author:{username:'Tutor'},created_at:reply.created_at}]:{title:'Algebra'}}));
+ axios.get.mockImplementation(url=>Promise.resolve({data:url.endsWith('/me')?{id:1}:url.endsWith('/members')?[{user_id:1,role}]:url.endsWith('/replies')?[reply]:url.includes('/messages?')?[{id:3,content:'Original question',author:{username:'Tutor'},created_at:reply.created_at}]:{title:'Algebra'}}));
  render(<MemoryRouter initialEntries={['/forum/2/thread/3']}><Routes><Route path='/forum/:forumId/thread/:messageId' element={<ThreadPage/>}/></Routes></MemoryRouter>);
 }
 beforeEach(()=>{vi.clearAllMocks();Element.prototype.scrollIntoView=vi.fn();localStorage.setItem('token','local-test');});

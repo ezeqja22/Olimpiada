@@ -27,3 +27,6 @@ export function monthYear(date, lang) {
   const name = sqMonths[date.getMonth()];
   return `${name[0].toUpperCase()}${name.slice(1)} ${date.getFullYear()}`;
 }
+
+/** The server writes its times in UTC without saying so. */
+export const utcMillis = (value) => Date.parse(/[zZ]$|[+-]\d{2}:\d{2}$/.test(value) ? value : `${value}Z`);

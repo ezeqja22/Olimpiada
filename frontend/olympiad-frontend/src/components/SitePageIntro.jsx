@@ -20,14 +20,14 @@ export function useSiteBlock(key) {
   return block;
 }
 
-/** Page heading on the sun. Site editors can change its text and add a photo. */
-export default function SitePageIntro({ contentKey, title, subtitle, scene, children }) {
+/** Page heading on the sun, or on the green of the evening camp. Site editors can change its text and add a photo. */
+export default function SitePageIntro({ contentKey, title, subtitle, scene, camp = false, children }) {
   const { lang } = useLanguage();
   const block = useSiteBlock(contentKey);
   const displayTitle = block?.["title_" + lang]?.trim() || SECTION_DEFAULTS[contentKey]?.["title_" + lang] || title;
   const displaySubtitle = block?.["subtitle_" + lang]?.trim() || SECTION_DEFAULTS[contentKey]?.["subtitle_" + lang] || subtitle;
   const image = block?.image_url?.trim();
-  return <header className="sun-head">
+  return <header className={camp ? "sun-head sun-head--camp" : "sun-head"}>
     {!image && scene}
     <div className="route-wrap">
       <h1><RichInlineText text={displayTitle} /></h1>

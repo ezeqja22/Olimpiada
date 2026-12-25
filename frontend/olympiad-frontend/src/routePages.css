@@ -58,3 +58,25 @@
 
 .visually-hidden { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
 .route-page .route-body :is(p,li,span) > a:not([class]) { color:inherit; text-decoration-color:var(--fire); text-decoration-thickness:2px; text-underline-offset:5px; }
+
+.route-dialog { width:min(620px,calc(100vw - 32px)); max-height:88dvh; padding:0; border:0; border-radius:8px; background:var(--snow); color:var(--pine); font:400 1rem/1.5 var(--route-font); }
+.route-dialog--wide { width:min(860px,calc(100vw - 32px)); }
+.route-dialog::backdrop { background:#123c2fb3; }
+.route-dialog > div { padding:clamp(20px,4vw,32px); }
+.route-dialog > div > header { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:18px; }
+.route-dialog h2 { margin:0; font-size:1.7rem; font-weight:800; line-height:1.15; letter-spacing:-.025em; }
+.route-dialog > div > header button { display:grid; place-items:center; flex-shrink:0; width:44px; height:44px; margin:-6px; border:0; border-radius:6px; background:none; color:inherit; cursor:pointer; }
+.route-dialog > div > header button:hover { background:var(--mist); }
+.route-dialog :focus-visible { outline:3px solid var(--fire); outline-offset:3px; }
+.route-check { display:flex; align-items:flex-start; gap:12px; min-height:44px; cursor:pointer; }
+.route-check input { flex-shrink:0; width:20px; height:20px; margin:2px 0 0; accent-color:var(--fire); }
+.route-check small { display:block; color:#3f5c50; font-size:.95rem; }
+.route-error { margin:0; color:#96321a; font-weight:600; }
+
+/* The same heading at the camp in the evening, for the forums. */
+.sun-head--camp { margin-top:0; padding:44px 0 56px; background:var(--deep); color:var(--snow); }
+.platform-surface .sun-head--camp h1 { color:inherit!important; }
+@media (max-width:760px) { .sun-head--camp { margin-top:0; padding:32px 0 44px; } }
+
+.member-avatar { display:inline-grid; place-items:center; flex:none; overflow:hidden; border-radius:50%; background:var(--leaf); color:#fff; font-weight:600; line-height:1; }
+.member-avatar img { width:100%; height:100%; object-fit:cover; }
