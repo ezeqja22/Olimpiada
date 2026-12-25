@@ -11,6 +11,7 @@ from database import get_db
 from auth.dependencies import get_current_user, get_verified_user
 from models import (User, Forum, Problem, SystemSettings,
                     LearningResource, TeacherSubject, TutoringRequest, MonthlyExpense)
+from subjects import canonical_subject, same_subject
 from phase1_service import LEARNING_FEATURES, has_feature, require_feature, require_staff, is_super_admin
 
 router = APIRouter(tags=["phase1"])
@@ -80,10 +81,12 @@ def set_weekly_problem(data: WeeklyProblemSet, user: User = Depends(get_current_
 def list_teachers(subject: str = "", db: Session = Depends(get_db)):
     q = db.query(TeacherSubject, User).join(User, TeacherSubject.teacher_id == User.id).filter(
         User.is_active.is_(True), User.role == "teacher")
-    if subject:
-        q = q.filter(TeacherSubject.subject == subject.strip())
-    return [{"teacher_id": teacher.id, "teacher": teacher.username, "subject": record.subject}
-            for record, teacher in q.all()]
+    found = {}
+    for record, teacher in q.order_by(User.username, TeacherSubject.id).all():
+        if not subject.strip() or same_subject(record.subject, subject):
+            name = canonical_subject(record.subject)
+            found[teacher.id, name.casefold()] = {"teacher_id": teacher.id, "teacher": teacher.username, "subject": name}
+    return list(found.values())
 
 @router.post("/access/admin/teacher-subjects")
 def add_teacher_subject(data: TeacherSubjectCreate, user: User = Depends(get_current_user),
@@ -102,13 +105,12 @@ def add_teacher_subject(data: TeacherSubjectCreate, user: User = Depends(get_cur
 def request_tutoring(data: TutoringCreate, user: User = Depends(get_verified_user),
                      db: Session = Depends(get_db)):
     require_feature(user, "tutoring")
-    teacher_subject = db.query(TeacherSubject).join(User, TeacherSubject.teacher_id == User.id).filter(
-        TeacherSubject.teacher_id == data.teacher_id, TeacherSubject.subject == data.subject.strip(),
-        User.role == "teacher", User.is_active.is_(True)).first()
-    if not teacher_subject:
+    taught = db.query(TeacherSubject.subject).join(User, TeacherSubject.teacher_id == User.id).filter(
+        TeacherSubject.teacher_id == data.teacher_id, User.role == "teacher", User.is_active.is_(True)).all()
+    if not any(same_subject(name, data.subject) for name, in taught):
         raise HTTPException(422, "Teacher does not teach this subject")
     req = TutoringRequest(student_id=user.id, teacher_id=data.teacher_id,
-                          subject=data.subject.strip(), message=data.message, status="pending")
+                          subject=canonical_subject(data.subject), message=data.message, status="pending")
     db.add(req)
     db.commit()
     db.refresh(req)

@@ -110,7 +110,7 @@ export function Tutoring() {
     setLoading(true);
     setLoadError(false);
     axios
-      .get(API + "/access/teachers", { params: subject ? { subject } : {} })
+      .get(API + "/access/teachers")
       .then((r) => {
         if (live) setTeachers(r.data);
       })
@@ -123,7 +123,7 @@ export function Tutoring() {
     return () => {
       live = false;
     };
-  }, [subject, retry]);
+  }, [retry]);
   const subjects = [...new Set(teachers.map((t) => t.subject))];
   const submit = async (e) => {
     e.preventDefault();
@@ -146,9 +146,9 @@ export function Tutoring() {
     {loading&&<p role="status">{t("Duke ngarkuar mësuesit…","Loading tutors…")}</p>}
     {loadError&&<p role="alert">{t("Mësuesit nuk u ngarkuan.","Tutors could not load.")} <button className="route-text-button" onClick={()=>setRetry(x=>x+1)}>{t("Riprovo","Retry")}</button></p>}
     <form className="route-columns tutoring" onSubmit={submit}>
-      <div><label className="route-field">{t("Lënda","Subject")}<input placeholder={t("P.sh. Mathematics","e.g. Mathematics")} value={subject} onChange={e=>{setSubject(e.target.value);setTeacher("");}} list="tutoring-subjects" required/></label><datalist id="tutoring-subjects">{subjects.map(s=><option key={s} value={s}>{subjectLabel(s,lang)}</option>)}</datalist>
+      <div><label className="route-field">{t("Lënda","Subject")}<select value={subject} onChange={e=>{setSubject(e.target.value);setTeacher("");}} required><option value="">{t("Të gjitha lëndët","All subjects")}</option>{subjects.map(s=><option key={s} value={s}>{subjectLabel(s,lang)}</option>)}</select></label>
         <ul className="route-rows tutors">{teachers.filter(row=>!subject||row.subject===subject).map(row=><li key={`${row.teacher_id}-${row.subject}`}><button type="button" aria-pressed={String(teacher)===String(row.teacher_id)&&subject===row.subject} onClick={()=>{setSubject(row.subject);setTeacher(String(row.teacher_id));}}><strong>{row.teacher}</strong><span>{subjectLabel(row.subject,lang)}</span></button></li>)}</ul>
-        {!loading&&!loadError&&teachers.length===0&&<p>{t("Nuk u gjet asnjë mësues për këtë lëndë.","No tutors found for this subject.")}</p>}
+        {!loading&&!loadError&&teachers.length===0&&<p>{t("Ende nuk ka mësues për seanca individuale.","There are no tutors yet.")}</p>}
       </div>
       <div className="route-form tutoring-request"><h3>{t("Kërko një seancë","Request a session")}</h3><label className="route-field">{t("Mësuesi","Tutor")}<select value={teacher} onChange={e=>setTeacher(e.target.value)} required><option value="">{t("Zgjidh mësuesin","Choose tutor")}</option>{teachers.filter(row=>row.subject===subject).map(row=><option value={row.teacher_id} key={row.teacher_id}>{row.teacher}</option>)}</select></label><label className="route-field">{t("Mesazh (opsional)","Message (optional)")}<textarea rows={5} value={message} onChange={e=>setMessage(e.target.value)}/></label><button className="route-button" disabled={!teacher} type="submit">{t("Dërgo kërkesën","Send request")}</button>{result&&<p role="status">{result}</p>}</div>
     </form>

@@ -2,9 +2,10 @@ import React from "react";
 import {render, screen, cleanup} from "@testing-library/react";
 import {MemoryRouter, Routes, Route} from "react-router-dom";
 import {afterEach, test, expect, vi} from "vitest";
-import ProtectedRoute from "./ProtectedRoute";
+import ProtectedRoute, {OpenRoute} from "./ProtectedRoute";
 import {useAuth} from "./context/AuthContext";
 vi.mock("./context/AuthContext",()=>({useAuth:vi.fn()}));
+vi.mock("./context/LanguageContext",()=>({useLanguage:()=>({lang:"sq"})}));
 vi.mock("./components/AnimatedLoader",()=>({default:()=> <p>Checking session</p>}));
 afterEach(cleanup);
 function show(){render(<MemoryRouter initialEntries={["/feed"]}><Routes>
@@ -23,4 +24,12 @@ test("session verification completes before content is displayed",()=>{
   useAuth.mockReturnValue({currentUser:null,authLoading:true});
   show(); expect(screen.getByText("Checking session")).toBeInTheDocument();
   expect(screen.queryByRole("heading",{name:"Feed content"})).not.toBeInTheDocument();
+});
+test("an open page shows visitors its content once the session is checked",()=>{
+  useAuth.mockReturnValue({currentUser:null,authLoading:true});
+  const {rerender}=render(<OpenRoute><h1>Problems</h1></OpenRoute>);
+  expect(screen.queryByRole("heading",{name:"Problems"})).not.toBeInTheDocument();
+  useAuth.mockReturnValue({currentUser:null,authLoading:false});
+  rerender(<OpenRoute><h1>Problems</h1></OpenRoute>);
+  expect(screen.getByRole("heading",{name:"Problems"})).toBeInTheDocument();
 });

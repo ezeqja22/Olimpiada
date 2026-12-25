@@ -10,14 +10,16 @@ vi.mock('axios',()=>({default:{get:vi.fn(),post:vi.fn()}}));
 vi.mock('./components/SitePageIntro',()=>({default:()=>null}));
 vi.mock('./components/SectionIntro',()=>({default:()=>null}));
 test('choosing a tutor sets subject and teacher in one action, and changing subject clears the teacher',async()=>{
- axios.get.mockResolvedValue({data:[{teacher_id:7,teacher:'Test Tutor',subject:'Mathematics'}]});
+ axios.get.mockResolvedValue({data:[{teacher_id:7,teacher:'Test Tutor',subject:'Mathematics'},{teacher_id:8,teacher:'Other Tutor',subject:'Physics'}]});
  render(<MemoryRouter><Tutoring/></MemoryRouter>);
  fireEvent.click(await screen.findByRole('button',{name:/Test Tutor/}));
  await waitFor(()=>expect(screen.getByLabelText('Mësuesi')).toHaveValue('7'));
- expect(screen.getByLabelText('Lënda')).toHaveValue('Mathematics');
+ expect(screen.getByLabelText('Lënda')).toHaveDisplayValue('Matematikë');
  expect(screen.getByRole('button',{name:'Dërgo kërkesën'})).toBeEnabled();
  fireEvent.change(screen.getByLabelText('Lënda'),{target:{value:'Physics'}});
  expect(screen.getByLabelText('Mësuesi')).toHaveValue('');
+ expect(screen.getByRole('button',{name:/Other Tutor/})).toBeInTheDocument();
+ expect(screen.queryByRole('button',{name:/Test Tutor/})).not.toBeInTheDocument();
 });
 test('resource reader preserves full content and restricts meeting links to Google Meet',async()=>{
  axios.get.mockResolvedValue({data:[{id:1,kind:'material',title:'Proof',subject:'Mathematics',body:'Full proof text'},{id:2,kind:'meet',title:'Meeting',subject:'Physics',body:'https://meet.google.com/abc-defg-hij'},{id:3,kind:'meet',title:'Other',subject:'Physics',body:'https://example.org/'}]});

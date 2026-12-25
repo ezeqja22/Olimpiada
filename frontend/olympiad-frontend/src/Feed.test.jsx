@@ -5,6 +5,7 @@ import {MemoryRouter} from 'react-router-dom';
 import axios from 'axios';
 import Feed from './Feed';
 vi.mock('axios',()=>({default:{get:vi.fn()}}));
+vi.mock('./context/AuthContext',()=>({useAuth:()=>({currentUser:{id:1}})}));
 vi.mock('./context/LanguageContext',()=>({useLanguage:()=>({lang:'en'})}));
 vi.mock('./components/Layout',()=>({default:({children})=><main>{children}</main>}));
 vi.mock('./components/ToastProvider',()=>({useToast:()=>({showToast:vi.fn()})}));

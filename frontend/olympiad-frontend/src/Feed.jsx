@@ -11,6 +11,7 @@ import FeedTabs from "./components/feed/FeedTabs";
 import ProblemCard from "./components/feed/ProblemCard";
 import EmptyState from "./components/feed/EmptyState";
 import PaginationControls from "./components/feed/PaginationControls";
+import { useAuth } from "./context/AuthContext";
 import { useLanguage } from "./context/LanguageContext";
 import { useToast } from "./components/ToastProvider";
 
@@ -38,7 +39,10 @@ function Feed() {
   const [bookmarkData, setBookmarkData] = useState({});
 
   const [activeTab, setActiveTab] = useState(getInitialTab);
-  const [currentUser, setCurrentUser] = useState(null);
+  // Signed-out visitors read the newest problems; everything else needs an account.
+  const { currentUser } = useAuth();
+  const guest = !currentUser;
+  const shownTab = guest ? "all" : activeTab;
 
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
@@ -52,29 +56,12 @@ function Feed() {
   const { showToast } = useToast();
 
   useEffect(() => {
-    const token = localStorage.getItem("token");
-
-    if (token) {
-      fetchCurrentUser();
-    } else {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
     window.scrollTo({ top: 0, behavior: "smooth" });
   }, [currentPage]);
 
   useEffect(() => {
-    const token = localStorage.getItem("token");
-
-    if (!token) {
-      setLoading(false);
-      return;
-    }
-
-    loadFeedPage(1, activeTab);
-  }, [activeTab]);
+    loadFeedPage(1, shownTab);
+  }, [shownTab, guest]);
 
   useEffect(() => {
     const urlParams = new URLSearchParams(location.search);
@@ -96,7 +83,7 @@ function Feed() {
     navigate(`/feed?tab=${tab}`, { replace: true });
   };
 
-  const loadFeedPage = async (page = 1, tab = activeTab) => {
+  const loadFeedPage = async (page = 1, tab = shownTab) => {
     retryPage.current = page;
     setLoadError(false);
     const isInitialLoad = !hasLoadedOnce.current && problems.length === 0;
@@ -126,6 +113,7 @@ function Feed() {
   };
 
   const hydrateProblemMetadata = (problemList) => {
+    if (guest) return;
     const problemIds = problemList.map((problem) => problem.id);
 
     if (problemIds.length === 0) {
@@ -490,20 +478,6 @@ function Feed() {
     }
   };
 
-  const fetchCurrentUser = async () => {
-    try {
-      const token = localStorage.getItem("token");
-
-      const response = await axios.get(`${API_URL}/auth/me`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-
-      setCurrentUser(response.data);
-    } catch (error) {
-      console.error("Error fetching current user:", error);
-    }
-  };
-
   const emptyState = {
     following: {
       title: sq ? "Këtu dalin problemet e atyre që ndjek" : "Problems from people you follow appear here",
@@ -518,7 +492,7 @@ function Feed() {
       description: sq ? "Shto të parin." : "Add the first one.",
       buttonText: sq ? "Shto problem" : "Add a problem",
     },
-  }[activeTab];
+  }[shownTab];
 
   return (
     <ProblemsFrame
@@ -526,12 +500,12 @@ function Feed() {
       intro={sq ? "Sa më e lartë maja, aq më i lartë niveli i garës." : "The higher the peak, the higher the competition level."}
       createTo="/create-problem"
     >
-      <SearchBar placeholder={sq ? "Kërko problem, përdorues ose temë" : "Search problems, people or topics"} />
-      <FeedTabs activeTab={activeTab} onTabChange={handleTabChange} problemsCount={totalProblems} />
+      {!guest && <SearchBar placeholder={sq ? "Kërko problem, përdorues ose temë" : "Search problems, people or topics"} />}
+      <FeedTabs guest={guest} activeTab={shownTab} onTabChange={handleTabChange} problemsCount={totalProblems} />
 
       {loadError && <div className="ol-status" role="alert">
         <p>{sq ? "Problemet nuk u ngarkuan. Provo përsëri." : "Could not load problems. Please try again."}</p>
-        <button className="route-button" disabled={refreshing} onClick={() => loadFeedPage(retryPage.current, activeTab)}>{sq ? "Provo përsëri" : "Retry"}</button>
+        <button className="route-button" disabled={refreshing} onClick={() => loadFeedPage(retryPage.current, shownTab)}>{sq ? "Provo përsëri" : "Retry"}</button>
       </div>}
       {loading && problems.length === 0 && <AnimatedLoader message={sq ? "Po ngarkohen problemet…" : "Loading problems…"} />}
       {!loading && !loadError && problems.length === 0 && <EmptyState emptyState={emptyState} />}
@@ -540,7 +514,8 @@ function Feed() {
           <ProblemCard
             key={problem.id}
             problem={problem}
-            activeTab={activeTab}
+            guest={guest}
+            activeTab={shownTab}
             currentUser={currentUser}
             voteData={voteData}
             bookmarkData={bookmarkData}
@@ -557,7 +532,7 @@ function Feed() {
         currentPage={currentPage}
         totalPages={totalPages}
         refreshing={refreshing}
-        onPageChange={(page) => loadFeedPage(page, activeTab)}
+        onPageChange={(page) => loadFeedPage(page, shownTab)}
       />
     </ProblemsFrame>
   );

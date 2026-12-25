@@ -16,7 +16,7 @@ import SiteFooter from "./components/SiteFooter";
 import {useAuth} from "./context/AuthContext";
 import {useLocation} from "react-router-dom";
 import Homepage from "./Homepage";
-import ProtectedRoute from "./ProtectedRoute";
+import ProtectedRoute, { OpenRoute } from "./ProtectedRoute";
 import AnalyticsConsent from "./AnalyticsConsent";
 import ToastProvider from "./components/ToastProvider";
 import ConfirmProvider from "./components/ConfirmProvider";
@@ -130,9 +130,7 @@ function App() {
               <Route
                 path="/feed"
                 element={
-                  <ProtectedRoute>
-                    <Feed />
-                  </ProtectedRoute>
+                  <OpenRoute><Feed /></OpenRoute>
                 }
               />
               <Route
@@ -217,9 +215,7 @@ function App() {
               <Route
                 path="/subject/:subject"
                 element={
-                  <ProtectedRoute>
-                    <SubjectPage />
-                  </ProtectedRoute>
+                  <OpenRoute><SubjectPage /></OpenRoute>
                 }
               />
               <Route

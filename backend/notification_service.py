@@ -1,5 +1,6 @@
 """In-app notifications and their matching emails."""
 import logging
+from datetime import timedelta
 from typing import Optional
 from urllib.parse import quote
 
@@ -9,7 +10,8 @@ from starlette.concurrency import run_in_threadpool
 
 import email_layout as layout
 from email_service import email_service, plain_text_to_html, public_site_url, site_link
-from models import Notification, NotificationPreferences, User
+from models import Notification, NotificationPreferences, SiteReport, User
+from phase1_service import STAFF_ROLES
 from settings_service import get_settings_service
 
 logger = logging.getLogger(__name__)
@@ -31,6 +33,7 @@ EMAIL_PREFERENCES = {
     "forum_approved": None,
     "forum_rejected": None,
     "moderation_warning": None,
+    "new_report": None,
 }
 IN_APP_PREFERENCES = {
     "like": "in_app_likes",
@@ -75,6 +78,8 @@ TEXTS = {
                        "Your forum '{title}' was not approved, so other members cannot see it."),
     "moderation_warning": ("Paralajmërim nga moderatorët", "Warning from the moderators",
                            "Arsyeja: {title}", "Reason: {title}"),
+    "new_report": ("Raportim i ri", "New report",
+                   "{actor} dërgoi një raportim për {title}.", "{actor} sent a report about {title}."),
 }
 
 
@@ -84,6 +89,8 @@ def email_button(notification_type: str, data: Optional[dict], english: bool) ->
     path, albanian, label = "", "Hap Olimpiadën", "Open Olimpiada"
     if notification_type in ("forum_deleted", "forum_rejected", "forum_invitation"):
         pass  # No page to open: an invitation is answered from the bell on the site.
+    elif notification_type == "new_report" and data.get("link"):
+        path, albanian, label = data["link"], "Shqyrto raportimin", "Review the report"
     elif data.get("problem_id"):
         path, albanian, label = f"/problem/{data['problem_id']}", "Shiko problemin", "View the problem"
     elif data.get("forum_id") and data.get("message_id"):
@@ -113,7 +120,7 @@ class NotificationService:
 
     async def create_notification(self, user_id: int, notification_type: str, title: str, message: str,
                                   data: Optional[dict] = None, actor: str = "",
-                                  subject: str = "") -> Optional[Notification]:
+                                  subject: str = "", email: bool = True) -> Optional[Notification]:
         """Create the in-app notification and send the email, each only if it is switched on.
 
         `actor` and `subject` are the member and the problem or forum in the message. The email highlights them.
@@ -131,7 +138,7 @@ class NotificationService:
                 self.db.add(notification)
                 self.db.commit()
                 self.db.refresh(notification)
-            if self._email_enabled(settings, preferences, notification_type):
+            if email and self._email_enabled(settings, preferences, notification_type):
                 await self._send_email(self.db.get(User, user_id), notification_type, title, message,
                                        data, actor, subject)
             return notification
@@ -176,7 +183,7 @@ class NotificationService:
             email_service.send_notification_email, user.email, f"Olimpiada: {title}", plain_text_to_html(greeting),
             title=title, language="en" if english else "sq", blocks=tuple(blocks), preview=message)
 
-    async def _notify(self, user_id, notification_type, actor="", title="", data=None):
+    async def _notify(self, user_id, notification_type, actor="", title="", data=None, email=True):
         user = self.db.get(User, user_id) if user_id else None
         if not user:
             return None
@@ -184,7 +191,7 @@ class NotificationService:
         texts = TEXTS[notification_type]
         return await self.create_notification(
             user_id, notification_type, texts[1 if english else 0],
-            texts[3 if english else 2].format(actor=actor, title=title), data, actor, title)
+            texts[3 if english else 2].format(actor=actor, title=title), data, actor, title, email)
 
     async def send_like_notification(self, user_id: int, liker_username: str, problem_title: str,
                                      problem_id: int = None):
@@ -240,3 +247,24 @@ class NotificationService:
 
     async def send_warning_notification(self, user_id: int, reason: str):
         return await self._notify(user_id, "moderation_warning", title=reason)
+
+    async def send_new_report_notifications(self, report_id: int, reported_user_id: int):
+        """Tell the staff about a report, except the member who sent it and the one it is about."""
+        report = self.db.get(SiteReport, report_id)
+        reported = self.db.get(User, reported_user_id)
+        if not report or not reported:
+            return
+        reporter = report.reporter
+        # A member who sends many reports at once must not fill the staff's inboxes: the bell still shows each one.
+        recent = self.db.query(SiteReport.id).filter(
+            SiteReport.reporter_id == reporter.id, SiteReport.id < report.id,
+            SiteReport.created_at > report.created_at - timedelta(hours=1)).first()
+        # Read before sending, because each notification commits.
+        arguments = {"actor": reporter.username, "title": reported.username,
+                     "data": {"link": f"/admin/reports?open={report.id}"}, "email": recent is None}
+        staff = self.db.query(User.id).filter(
+            User.role.in_(STAFF_ROLES) | User.is_superuser.is_(True), User.is_active.is_(True),
+            User.is_verified.is_(True), User.is_banned.is_not(True),
+            User.id.not_in([reporter.id, reported.id])).order_by(User.id).all()
+        for user_id, in staff:
+            await self._notify(user_id, "new_report", **arguments)
