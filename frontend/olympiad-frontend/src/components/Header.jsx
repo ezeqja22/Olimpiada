@@ -40,12 +40,7 @@ export default function Header({ onSun = false }) {
       link.href = siteSettings.site_favicon;
       document.head.appendChild(link);
     }
-    if (siteSettings.site_theme) {
-      document.documentElement.dataset.theme = siteSettings.site_theme;
-      document.body.classList.remove("theme-light", "theme-dark");
-      document.body.classList.add("theme-" + siteSettings.site_theme);
-    }
-  }, [siteSettings.site_favicon, siteSettings.site_theme]);
+  }, [siteSettings.site_favicon]);
   const close = () => {
     setOpen(false);
     trigger.current?.focus();

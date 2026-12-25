@@ -19,6 +19,11 @@ const answers = [
   [/^The email could not be sent/, "Emaili nuk u dërgua. Provo përsëri më vonë."],
   [/^Invalid or expired token/, "Kjo lidhje nuk vlen më. Kërko një lidhje të re."],
   [/^(Incorrect password|Current password is incorrect|Invalid password|Incorrect old password)/, "Fjalëkalimi aktual nuk është i saktë."],
+  [/^You cannot ban or deactivate your own account$/, "Nuk mund të bllokosh ose çaktivizosh llogarinë tënde."],
+  [/^You cannot change your own role$/, "Nuk mund të ndryshosh rolin tënd."],
+  [/^Cannot modify another admin account$/, "Nuk mund të ndryshosh llogarinë e një administratori tjetër."],
+  [/^Report is already assigned$/, "Raportimin e ka marrë dikush tjetër."],
+  [/^No target users found for this campaign$/, "Asnjë anëtar nuk e merr dot këtë email."],
 ];
 
 /** Why an account request failed, in the reader's language. The server answers in English, so known answers are translated. */

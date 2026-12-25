@@ -4,7 +4,7 @@ import { Link, useParams } from "react-router-dom";
 import { useAuth } from "./context/AuthContext";
 import { useLanguage } from "./context/LanguageContext";
 import { competitionLabel } from "./competition";
-import { subjects, subjectLabel } from "./navigation";
+import { guideSubjectLabel, subjects, subjectLabel } from "./navigation";
 import { API, authHeaders, CatalogueState, textKey, useCatalogue } from "./catalogue";
 import MathRenderer from "./MathRenderer";
 import SitePageIntro from "./components/SitePageIntro";
@@ -102,7 +102,7 @@ export default function Olympiads() {
         </div>
         {!found.length && <p role="status">{sq ? "Nuk u gjet asnjë olimpiadë." : "No olympiads found."}</p>}
         <div className="route-rows">{groups.map((subject) => <section className="olympiad-row" key={subject}>
-          <h3>{subject}</h3>
+          <h3>{guideSubjectLabel(subject, sq ? "sq" : "en")}</h3>
           <ul>{found.filter((row) => row.subject === subject).map((row) => <li key={row.id}>
             <Link to={"/olympiads/" + row.slug}><strong>{row.scope === "national" ? scopes.national[sq ? 0 : 1] : row.acronym}</strong><span>{row.name}</span></Link>
           </li>)}</ul>

@@ -39,11 +39,10 @@ export default function AdminUserSelect({ label, role, value, onChange }) {
     };
   }, [search, role, retry]);
   return (
-    <div>
+    <div className="publishing-form">
       <label>
         {tr("Search","Kërko")} {label.toLowerCase()}
         <input
-          className="p1-input"
           type="search"
           value={search}
           onChange={(e) => {
@@ -63,7 +62,6 @@ export default function AdminUserSelect({ label, role, value, onChange }) {
       <label>
         {label}
         <select
-          className="p1-select"
           required
           value={value}
           onChange={(e) => onChange(e.target.value)}
@@ -71,7 +69,7 @@ export default function AdminUserSelect({ label, role, value, onChange }) {
           <option value="">{tr("Choose an account","Zgjidh një llogari")}</option>
           {users.map((user) => (
             <option key={user.id} value={user.id}>
-              {user.username} · {user.email} (#{user.id})
+              {user.username}, {user.email}
             </option>
           ))}
         </select>

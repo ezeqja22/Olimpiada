@@ -1,141 +1,20 @@
-/* Approved homepage palette, adapted to reading, discussion and editing tools.
-   The homepage is intentionally outside this scope. */
-.platform-surface { --paper:#fffaf0; --ink:#123c2f; --muted:#56645c; --line:#dde3d9; --purple:#b93f20; --blue:#1d7cc6; min-height:100dvh; background:var(--paper); color:var(--ink); font:400 16px/1.6 var(--route-font); }
-.platform-surface .ol-layout { background:var(--paper)!important; }
-.platform-surface .ol-layout-main { min-width:0; }
+/* What every page except the homepage shares: paper, reading size, fields and focus. */
+.platform-surface { min-height:100dvh; background:var(--snow); color:var(--pine); font:400 16px/1.6 var(--route-font); }
 .platform-surface main { min-width:0; }
-.platform-surface main h1, .platform-surface .feed-mini-title, .platform-surface .forums-page__title { font-family:var(--route-font)!important; font-weight:800!important; font-size:clamp(30px,3.2vw,44px)!important; line-height:1.15!important; letter-spacing:-.03em!important; color:var(--ink)!important; text-wrap:balance; }
-.platform-surface main h2, .platform-surface main h3 { letter-spacing:-.02em; line-height:1.35; }
-.platform-surface :focus-visible { outline:3px solid var(--purple); outline-offset:3px; }
-.platform-surface button, .platform-surface a { touch-action:manipulation; }
-.platform-surface main :is(input:not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea) { font:inherit; font-weight:400; color:var(--ink); background-color:white; border-color:#aebcb2!important; border-radius:6px!important; min-height:44px; max-width:100%; }
+.platform-surface main h1 { font-family:var(--route-font)!important; font-weight:800!important; font-size:clamp(30px,3.2vw,44px)!important; line-height:1.15!important; letter-spacing:-.03em!important; color:var(--pine)!important; text-wrap:balance; }
+.platform-surface main :is(h2,h3) { line-height:1.35; letter-spacing:-.02em; }
+.platform-surface :focus-visible { outline:3px solid var(--fire); outline-offset:3px; }
+.platform-surface :is(a,button) { touch-action:manipulation; }
+.platform-surface main :is(input:not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea) { max-width:100%; min-height:44px; border-color:#6f8a7c; border-radius:6px; background-color:#fff; color:var(--pine); font:inherit; font-weight:400; }
 .platform-surface main textarea { resize:vertical; }
-.platform-surface .ol-button { min-height:44px; padding:10px 18px!important; border-radius:7px!important; box-shadow:none!important; font-size:14px!important; }
-.platform-surface .ol-card { border:1px solid var(--line); border-radius:10px!important; box-shadow:none!important; }
-.platform-surface .site-page-intro { background:transparent!important; padding:0 0 28px; border:0; box-shadow:none; align-items:start; }
-.platform-surface .site-page-intro__kicker { color:var(--purple); font-size:12px; letter-spacing:.08em; }
-.platform-surface .site-page-intro p { color:var(--muted); max-width:65ch; }
-.platform-surface .p1-wrap { max-width:1200px; padding:0 32px; margin:36px auto; }
-.platform-surface .p1-card { border:1px solid var(--line); border-radius:10px; box-shadow:none; padding:24px; }
-.platform-surface .p1-grid { grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr)); gap:20px; }
-.platform-surface .p1-top { align-items:flex-start; }
-.platform-surface .p1-pill { background:#e3ead9; color:#123c2f; border-radius:4px; }
-.platform-surface .p1-muted { color:var(--muted); }
-.platform-surface .p1-note { border:1px solid var(--line); border-left:3px solid var(--blue); background:#f1f5f6; box-shadow:none; border-radius:6px; }
-.platform-surface .p1-btn { border-radius:7px; min-height:44px; padding:10px 18px; }
-.platform-surface .feed-page { max-width:1200px; padding:0 0 96px; }
-.platform-surface .feed-mini-banner { background:transparent; border:0; padding:8px 0 28px; border-radius:0; box-shadow:none; }
-.platform-surface .feed-mini-kicker { color:var(--purple); font-weight:600; }
-.platform-surface .feed-mini-kicker-dot { display:none; }
-.platform-surface .feed-mini-subtitle { max-width:64ch; color:var(--muted); font-weight:400; font-size:16px; }
-.platform-surface .feed-mini-stat { background:#eef2eb; border:0; border-radius:6px; box-shadow:none; }
-.platform-surface .feed-search-shell, .platform-surface .feed-tabs-card { background:white; border:1px solid var(--line); border-radius:8px; box-shadow:none; }
-.platform-surface .feed-tabs { gap:8px; }
-.platform-surface .feed-tab-button { border-radius:6px; box-shadow:none; }
-.platform-surface .problem-card { padding:24px!important; margin-bottom:18px; background:white!important; transform:none!important; }
-.platform-surface .problem-title { font-size:23px; font-weight:600; color:var(--ink); }
-.platform-surface .problem-description { font-size:16px; line-height:1.8; color:var(--ink); }
-.platform-surface .problem-tag { border-radius:4px; font-weight:500; }
-.platform-surface .problem-footer { border-color:var(--line); }
-.platform-surface .action-button { min-height:40px; border-radius:6px; }
-.platform-surface .empty-state { background:#f0f3ed; border:1px solid var(--line); border-radius:10px; box-shadow:none; }
-.platform-surface .create-fab, .platform-surface .forum-create-fab { border-radius:8px!important; box-shadow:0 3px 12px #173b2520!important; background:#1f5745!important; }
-.platform-surface .problem-reader { background:transparent!important; padding:0!important; }
-.platform-surface .problem-reader > section { border-radius:10px!important; box-shadow:none!important; }
-.platform-surface .problem-editor-page { max-width:1000px!important; }
-.platform-surface .problem-editor-page > div:first-child { text-align:left!important; }
-.platform-surface .vme { border-color:#aebcb2; border-radius:8px; background:white; }
-.platform-surface .vme-toolbar { background:#f1f3ee; border-color:var(--line); flex-wrap:wrap; }
+.platform-surface .vme { border-color:#6f8a7c; border-radius:6px; background:#fff; }
+.platform-surface .vme-toolbar { flex-wrap:wrap; border-color:var(--route-line); background:var(--mist); }
 .platform-surface .vme-toolbar button { min-width:36px; min-height:36px; }
 .platform-surface .vme-canvas { min-height:180px; font-size:16px; line-height:1.8; }
-.platform-surface .katex-display { max-width:100%; overflow-x:auto; overflow-y:hidden; padding-block:4px; }
-.platform-surface .forums-page { padding:8px 0 48px!important; }
-.platform-surface { --forum-page-bg:#fffaf0; --forum-surface-soft:#f0f3ed; --forum-text:#123c2f; --forum-muted:#56645c; --forum-border:#dde3d9; --forum-radius-md:8px; --forum-radius-lg:10px; --forum-shadow-md:none; }
-.platform-surface .forums-page__header { padding-bottom:24px; }
-.platform-surface .forums-page__subtitle { color:var(--muted)!important; }
-.platform-surface :is(.forum-detail-info-panel,.forum-detail-chat-panel,.forum-info-panel,.forum-create-modal,.forum-invite-modal) { border-radius:10px!important; box-shadow:none!important; }
-.platform-surface :is(.forum-chat-header,.forum-detail-chat-header,.forum-info-header,.forum-create-modal__header) { background:#f1f3ee!important; color:var(--ink); }
-.platform-surface :is(.forum-detail-message-bubble,.forum-message-bubble) { border-radius:8px!important; box-shadow:none!important; }
-.platform-surface .forum-detail-composer { background:white!important; }
-.platform-surface .discussion-thread { background:var(--paper); }
-@media(max-width:760px) {
- .platform-surface .ol-layout-main { padding:20px 16px!important; }
- .platform-surface .p1-wrap { padding:0 16px; margin:24px auto; }
- .platform-surface .p1-card, .platform-surface .problem-card { padding:18px!important; }
- .platform-surface .feed-mini-banner { align-items:flex-start; flex-direction:column; }
- .platform-surface .feed-mini-stats { display:none; }
- .platform-surface .problem-editor-page { padding:0!important; }
- .platform-surface .p1-grid, .platform-surface .p1-grid.two { grid-template-columns:1fr; }
- .platform-surface .forum-detail-page { padding:0!important; }
-}
-.platform-surface .p1-wrap a:not(.p1-btn), .platform-surface .site-page-intro__action { color:#1f5745; text-underline-offset:4px; }
-.platform-surface .p1-wrap .p1-top { margin-top:24px; }
-.platform-surface .p1-wrap .p1-rows { gap:20px; }
-.platform-surface .p1-wrap .p1-card h2 { margin-top:0; }
-/* Account and administration share the same reading and control system. */
-.platform-account .profile-page { max-width:1120px; margin:auto; }
-.platform-account .profile-page h1 { text-align:left!important; }
-.platform-account .profile-header, .platform-account .profile-info-card { background:#f0f3ed!important; border:1px solid var(--line); border-radius:10px!important; box-shadow:none!important; }
-.platform-account .profile-social-stats { flex-wrap:wrap; }
-.platform-account .profile-tabs { display:flex; flex-wrap:wrap; gap:8px; border:1px solid var(--line); border-radius:8px; box-shadow:none; }
-.platform-account .profile-tabs button { min-height:44px; border-radius:6px!important; }
-.platform-account .help-page { background:var(--paper); color:var(--ink); }
-.platform-account .help-card, .platform-account .help-faq-item, .platform-account .help-cta { border-color:var(--line); border-radius:10px; box-shadow:none; }
-.platform-account .help-aside { background:#1f5745; border-radius:10px; }
-.platform-account .help-eyebrow { color:var(--purple); }
-.platform-account .help-heading { padding-bottom:24px; }
-.platform-account .help-button, .platform-account .help-secondary { border-radius:7px; min-height:44px; }
-.platform-account .ol-layout-main > div { min-width:0; }
-.platform-admin .admin-layout, .platform-admin .admin-content { background:var(--paper); color:var(--ink); }
-.platform-admin .admin-sidebar { background:#1f5745; box-shadow:none; }
-.platform-admin .admin-nav-item { border-radius:6px; font-weight:500; }
-.platform-admin .admin-nav-item.active { background:#ffffff20; border-left-color:#d8e8d9; }
-.platform-admin .admin-header { background:#fff; border-bottom:1px solid var(--line); box-shadow:none; }
-.platform-admin .admin-header h1 { font-family:var(--route-font); font-weight:800; color:var(--ink); }
-.platform-admin .admin-main { padding:28px; }
-.platform-admin .admin-page { max-width:1440px; margin-inline:auto; }
-.platform-admin .admin-page-heading h2 { font-size:28px; font-family:var(--route-font); font-weight:800; color:var(--ink); }
-.platform-admin :is(.admin-card,.help-card,.stat-card,.admin-modal) { border:1px solid var(--line); border-radius:10px; box-shadow:none; background:white; }
-.platform-admin .admin-card-header { border-color:var(--line); background:#f3f5ef; }
-.platform-admin :is(.admin-btn,.help-button,.help-secondary) { border-radius:6px; min-height:40px; box-shadow:none; }
-.platform-admin .admin-btn.primary { background:#1f5745; border-color:#1f5745; }
-.platform-admin .admin-btn.secondary { background:#f0f3ed; color:#1f5745; border-color:var(--line); }
-.platform-admin .admin-table { font-size:14px; line-height:1.5; }
-.platform-admin .admin-table th { background:#eef2eb; color:#123c2f; font-weight:600; text-transform:none; letter-spacing:0; }
-.platform-admin .admin-table td { padding:14px 12px; border-color:var(--line); vertical-align:middle; }
-.platform-admin .admin-table tbody tr:hover { background:#f6f8f2; }
-.platform-admin .admin-table-actions { flex-wrap:wrap; }
-.platform-admin .admin-neutral-badge, .platform-admin .user-role { background:#e3ead9; color:#123c2f; border-radius:4px; }
-.platform-admin .admin-main .p1-wrap { padding:0; margin-top:0; }
-.platform-surface .notification-panel { border:1px solid var(--line); border-radius:10px; box-shadow:0 8px 24px #123c2f18; }
-.platform-surface .notification-panel-header { background:#f0f3ed; color:var(--ink); }
-.platform-surface .notification-item { border-color:var(--line); }
-.platform-surface .notification-action-button { border-radius:6px; min-height:36px; }
-.platform-surface .searchbar-button { border-radius:7px!important; box-shadow:none!important; }
-.platform-surface .searchbar-input { box-shadow:none!important; }
-@media(max-width:760px) {
- .platform-admin .admin-main { padding:18px 12px; }
- .platform-admin .admin-filter-grid, .platform-admin .admin-two-column-grid, .platform-admin .admin-help-grid { grid-template-columns:1fr; }
- .platform-admin .admin-header { padding-inline:12px; }
- .platform-admin .admin-table-wrap { overflow:auto; }
- .platform-account .profile-page { width:100%; }
- .platform-account .help-columns { grid-template-columns:1fr; }
-}
-
-.platform-account .account-settings span { overflow-wrap:anywhere; }
-.platform-account .account-settings label { gap:16px; }
-.platform-account .account-settings label > div { min-width:0; }
-.platform-account .account-settings input[type=checkbox] { flex-shrink:0; }
-@media(max-width:760px) {
- .platform-account .account-settings { padding:0!important; }
- .platform-account .account-settings .ol-card { padding:20px!important; }
- .platform-account .account-settings label { padding:12px 0!important; }
-}
-
-.platform-surface :is(.ol-button,.p1-btn,.admin-btn,.forum-button) { transition:background-color 150ms ease,opacity 150ms ease,transform 150ms ease; }
-.platform-surface :is(.ol-button,.p1-btn,.admin-btn):active:not(:disabled) { transform:translateY(1px); }
-.platform-surface [role=dialog] { animation:ol-panel-in 140ms ease-out; }
-@keyframes ol-panel-in { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:translateY(0); } }
-@media(prefers-reduced-motion:reduce) {
- .platform-surface *, .platform-surface *::before, .platform-surface *::after { animation:none!important; transition:none!important; scroll-behavior:auto!important; }
+.platform-surface .katex-display { max-width:100%; padding-block:4px; overflow-x:auto; overflow-y:hidden; }
+@media (max-width:760px) { .platform-surface .ol-layout-main { padding:20px 16px!important; } }
+.platform-surface [role=dialog] { animation:panel-in 140ms ease-out; }
+@keyframes panel-in { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:none; } }
+@media (prefers-reduced-motion:reduce) {
+  .platform-surface *, .platform-surface *::before, .platform-surface *::after { animation:none!important; transition:none!important; scroll-behavior:auto!important; }
 }

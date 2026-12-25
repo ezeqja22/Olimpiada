@@ -496,6 +496,7 @@ def get_reports(
             "status": report.status,
             "reporter": report.reporter.username,
             "reviewer": report.reviewer.username if report.reviewer else None,
+            "assigned_to": report.assignee.username if report.assignee else None,
             "created_at": report.created_at,
             "reviewed_at": report.reviewed_at
         }
@@ -911,6 +912,22 @@ async def delete_campaign(
     return {"message": "Campaign deleted successfully"}
 
 # Analytics
+ACTIVITY_STEPS = {"1d": (8, timedelta(hours=3)), "7d": (7, timedelta(days=1)), "30d": (30, timedelta(days=1)),
+                  "90d": (13, timedelta(days=7)), "1y": (12, timedelta(days=365 / 12))}
+
+
+def activity_series(period: str, now: datetime, db: Session):
+    """What was added in each part of the period, oldest first. The last part ends now."""
+    parts, step = ACTIVITY_STEPS.get(period, ACTIVITY_STEPS["7d"])
+    start = now - parts * step
+    series = [{"start": (start + part * step).isoformat(), "users": 0, "problems": 0, "comments": 0, "messages": 0}
+              for part in range(parts)]
+    for name, model in (("users", User), ("problems", Problem), ("comments", Comment), ("messages", ForumMessage)):
+        for (created_at,) in db.query(model.created_at).filter(model.created_at >= start, model.created_at <= now):
+            series[min(int((created_at - start) / step), parts - 1)][name] += 1
+    return series
+
+
 @router.get("/analytics")
 async def get_analytics(
     range: str = "7d",
@@ -1087,6 +1104,7 @@ async def get_analytics(
         "comments_per_day": comments_per_day,
         "total_reports": total_reports,
         "resolved_reports": resolved_reports,
+        "series": activity_series(range, now, db),
         "top_users": top_users_formatted,
         "popular_forums": popular_forums_formatted,
         "db_response_time": db_response_time,

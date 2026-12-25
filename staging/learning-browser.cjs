@@ -20,7 +20,7 @@ async function json(path,opts){const r=await fetch(api+path,opts);assert.ok(r.ok
    return page;
   }
   const teacher=await login("teacher",1440);
-  await teacher.getByRole("button",{name:"+ Create classroom",exact:true}).click();
+  await teacher.getByRole("button",{name:"Create classroom",exact:true}).click();
   await teacher.getByLabel("Title",{exact:true}).fill("Synthetic math group");
   await teacher.getByLabel("Level",{exact:true}).fill("School");
   await teacher.getByRole("button",{name:"Save",exact:true}).click();
@@ -28,17 +28,17 @@ async function json(path,opts){const r=await fetch(api+path,opts);assert.ok(r.ok
   await teacher.getByLabel("Username",{exact:true}).fill("[UX-TEST] student");
   await teacher.getByRole("button",{name:"Invite student",exact:true}).click();
   await teacher.getByRole("status").filter({hasText:"Invitation processed"}).waitFor();
-  await teacher.getByRole("button",{name:"+ Lesson",exact:true}).click();
+  await teacher.getByRole("button",{name:"Add lesson",exact:true}).click();
   await teacher.getByLabel("Title",{exact:true}).fill("Synthetic lesson");
   await teacher.getByLabel("Publish for students").check();
   await teacher.getByRole("button",{name:"Save",exact:true}).click();
-  await teacher.getByRole("heading",{name:"Synthetic lesson",exact:true}).waitFor();
+  await teacher.getByRole("heading",{name:"Synthetic lesson",exact:true,level:3}).waitFor();
   await teacher.screenshot({path:output+"/teacher-classroom-desktop.png"});
   const student=await login("student",390);
   await student.getByRole("heading",{name:"Classroom invitations",exact:true}).waitFor();
   assert.equal(await student.getByRole("heading",{name:"Synthetic lesson",exact:true}).count(),0);
   await student.getByRole("button",{name:"Accept",exact:true}).click();
-  await student.getByRole("heading",{name:"Synthetic lesson",exact:true}).waitFor();
+  await student.getByRole("heading",{name:"Synthetic lesson",exact:true,level:3}).waitFor();
   assert.equal(await student.getByRole("button",{name:"Invite student",exact:true}).count(),0);
   await student.getByRole("link",{name:"Calendar",exact:true}).click();
   await student.getByRole("heading",{name:"Academic calendar",exact:true}).waitFor();

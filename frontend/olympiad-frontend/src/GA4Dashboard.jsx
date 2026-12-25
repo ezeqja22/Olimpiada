@@ -1,18 +1,25 @@
-import React,{useEffect,useState} from "react";
+import React, { useEffect, useState } from "react";
 import axios from "axios";
-import "./phase1.css";
-const API=process.env.REACT_APP_API_URL||"http://127.0.0.1:8000";
-export default function GA4Dashboard(){
- const [data,setData]=useState(null),[error,setError]=useState("");
- useEffect(()=>{axios.get(API+"/access/admin/ga4",{headers:{Authorization:"Bearer "+localStorage.getItem("token")}})
- .then(r=>setData(r.data)).catch(()=>setError("Nuk mund të lexohen aktualisht të dhënat e GA4."));},[]);
- return <section className="p1-card p1-group">
-  <div className="p1-row"><h2>Google Analytics 4</h2><a href="https://analytics.google.com/analytics/web/" target="_blank" rel="noopener noreferrer">Hap Google Analytics</a></div>
-  {error?<p className="p1-alert">{error}</p>: !data?<p className="p1-muted">Duke lexuar GA4...</p> : !data.configured?<p className="p1-muted">Integrimi është gati. Për të shfaqur statistikat këtu, konfiguro GA4_PROPERTY_ID dhe GA4_SERVICE_ACCOUNT_JSON në backend dhe jepi service account-it akses Viewer në property-n GA4.</p>:
-  <div className="p1-grid"><div><strong>Përdorues aktivë</strong><div className="p1-price">{data.active_users}</div></div>
-  <div><strong>Seanca</strong><div className="p1-price">{data.sessions}</div></div>
-  <div><strong>Shikime faqesh</strong><div className="p1-price">{data.page_views}</div></div>
-  <div><strong>Përdorues të rinj</strong><div className="p1-price">{data.new_users}</div></div>
-  <p className="p1-muted">30 ditët e fundit · Burimi: Google Analytics 4 Data API</p></div>}
- </section>;
+import { API, authHeaders } from "./catalogue";
+import { useAdminText } from "./components/AdminKit";
+
+/** Visits over the last 30 days, when the server is connected to Google Analytics. */
+export default function GA4Dashboard() {
+  const { t } = useAdminText();
+  const [data, setData] = useState(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    axios.get(`${API}/access/admin/ga4`, { headers: authHeaders() }).then((response) => setData(response.data)).catch(() => setFailed(true));
+  }, []);
+  return <section className="publishing-section">
+    <header><h2>{t("Vizitat, 30 ditët e fundit", "Visits, last 30 days")}</h2></header>
+    {failed ? <p className="route-error">{t("Google Analytics nuk u përgjigj.", "Google Analytics did not answer.")}</p>
+      : !data ? <p role="status">{t("Duke ngarkuar…", "Loading…")}</p>
+        : data.configured ? <dl className="publishing-health">{[
+          [t("Vizitorë aktivë", "Active visitors"), data.active_users], [t("Vizita", "Sessions"), data.sessions],
+          [t("Faqe të hapura", "Page views"), data.page_views], [t("Vizitorë të rinj", "New visitors"), data.new_users],
+        ].map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}</dl>
+          : <p>{t("Google Analytics nuk është lidhur ende. Serverit i duhen GA4_PROPERTY_ID dhe GA4_SERVICE_ACCOUNT_JSON, dhe llogaria e shërbimit duhet të ketë të drejtë leximi.", "Google Analytics is not connected yet. The server needs GA4_PROPERTY_ID and GA4_SERVICE_ACCOUNT_JSON, and the service account needs read access.")}</p>}
+    <a className="route-link" href="https://analytics.google.com/analytics/web/" target="_blank" rel="noopener noreferrer">{t("Hap Google Analytics", "Open Google Analytics")}</a>
+  </section>;
 }

@@ -6,7 +6,7 @@ import { Link } from "react-router-dom";
 import { SITE_SECTIONS, SECTION_DEFAULTS } from "./siteContentConfig";
 import RichInlineText from "./components/RichInlineText";
 import { useAuth } from "./context/AuthContext";
-import "./siteContent.css";
+import "./SiteEditor.css";
 
 const API = process.env.REACT_APP_API_URL || "http://127.0.0.1:8000";
 const ENDPOINT = API + "/experience";
@@ -34,22 +34,21 @@ export default function AdminSiteEditor() {
   const [loadError,setLoadError]=useState(false),[retry,setRetry]=useState(0);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState(null);
-  const labelsEn = {"Kryefaqja · Hero":"Homepage · Hero","Hyrja · Eksploro platformën":"Introduction · Explore the platform","Karta · Problema e Javës":"Card · Problem of the Week","Karta · Forumet":"Card · Forums","Karta · Materialet & Testet":"Card · Materials & Tests","Karta · Suport":"Card · Support","Olimpiadat":"Olympiads","Komuniteti":"Community","Mentorët & Seancat":"Mentors & sessions","Partneri SPARK":"SPARK partner","Thirrja për regjistrim":"Registration call to action","Eksploro":"Explore","Problema e Javës":"Problem of the Week","Forumet":"Forums","Materialet & Testet":"Materials & Tests","Seancat Individuale":"Individual sessions","Pyetjet e shpeshta":"FAQ","Suporti":"Support","Aplikimi si Mësues":"Teacher application"};
-  const sectionLabel = item => uiLang === "en" ? labelsEn[item.label] || item.label : item.label;
+  const sectionLabel = item => uiLang === "en" ? item.labelEn : item.label;
   const section = SITE_SECTIONS.find(item => item.key === selected) || SITE_SECTIONS[0];
   const current = normalized(drafts[selected] || stored[selected]);
   const defaults = SECTION_DEFAULTS[selected] || EMPTY;
   const dirty = JSON.stringify(normalized(stored[selected])) !== JSON.stringify(current);
   const hasContent = Object.values(normalized(stored[selected])).some(v => typeof v === "string" && v.trim());
   const sections = useMemo(() => SITE_SECTIONS.filter(item =>
-    (item.label + " " + labelsEn[item.label] + " " + item.key + " " + item.group).toLowerCase().includes(filter.toLowerCase().trim())
+    (item.label + " " + item.labelEn + " " + item.key + " " + item.group).toLowerCase().includes(filter.toLowerCase().trim())
   ), [filter]);
 
   useEffect(() => {
     let live = true;setLoading(true);setLoadError(false);
     axios.get(ENDPOINT + "/content")
       .then(r => {if(live) {setStored(r.data || {}); setLoading(false);}})
-      .catch(() => {if(live) {setLoadError(true);setStatus({error:true,text:tr("Nuk u lexua përmbajtja e website-it.","Could not load website content.")});setLoading(false);}});
+      .catch(() => {if(live) {setLoadError(true);setStatus({error:true,text:tr("Nuk u lexua përmbajtja e faqes.","Could not load website content.")});setLoading(false);}});
     return () => {live = false;};
   }, [retry]);
 
@@ -100,43 +99,43 @@ export default function AdminSiteEditor() {
   const title = current["title_" + lang] || defaults["title_" + lang] || section.label;
   const subtitle = current["subtitle_" + lang] || defaults["subtitle_" + lang] || "";
 
-  if (authLoading) return <main className="site-editor"><p className="site-editor__status">{tr("Duke verifikuar aksesin...","Checking access...")}</p></main>;
-  if (!canEdit) return <main className="site-editor"><h1>{tr("Përmbajtja e Website-it","Website content")}</h1><p role="alert">{tr("Vetëm Admin dhe Super Admin mund të ndryshojnë këtë seksion.","Only administrators and super administrators may edit this section.")}</p></main>;
-  return <main className="site-editor publishing-workspace">
-    <PublishingHeader title={tr("Përmbajtja e Website-it","Website content")} description={tr("Zgjidh faqen dhe gjuhën, redakto tekstin ose fotografinë dhe kontrollo pamjen paraprake para ruajtjes.","Choose a page and language, edit its text or image and review the preview before saving.")} to={section.url} linkLabel={tr("Shiko faqen","View page")} />
+  if (authLoading) return <div className="site-editor"><p className="site-editor__status">{tr("Duke kontrolluar lejen…","Checking access...")}</p></div>;
+  if (!canEdit) return <div className="site-editor"><h1>{tr("Përmbajtja e faqes","Website content")}</h1><p role="alert">{tr("Vetëm administratorët mund të ndryshojnë këtë seksion.","Only administrators and super administrators may edit this section.")}</p></div>;
+  return <div className="publishing-workspace">
+    <PublishingHeader title={tr("Përmbajtja e faqes","Website content")} description={tr("Zgjidh faqen dhe gjuhën, redakto tekstin ose fotografinë dhe kontrollo pamjen paraprake para ruajtjes.","Choose a page and language, edit its text or image and review the preview before saving.")} to={section.url} linkLabel={tr("Shiko faqen","View page")} />
     <div className="site-editor__layout">
-      <nav className="site-editor__nav" aria-label={tr("Seksionet e website-it","Website sections")}>
-        <label className="site-editor__hint" htmlFor="site-editor-search">{tr("Kërko një seksion","Find a section")}</label>
+      <nav aria-label={tr("Seksionet e faqes","Website sections")}>
+        <label htmlFor="site-editor-search">{tr("Kërko një seksion","Find a section")}</label>
         <input id="site-editor-search" value={filter} onChange={e=>setFilter(e.target.value)}
           placeholder={tr("p.sh. Mentorët, Forumet...","e.g. Mentors, Forums...")} />
         {["Kreu","Faqet"].map(group => {
           const items = sections.filter(item=>item.group===group);
           if (!items.length) return null;
-          return <div key={group}>
-            <div className="site-editor__nav-section">{group==="Kreu"?tr("Faqja kryesore","Homepage"):tr("Faqet e platformës","Platform pages")}</div>
+          return <div className="admin-groups" key={group}>
+            <h2>{group==="Kreu"?tr("Faqja kryesore","Homepage"):tr("Faqet e tjera","Other pages")}</h2>
             {items.map(item => <button key={item.key} type="button"
-              className="site-editor__item" aria-current={selected===item.key?"true":undefined}
+              aria-current={selected===item.key?"true":undefined}
               onClick={()=>navigateSection(item.key)}>
               <span>{sectionLabel(item)}</span>
-              {stored[item.key] && <span className="site-editor__modified-dot" aria-label={tr("I personalizuar","Customized")} title={tr("I personalizuar","Customized")} />}
+              {stored[item.key] && <span className="site-editor__dot" aria-label={tr("I personalizuar","Customized")} title={tr("I personalizuar","Customized")} />}
             </button>)}
           </div>;
         })}
         {!sections.length && <p className="site-editor__hint">{tr("Nuk u gjet asnjë seksion.","No matching sections.")}</p>}
       </nav>
 
-      <div className="site-editor__workspace">
-        <section className="site-editor__panel" aria-label={tr("Redaktimi i seksionit","Section editor")}>
+      <div>
+        <section aria-label={tr("Redaktimi i seksionit","Section editor")}>
           <div className="site-editor__top">
-            <div><h2>{sectionLabel(section)}</h2><div className="site-editor__meta">{tr("Seksioni:", "Section:")} {section.key} · <Link to={section.url} target="_blank" rel="noopener noreferrer">{tr("Shiko faqen","View page")}</Link></div></div>
-            <div className="site-editor__language" aria-label={tr("Gjuha e redaktimit","Content editing language")}>
-              <button type="button" aria-pressed={lang==="sq"} onClick={()=>setLang("sq")}>SQ</button>
-              <button type="button" aria-pressed={lang==="en"} onClick={()=>setLang("en")}>EN</button>
+            <div><h2>{sectionLabel(section)}</h2><div className="route-note">{tr("Seksioni:", "Section:")} {section.key}. <Link to={section.url} target="_blank" rel="noopener noreferrer">{tr("Shiko faqen","View page")}</Link></div></div>
+            <div className="route-tabs" role="group" aria-label={tr("Gjuha e redaktimit","Content editing language")}>
+              <button type="button" aria-pressed={lang==="sq"} onClick={()=>setLang("sq")}>Shqip</button>
+              <button type="button" aria-pressed={lang==="en"} onClick={()=>setLang("en")}>English</button>
             </div>
           </div>
           {loading?<p className="site-editor__status">{tr("Duke ngarkuar...","Loading...")}</p>:loadError?<div role="alert"><p>{tr("Përmbajtja nuk u ngarkua. Provo përsëri para redaktimit.","Content could not load. Retry before editing.")}</p><button onClick={()=>setRetry(n=>n+1)}>{tr("Provo përsëri","Retry")}</button></div>:
           <form onSubmit={e=>{e.preventDefault();save();}}>
-            <div className="publishing-cms-columns"><fieldset disabled={busy} className="site-editor__fields publishing-cms-fields">
+            <div className="publishing-cms-columns"><fieldset disabled={busy} className="site-editor__fields">
               <label>
                 {tr("Titulli","Title")} ({lang.toUpperCase()})
                 <input maxLength={250} value={current["title_"+lang]}
@@ -149,9 +148,7 @@ export default function AdminSiteEditor() {
                 <textarea rows={4} maxLength={2500} value={current["subtitle_"+lang]}
                   onChange={e=>change("subtitle_"+lang,e.target.value)}
                   placeholder={defaults["subtitle_"+lang] || tr("Përshkrimi","Description")} />
-                <span className="site-editor__hint">{selected.startsWith("home_founder_")
-                  ?tr("Rreshti i parë është biografia; çdo rresht tjetër shfaqet si arritje në listë.","The first line is the biography; each additional line appears as an achievement.")
-                  :tr("Mbështeten lidhje si [Lexo më shumë](/explore) dhe **bold**.","Links such as [Read more](/explore) and **bold** are supported.")}</span>
+                <span className="site-editor__hint">{tr("Mbështeten lidhje si [Lexo më shumë](/explore) dhe **shkronja të trasha**.","Links such as [Read more](/explore) and **bold** are supported.")}</span>
               </label>
               {section.image && <>
                 <div className="site-editor__media">
@@ -163,7 +160,7 @@ export default function AdminSiteEditor() {
                       <span>{tr("Pa foto të personalizuar","No custom image")}</span>}
                   </div>
                 </div>
-                {current.image_url && <button className="site-editor__secondary" type="button"
+                {current.image_url && <button className="route-button route-button--line" type="button"
                   onClick={()=>change("image_url","")}>{tr("Hiq fotografinë","Remove image")}</button>}
               </>}
               {section.link && <label>{tr("Lidhja e butonit","Button link")}<input value={current.button_url} placeholder="/explore" maxLength={500}
@@ -172,15 +169,15 @@ export default function AdminSiteEditor() {
               </label>}
             </fieldset>
             <aside className="site-editor__preview">
-              <span className="site-editor__preview-label">{tr("Pamja paraprake","Preview")} · {lang.toUpperCase()}</span>
+              <span className="route-note">{tr("Pamja paraprake","Preview")} ({lang.toUpperCase()})</span>
               <h3><RichInlineText text={title} /></h3>
               {subtitle && <p><RichInlineText text={subtitle} /></p>}
             </aside></div>
             <div className="site-editor__actions">
-              <button className="site-editor__save" type="submit" disabled={busy || !dirty}>
+              <button className="route-button" type="submit" disabled={busy || !dirty}>
                 {busy?tr("Duke ruajtur...","Saving..."):tr("Ruaj ndryshimet","Save changes")}
               </button>
-              <button type="button" className="site-editor__secondary" disabled={busy}
+              <button type="button" className="route-button route-button--line" disabled={busy}
                 onClick={restore}>{tr("Rikthe parazgjedhjet","Restore defaults")}</button>
               {hasContent && <span className="site-editor__hint">{tr("Ky seksion ka ndryshime të ruajtura.","This section has saved customizations.")}</span>}
             </div>
@@ -190,5 +187,5 @@ export default function AdminSiteEditor() {
         </section>
       </div>
     </div>
-  </main>;
+  </div>;
 }

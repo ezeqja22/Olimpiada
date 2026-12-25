@@ -2,7 +2,7 @@
 from datetime import date, datetime
 from fastapi import APIRouter, Depends, Form, HTTPException
 from pydantic import BaseModel, Field
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, aliased
 from sqlalchemy.exc import IntegrityError
 from database import get_db
 from auth.dependencies import get_current_user, get_verified_user
@@ -274,9 +274,11 @@ def create_parent_link(data:ProgressData,user:User=Depends(get_verified_user),db
 @router.get("/admin/parent-links")
 def admin_parent_links(user:User=Depends(get_verified_user),db:Session=Depends(get_db)):
     require_admin(user)
-    return [{"id":l.id,"parent_id":l.parent_id,"student_id":l.student_id,
-             "status":l.status} for l in db.query(ParentStudentLink)
-            .order_by(ParentStudentLink.id.desc()).limit(200).all()]
+    parent,student=aliased(User),aliased(User)
+    links=db.query(ParentStudentLink,parent.username,student.username).join(
+        parent,parent.id==ParentStudentLink.parent_id).join(student,student.id==ParentStudentLink.student_id)
+    return [{"id":l.id,"parent_id":l.parent_id,"student_id":l.student_id,"parent":parent_name,"student":student_name,
+             "status":l.status} for l,parent_name,student_name in links.order_by(ParentStudentLink.id.desc()).limit(200).all()]
 
 @router.get("/parent/links")
 def parent_links(user:User=Depends(get_verified_user),db:Session=Depends(get_db)):

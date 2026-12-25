@@ -41,7 +41,7 @@ export function timeAgo(value, lang, now = Date.now()) {
   if (minutes < 1) return lang === "sq" ? "tani" : "just now";
   const [amount, sq, en] = minutes < 60 ? [minutes, ["minute", "minutash"], "minute"]
     : minutes < 1440 ? [Math.floor(minutes / 60), ["ore", "orësh"], "hour"]
-      : [Math.floor(minutes / 1440), ["dite", "ditësh"], "day"];
+      : [Math.floor(minutes / 1440), ["ditë", "ditësh"], "day"];
   if (minutes >= 43200) return shortDate(utcMillis(value), lang);
   return lang === "sq" ? `para ${amount} ${sq[amount === 1 ? 0 : 1]}` : `${amount} ${en}${amount === 1 ? "" : "s"} ago`;
 }

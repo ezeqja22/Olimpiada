@@ -555,7 +555,7 @@ function SubjectPage() {
       />
       {loadError && <div className="ol-status" role="alert">
         <p>{sq ? "Problemet nuk u ngarkuan. Provo përsëri." : "Could not load problems. Please try again."}</p>
-        <button className="p1-btn" onClick={() => fetchProblems(currentPage)}>{sq ? "Provo përsëri" : "Retry"}</button>
+        <button className="route-button" onClick={() => fetchProblems(currentPage)}>{sq ? "Provo përsëri" : "Retry"}</button>
       </div>}
       {loading && problems.length === 0 && <AnimatedLoader message={sq ? "Po ngarkohen problemet…" : "Loading problems…"} />}
       {!loading && !loadError && problems.length === 0 && <EmptyState emptyState={emptyState} />}

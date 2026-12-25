@@ -1,9 +1,14 @@
 /* The competition guide editor in the administration. */
-.oe-admin,.oe-builder{display:grid;gap:12px}
-.oe-admin{border:1px solid #d6e3d9;padding:15px;border-radius:14px}
-.oe-editor-row{display:grid;gap:8px;background:#f5f8f5;padding:12px;border-radius:9px}
-.oe-row-top{display:flex;gap:5px;align-items:center}
-.oe-row-top strong{margin-right:auto}
-.oe-row-top button{border:1px solid #c9d8cb;border-radius:7px;padding:6px;background:white;color:#183a31;cursor:pointer}
-.oe-row-top button:disabled{opacity:.35}
-.oe-preview{background:#edf5ec;padding:15px;border-radius:10px}
+.oe-admin, .oe-builder { display:grid; gap:18px; }
+.oe-admin { padding-top:22px; border-top:1.5px solid var(--route-line); }
+.oe-admin h3, .oe-builder h4 { margin:0; font-weight:800; }
+.oe-admin h3 { font-size:1.25rem; }
+.oe-builder h4 { font-size:1.05rem; }
+.oe-builder > .route-button { justify-self:start; }
+.oe-editor-row { display:grid; gap:14px; padding:18px; border-radius:6px; background:var(--mist); }
+.oe-row-top { display:flex; align-items:center; gap:4px; }
+.oe-row-top strong { margin-right:auto; }
+.oe-row-top button { display:grid; place-items:center; width:44px; height:44px; padding:0; border-radius:6px; }
+.oe-row-top button:hover { background:var(--snow); }
+.oe-row-top button:disabled { opacity:.4; cursor:default; background:none; }
+.oe-preview { min-width:0; padding:18px; border-radius:6px; background:var(--mist); }

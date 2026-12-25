@@ -10,7 +10,6 @@ import {
 } from "react-router-dom";
 import "./journey.css";
 import "./routePages.css";
-import "./theme.css";
 // Removed WebSocket import
 import Header from "./components/Header";
 import SiteFooter from "./components/SiteFooter";
@@ -21,7 +20,6 @@ import ProtectedRoute from "./ProtectedRoute";
 import AnalyticsConsent from "./AnalyticsConsent";
 import ToastProvider from "./components/ToastProvider";
 import ConfirmProvider from "./components/ConfirmProvider";
-import "./ux-foundations.css";
 import PlatformSurface from "./components/PlatformSurface";
 
 import RouteLoadBoundary from "./components/RouteLoadBoundary";

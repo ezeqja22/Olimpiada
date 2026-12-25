@@ -5,7 +5,6 @@ import axios from "axios";
 import { Link } from "react-router-dom";
 import MathRenderer from "./MathRenderer";
 import VisualMathEditor from "./components/VisualMathEditor";
-import "./phase1.css";
 import "./Learning.css";
 import SectionIntro from "./components/SectionIntro";
 import { subjectLabel } from "./navigation";
@@ -313,13 +312,12 @@ export function AdminCourses({ rooms = [], initialRoom = null, initialLesson = n
       <div className="publishing-columns">
       <form className="publishing-section publishing-form" onSubmit={submit}>
         <header><h2>{t("Përgatit përmbajtjen", "Prepare content")}</h2><p>{t("Material, detyrë ose test me kohëmatës.", "Material, assignment or timed test.")}</p></header>
-        {rooms.length>0&&<label>{t("Grupi mësimor","Classroom")}<select className="p1-select" value={item.classroom_id||""} onChange={e=>{const r=rooms.find(r=>r.id===Number(e.target.value));setItem({...item,classroom_id:r?.id||null,lesson_id:null,forum_id:null,subject:r?.subject||approvedSubjects?.[0]||item.subject});}}><option value="">{t("Pa grup mësimor","No classroom")}</option>{rooms.map(r=><option key={r.id} value={r.id}>{r.title}</option>)}</select></label>}
-        {selectedRoom&&<label>{t("Leksioni (opsional)","Lesson (optional)")}<select className="p1-select" value={item.lesson_id||""} onChange={e=>setItem({...item,lesson_id:Number(e.target.value)||null})}><option value="">{t("I gjithë grupi","Entire classroom")}</option>{selectedRoom.lessons.map(l=><option key={l.id} value={l.id}>{l.title}</option>)}</select></label>}
+        {rooms.length>0&&<label>{t("Grupi mësimor","Classroom")}<select value={item.classroom_id||""} onChange={e=>{const r=rooms.find(r=>r.id===Number(e.target.value));setItem({...item,classroom_id:r?.id||null,lesson_id:null,forum_id:null,subject:r?.subject||approvedSubjects?.[0]||item.subject});}}><option value="">{t("Pa grup mësimor","No classroom")}</option>{rooms.map(r=><option key={r.id} value={r.id}>{r.title}</option>)}</select></label>}
+        {selectedRoom&&<label>{t("Leksioni (opsional)","Lesson (optional)")}<select value={item.lesson_id||""} onChange={e=>setItem({...item,lesson_id:Number(e.target.value)||null})}><option value="">{t("I gjithë grupi","Entire classroom")}</option>{selectedRoom.lessons.map(l=><option key={l.id} value={l.id}>{l.title}</option>)}</select></label>}
         {!item.classroom_id&&classes.length > 0 && (
           <label>
             {t("Klasa/forumi (i detyrueshëm për mësuesit)", "Class/forum (required for teachers)")}
             <select
-              className="p1-select"
               required
               value={item.forum_id || ""}
               onChange={(e) =>
@@ -338,7 +336,6 @@ export function AdminCourses({ rooms = [], initialRoom = null, initialLesson = n
         <label>
           {t("Format", "Format")}
           <select
-            className="p1-select"
             value={item.kind}
             onChange={(e) => setItem({ ...item, kind: e.target.value })}
           >
@@ -350,7 +347,6 @@ export function AdminCourses({ rooms = [], initialRoom = null, initialLesson = n
         <label>
           {t("Titulli", "Title")}
           <input
-            className="p1-input"
             required
             value={item.title}
             onChange={(e) => setItem({ ...item, title: e.target.value })}
@@ -359,7 +355,6 @@ export function AdminCourses({ rooms = [], initialRoom = null, initialLesson = n
         <label>
           {t("Lënda", "Subject")}
           <input
-            className="p1-input"
             required
             value={item.subject}
             readOnly={!!selectedRoom}
@@ -370,7 +365,6 @@ export function AdminCourses({ rooms = [], initialRoom = null, initialLesson = n
         <label>
           {t("Udhëzimet", "Instructions")}
           <textarea
-            className="p1-input"
             value={item.instructions}
             onChange={(e) => setItem({ ...item, instructions: e.target.value })}
           />
@@ -388,7 +382,6 @@ export function AdminCourses({ rooms = [], initialRoom = null, initialLesson = n
           {t("Publikimi", "Publication")}
           <input
             type="datetime-local"
-            className="p1-input"
             required
             value={item.published_at}
             onChange={(e) => setItem({ ...item, published_at: e.target.value })}
@@ -399,7 +392,6 @@ export function AdminCourses({ rooms = [], initialRoom = null, initialLesson = n
             {t("Afati (opsional)", "Deadline (optional)")}
             <input
               type="datetime-local"
-              className="p1-input"
               value={item.due_at}
               onChange={(e) => setItem({ ...item, due_at: e.target.value })}
             />
@@ -409,7 +401,6 @@ export function AdminCourses({ rooms = [], initialRoom = null, initialLesson = n
           <label>
             {t("Kohëzgjatja (minuta)", "Duration (minutes)")}
             <input
-              className="p1-input"
               required
               type="number"
               min="1"
@@ -422,7 +413,7 @@ export function AdminCourses({ rooms = [], initialRoom = null, initialLesson = n
           </label>
         )}
         </fieldset>
-        <button type="submit" disabled={busy} className="p1-btn">
+        <button type="submit" disabled={busy} className="route-button">
           {busy ? t("Duke ruajtur…", "Saving…") : t("Programo publikimin", "Schedule publication")}
         </button>
       </form>
