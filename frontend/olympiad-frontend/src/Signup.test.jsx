@@ -16,7 +16,7 @@ test('registration calls hooks only during render and preserves notification con
  axios.post.mockResolvedValue({data:{}});
  render(<MemoryRouter initialEntries={['/signup']}><Routes><Route path="/signup" element={<Signup/>}/><Route path="/verify-email" element={<Destination/>}/></Routes></MemoryRouter>);
  fireEvent.change(screen.getByLabelText('Username'),{target:{value:'synthetic'}});fireEvent.change(screen.getByLabelText('Email'),{target:{value:'synthetic@example.org'}});fireEvent.change(screen.getByLabelText('Password'),{target:{value:'test-only-password'}});
- fireEvent.click(screen.getByRole('checkbox',{name:'Email about likes, comments and follows'}));fireEvent.click(screen.getByRole('button',{name:'Create Account'}));
+ fireEvent.click(screen.getByRole('checkbox',{name:'Email about likes, comments and follows'}));fireEvent.click(screen.getByRole('button',{name:'Create account'}));
  await screen.findByRole('heading',{name:'Verify synthetic@example.org'});
  expect(logout).toHaveBeenCalledTimes(1);expect(axios.post).toHaveBeenCalledWith(expect.stringContaining('/auth/register'),expect.objectContaining({email_notifications:true,marketing_emails:false}));
 });

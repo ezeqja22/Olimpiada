@@ -280,8 +280,9 @@ def admin_parent_links(user:User=Depends(get_verified_user),db:Session=Depends(g
 
 @router.get("/parent/links")
 def parent_links(user:User=Depends(get_verified_user),db:Session=Depends(get_db)):
-    links=db.query(ParentStudentLink).filter_by(parent_id=user.id).all()
-    return [{"id":l.id,"student_id":l.student_id,"status":l.status} for l in links]
+    links=db.query(ParentStudentLink,User.username).join(User,User.id==ParentStudentLink.student_id).filter(
+        ParentStudentLink.parent_id==user.id).order_by(ParentStudentLink.id).all()
+    return [{"id":l.id,"student_id":l.student_id,"student":name,"status":l.status} for l,name in links]
 
 @router.post("/parent/links/{link_id}/accept")
 def accept_parent(link_id:int,user:User=Depends(get_verified_user),db:Session=Depends(get_db)):
@@ -292,8 +293,9 @@ def accept_parent(link_id:int,user:User=Depends(get_verified_user),db:Session=De
 
 @router.get("/student/parent-links")
 def student_links(user:User=Depends(get_verified_user),db:Session=Depends(get_db)):
-    return [{"id":l.id,"parent_id":l.parent_id,"status":l.status}
-            for l in db.query(ParentStudentLink).filter_by(student_id=user.id).all()]
+    links=db.query(ParentStudentLink,User.username).join(User,User.id==ParentStudentLink.parent_id).filter(
+        ParentStudentLink.student_id==user.id).order_by(ParentStudentLink.id).all()
+    return [{"id":l.id,"parent_id":l.parent_id,"parent":name,"status":l.status} for l,name in links]
 
 @router.post("/student/parent-links/{link_id}/approve")
 def approve_parent(link_id:int,approve:bool,user:User=Depends(get_verified_user),

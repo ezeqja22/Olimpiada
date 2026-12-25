@@ -1,131 +1,78 @@
-/* eslint-disable no-unused-vars */
-import React, { useState, useEffect } from "react";
-import { Link, useNavigate, useLocation } from "react-router-dom";
-import Layout from "./components/Layout";
-import {useLanguage} from "./context/LanguageContext";
-import "./AuthenticationWorkspace.css";
+import React, { useEffect, useState } from "react";
 import axios from "axios";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import AuthPage from "./components/AuthPage";
+import { useLanguage } from "./context/LanguageContext";
 import { useAuth } from "./context/AuthContext";
-import { loginDestination, loginIntent } from "./navigation";
 import { useToast } from "./components/ToastProvider";
+import { loginDestination, loginIntent } from "./navigation";
+import { accountError } from "./accountText";
+import { API } from "./catalogue";
 
-const EmailVerification = () => {
-  const {lang}=useLanguage();
-  const label=(en,sq)=>lang==="sq"?sq:en;
+export default function EmailVerification() {
+  const { lang } = useLanguage(), t = (sq, en) => (lang === "sq" ? sq : en);
   const navigate = useNavigate();
-  const location = useLocation();
-
-  // Get email from location state (passed from signup)
-  const email = location.state?.email || "";
-  const username = location.state?.username || "";
-  const redirectTo = loginDestination(location.state);
-  const token = location.state?.token || null;
-
-  const [verificationCode, setVerificationCode] = useState("");
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
-  const [success, setSuccess] = useState(false);
-  const [resending, setResending] = useState(false);
-  const [sessionReady, setSessionReady] = useState(false);
+  const { state } = useLocation();
   const { loginWithToken } = useAuth();
-  useEffect(() => {
-    if (!success || !sessionReady) return;
-    const timer = window.setTimeout(() => navigate(redirectTo, {replace:true, state:null}), 2000);
-    return () => window.clearTimeout(timer);
-  }, [success, sessionReady, navigate, redirectTo]);
   const { showToast } = useToast();
+  const email = state?.email || "";
+  const redirectTo = loginDestination(state);
+  const [code, setCode] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [resending, setResending] = useState(false);
+  const [error, setError] = useState("");
+  const [verified, setVerified] = useState(false);
+  const [signedIn, setSignedIn] = useState(false);
 
-  const handleVerify = async (e) => {
-    e.preventDefault();
-    if (!verificationCode.trim()) {
-      setError("Please enter the verification code");
-      return;
-    }
+  useEffect(() => {
+    if (!verified || !signedIn) return undefined;
+    const timer = window.setTimeout(() => navigate(redirectTo, { replace: true, state: null }), 2000);
+    return () => window.clearTimeout(timer);
+  }, [verified, signedIn, navigate, redirectTo]);
 
-    setLoading(true);
-    setError("");
-
+  const verify = async (event) => {
+    event.preventDefault();
+    setBusy(true); setError("");
     try {
-      const response = await axios.post(
-        `${process.env.REACT_APP_API_URL || "http://127.0.0.1:8000"}/auth/verify-email`,
-        {
-          email: email,
-          verification_code: verificationCode,
-        },
-      );
-
-      if (response.status === 200) {
-        const sessionToken = token || localStorage.getItem("token");
-        const user = sessionToken ? await loginWithToken(sessionToken) : null;
-        setSessionReady(Boolean(user));
-        setSuccess(true);
-      }
-    } catch (err) {
-      console.error("Verification error:", err);
-      if (err.response?.data?.detail) {
-        // Handle both string and object responses
-        const errorDetail = err.response.data.detail;
-        setError(
-          typeof errorDetail === "string"
-            ? errorDetail
-            : JSON.stringify(errorDetail),
-        );
-      } else {
-        setError("Verification failed. Please try again.");
-      }
-    } finally {
-      setLoading(false);
-    }
+      await axios.post(`${API}/auth/verify-email`, { email, verification_code: code });
+      const token = state?.token || localStorage.getItem("token");
+      setSignedIn(Boolean(token && await loginWithToken(token)));
+      setVerified(true);
+    } catch (failure) {
+      setError(accountError(failure, lang, "Verifikimi dështoi. Provo përsëri.", "Verification failed. Please try again."));
+    } finally { setBusy(false); }
+  };
+  const resend = async () => {
+    setResending(true); setError("");
+    try {
+      const { data } = await axios.post(`${API}/auth/send-verification`, { email });
+      // The server returns the code only when the email could not be sent.
+      if (data.verification_code) setError(t("Kodi nuk u dërgua. Provo përsëri më vonë.", "The code could not be sent. Please try again later."));
+      else showToast(t("Kodi u dërgua. Kontrollo emailin.", "Code sent. Check your email."), "success");
+    } catch (failure) {
+      setError(accountError(failure, lang, "Kodi nuk u dërgua. Provo përsëri.", "The code could not be sent. Please try again."));
+    } finally { setResending(false); }
   };
 
-  const handleResendCode = async () => {
-    setResending(true);
-    setError("");
+  if (verified) return <AuthPage title={t("Emaili u verifikua", "Email verified")}>
+    <p role="status">{signedIn ? t("Llogaria është gati.", "Your account is ready.") : t("Hyr për të vazhduar.", "Sign in to continue.")}</p>
+    <Link className="route-button" to={signedIn ? redirectTo : "/login"} state={signedIn ? null : loginIntent(redirectTo)}>{signedIn ? t("Vazhdo", "Continue") : t("Hyr", "Sign in")}</Link>
+  </AuthPage>;
 
-    try {
-      const response = await axios.post(
-        `${process.env.REACT_APP_API_URL || "http://127.0.0.1:8000"}/auth/send-verification`,
-        {
-          email: email,
-        },
-      );
+  if (!email) return <AuthPage title={t("Verifiko emailin", "Verify your email")}>
+    <p>{t("Hyr ose krijo një llogari që të dimë cilin email duhet të verifikojmë.", "Sign in or create an account so we know which email to verify.")}</p>
+    <div className="auth-links"><Link className="route-link" to="/login">{t("Hyr", "Sign in")}</Link><Link className="route-link" to="/signup">{t("Krijo llogari", "Create an account")}</Link></div>
+  </AuthPage>;
 
-      if (response.status === 200) {
-        setError(""); // Clear any previous errors
-
-        // Check if email sending failed and code is provided
-        if (response.data.verification_code) {
-          setError("Error sending verification code, please try again later");
-        } else {
-          showToast(
-            "Verification code sent! Please check your email.",
-            "success",
-          );
-        }
-      }
-    } catch (err) {
-      console.error("Resend error:", err);
-      if (err.response?.data?.detail) {
-        // Handle both string and object responses
-        const errorDetail = err.response.data.detail;
-        setError(
-          typeof errorDetail === "string"
-            ? errorDetail
-            : JSON.stringify(errorDetail),
-        );
-      } else {
-        setError("Failed to resend verification code. Please try again.");
-      }
-    } finally {
-      setResending(false);
-    }
-  };
-
-  return <Layout><div className="authentication-workspace">
-    <aside className="authentication-context"><p className="authentication-eyebrow">Olimpiada</p><h2>{label("Verify your email", "Verifiko emailin")}</h2><p>{label("Verification confirms that you can receive account messages at this address.", "Verifikimi konfirmon që mund të marrësh mesazhet e llogarisë në këtë adresë.")}</p><nav><Link to="/login">← {label("Back to sign in", "Kthehu te hyrja")}</Link><Link to="/support">{label("Get help", "Kërko ndihmë")} →</Link></nav></aside>
-    <section className="authentication-form"><header><p className="authentication-eyebrow">{label("Email confirmation", "Konfirmimi i emailit")}</p><h1>{success?label("Email verified", "Emaili u verifikua"):label("Enter your code", "Shkruaj kodin")}</h1><p>{!email?label("Sign in or register first so we can identify the account to verify.", "Hyr ose regjistrohu fillimisht për të identifikuar llogarinë."):success?(sessionReady?label("Verification is complete. Continuing to your destination…", "Verifikimi përfundoi. Duke vazhduar…"):label("Your email is verified. Sign in to continue.", "Emaili u verifikua. Hyr për të vazhduar.")):label("Enter the verification code sent to ", "Shkruaj kodin e verifikimit të dërguar te ")+email}</p></header>
-      {!email?<Link to="/signup">{label("Create Account", "Krijo llogari")} →</Link>:success?<Link to={sessionReady?redirectTo:"/login"} state={sessionReady?null:loginIntent(redirectTo)}>{sessionReady?label("Continue", "Vazhdo"):label("Sign in", "Hyr")} →</Link>:<><form onSubmit={handleVerify}><label htmlFor="verification-code">{label("Verification code", "Kodi i verifikimit")}</label><input id="verification-code" autoComplete="one-time-code" inputMode="numeric" value={verificationCode} onChange={e=>setVerificationCode(e.target.value)} required disabled={loading}/>{error&&<p role="alert" className="authentication-error">{error}</p>}<button type="submit" className="authentication-submit" disabled={loading}>{loading?label("Verifying…", "Duke verifikuar…"):label("Verify email", "Verifiko emailin")}</button></form><footer><p>{label("No code received?", "Nuk e ke marrë kodin?")}</p><button className="authentication-resend" onClick={handleResendCode} disabled={resending||loading}>{resending?label("Sending…", "Duke dërguar…"):label("Resend code", "Ridërgo kodin")}</button></footer></>}
-    </section>
-  </div></Layout>;
-};
-export default EmailVerification;
+  return <AuthPage title={t("Shkruaj kodin", "Enter your code")} intro={<>{t("E dërguam te", "We sent it to")} <strong>{email}</strong>.</>}>
+    <form className="route-form" onSubmit={verify}>
+      <label className="route-field">{t("Kodi i verifikimit", "Verification code")}<input autoComplete="one-time-code" inputMode="numeric" required disabled={busy} value={code} onChange={(event) => setCode(event.target.value)} /></label>
+      {error && <p role="alert" className="route-error">{error}</p>}
+      <button className="route-button" type="submit" disabled={busy}>{busy ? t("Duke verifikuar…", "Verifying…") : t("Verifiko emailin", "Verify email")}</button>
+    </form>
+    <div className="auth-links">
+      <p>{t("Nuk e ke marrë?", "Did not get it?")} <button type="button" className="route-text-button" onClick={resend} disabled={resending || busy}>{resending ? t("Duke dërguar…", "Sending…") : t("Dërgoje përsëri", "Send it again")}</button></p>
+      <Link className="route-link" to="/support">{t("Kërko ndihmë", "Get help")}</Link>
+    </div>
+  </AuthPage>;
+}

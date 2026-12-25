@@ -1,3 +1,7 @@
+/* Peak at the right edge of a page heading. */
+.peak-scene { position:absolute; right:max(0px,calc(50% - 720px)); bottom:0; width:min(50%,640px); }
+@media (max-width:760px) { .peak-scene { width:min(90%,340px); right:-24px; } }
+
 /* The opening of the homepage: the sun and the ranges rise, the trail climbs, the torch is lit. */
 .torch-flame { transform-box:fill-box; transform-origin:50% 100%; }
 @media (prefers-reduced-motion:no-preference) {

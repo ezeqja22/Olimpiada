@@ -10,7 +10,7 @@ import NotificationBell from "./NotificationBell";
 import ForumsSidebar from "./ForumsSidebar";
 import "./UnifiedNavigation.css";
 const API = process.env.REACT_APP_API_URL || "http://127.0.0.1:8000";
-export default function Header() {
+export default function Header({ onSun = false }) {
   const { currentUser, logout } = useAuth(),
     { lang, t } = useLanguage(),
     { siteSettings } = useSiteSettings();
@@ -113,7 +113,7 @@ export default function Header() {
     );
   return (
     <>
-      <header className={opensOnSun(location.pathname) ? "ol-nav on-sun" : "ol-nav"}>
+      <header className={onSun || opensOnSun(location.pathname) ? "ol-nav on-sun" : "ol-nav"}>
         <a className="ol-skip" href="#main-content">
           {lang === "sq" ? "Kalo te përmbajtja" : "Skip to content"}
         </a>

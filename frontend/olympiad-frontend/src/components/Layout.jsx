@@ -2,7 +2,7 @@ import React, { useState, useEffect } from "react";
 import Header from "./Header";
 import { colors, spacing } from "../designSystem";
 
-function Layout({ children, showHomeButton = false, maxWidth = "1200px", background = colors.gray[50], isFullWidth = false, className = "" }) {
+function Layout({ children, maxWidth = "1200px", background = colors.gray[50], isFullWidth = false, onSun = false, className = "" }) {
     const [isMobile, setIsMobile] = useState(false);
 
     useEffect(() => {
@@ -23,7 +23,7 @@ function Layout({ children, showHomeButton = false, maxWidth = "1200px", backgro
             display: "flex",
             flexDirection: "column"
         }}>
-            <Header showHomeButton={showHomeButton} />
+            <Header onSun={onSun} />
             <main className="ol-layout-main" id="main-content" tabIndex={-1} style={{
                 flex: 1,
                 padding: isFullWidth ? "0" : (isMobile ? "4px" : spacing.xl),

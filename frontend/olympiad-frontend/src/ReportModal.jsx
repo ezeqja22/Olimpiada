@@ -56,7 +56,7 @@ export default function ReportModal({ isOpen, onClose, reportType, targetId, tar
   };
   return <Dialog title={target[lang]} onClose={onClose}>
     <form className="route-form" onSubmit={submit}>
-      {targetUser && <p>{t("Shkruar nga", "From")} <strong>{getDisplayName(targetUser.username, lang)}</strong></p>}
+      {targetUser && <p>{reportType === "user" ? t("Anëtari", "Member") : t("Shkruar nga", "From")} <strong>{getDisplayName(targetUser.username, lang)}</strong></p>}
       <label className="route-field">{t("Arsyeja", "Reason")}<select value={category} onChange={(event) => setCategory(event.target.value)} required>
         <option value="">{t("Zgjidh arsyen", "Choose a reason")}</option>
         {categories.map(([value, sq, en]) => <option key={value} value={value}>{t(sq, en)}</option>)}</select></label>

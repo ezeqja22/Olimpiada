@@ -30,3 +30,18 @@ export function monthYear(date, lang) {
 
 /** The server writes its times in UTC without saying so. */
 export const utcMillis = (value) => Date.parse(/[zZ]$|[+-]\d{2}:\d{2}$/.test(value) ? value : `${value}Z`);
+
+/** The name of a month such as "Dhjetor" or "December". */
+export const monthName = (date, lang) => monthYear(date, lang).split(" ")[0];
+
+/** How long ago something happened, such as "para 3 orësh". Older than a month it is a date. */
+export function timeAgo(value, lang, now = Date.now()) {
+  const minutes = Math.floor((now - utcMillis(value)) / 60000);
+  if (Number.isNaN(minutes)) return "";
+  if (minutes < 1) return lang === "sq" ? "tani" : "just now";
+  const [amount, sq, en] = minutes < 60 ? [minutes, ["minute", "minutash"], "minute"]
+    : minutes < 1440 ? [Math.floor(minutes / 60), ["ore", "orësh"], "hour"]
+      : [Math.floor(minutes / 1440), ["dite", "ditësh"], "day"];
+  if (minutes >= 43200) return shortDate(utcMillis(value), lang);
+  return lang === "sq" ? `para ${amount} ${sq[amount === 1 ? 0 : 1]}` : `${amount} ${en}${amount === 1 ? "" : "s"} ago`;
+}

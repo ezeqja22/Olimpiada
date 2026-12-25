@@ -1,12 +1,16 @@
 import { useState, useEffect } from "react";
 import axios from "axios";
 import { useToast } from "../components/ToastProvider";
+import { useLanguage } from "../context/LanguageContext";
+
+const sqFeatures = { Voting: "Votimi", Bookmarks: "Ruajtja e problemeve", Following: "Ndjekja", Comments: "Komentimi", Registration: "Regjistrimi" };
 
 export const useFeatureSettings = () => {
   const [featureSettings, setFeatureSettings] = useState({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const { showToast } = useToast();
+  const { lang } = useLanguage();
 
   useEffect(() => {
     fetchFeatureSettings();
@@ -37,7 +41,9 @@ export const useFeatureSettings = () => {
 
   const showFeatureDisabledAlert = (featureName) => {
     showToast(
-      `${featureName} have been temporarily disabled, please try again later.`,
+      lang === "sq"
+        ? `${sqFeatures[featureName] || featureName} është çaktivizuar përkohësisht.`
+        : `${featureName} is temporarily disabled. Please try again later.`,
       "error",
     );
   };

@@ -15,7 +15,7 @@ import "./theme.css";
 import Header from "./components/Header";
 import SiteFooter from "./components/SiteFooter";
 import {useAuth} from "./context/AuthContext";
-import {Link,useLocation} from "react-router-dom";
+import {useLocation} from "react-router-dom";
 import Homepage from "./Homepage";
 import ProtectedRoute from "./ProtectedRoute";
 import AnalyticsConsent from "./AnalyticsConsent";
@@ -49,6 +49,7 @@ const TeacherWorkspace = lazy(() => import("./ExperiencePages").then(m => ({defa
 const AdminTeachers = lazy(() => import("./AdminExperience").then(m => ({default:m.AdminTeachers})));
 const AdminParents = lazy(() => import("./AdminExperience").then(m => ({default:m.AdminParents})));
 const AdminSiteEditor = lazy(() => import("./AdminSiteEditor"));
+const NotFound = lazy(() => import("./NotFound"));
 const FamilyPage = lazy(() => import("./FamilyPage"));
 const ProblemDetail = lazy(() => import("./ProblemDetail"));
 const UserProfile = lazy(() => import("./UserProfile"));
@@ -77,7 +78,7 @@ const SupportPage = lazy(() => import("./HelpPages").then(m => ({default:m.Suppo
 const AdminFAQ = lazy(() => import("./AdminHelp").then(m => ({default:m.AdminFAQ})));
 const AdminSupport = lazy(() => import("./AdminHelp").then(m => ({default:m.AdminSupport})));
 
-function ForumsEntry(){const {currentUser,authLoading}=useAuth();return authLoading?<p role="status">Loading…</p>:currentUser?<Forums/>:<PublicForums/>;}
+function ForumsEntry(){const {currentUser,authLoading}=useAuth();return authLoading?null:currentUser?<Forums/>:<PublicForums/>;}
 function ConnectedPage({children}){return <div className="connected-page"><Header/>{children}<SiteFooter/></div>;}
 function RouteOrientation(){
  const {pathname}=useLocation();
@@ -176,7 +177,7 @@ function App() {
                   </ProtectedRoute>
                 }
               />
-              <Route path="/verify-email" element={<ConnectedPage><EmailVerification /></ConnectedPage>} />
+              <Route path="/verify-email" element={<EmailVerification />} />
               <Route
                 path="/search"
                 element={
@@ -272,7 +273,7 @@ function App() {
                 <Route path="support" element={<AdminSupport />} />
                 <Route path="parents" element={<AdminParents />} />
               </Route>
-            <Route path="/learning-resources" element={<Navigate to="/learning?tab=resources" replace />}/><Route path="*" element={<ConnectedPage><main id="main-content" className="p1-wrap"><h1>Page not found</h1><p>This address does not match a page.</p><Link to="/homepage">Home</Link> · <Link to="/forums">Forums</Link> · <Link to="/feed">Problems</Link></main></ConnectedPage>}/>
+            <Route path="/learning-resources" element={<Navigate to="/learning?tab=resources" replace />}/><Route path="*" element={<NotFound />}/>
             </Routes></RouteLoadBoundary></PlatformSurface>
           </ConfirmProvider>
         </ToastProvider>
