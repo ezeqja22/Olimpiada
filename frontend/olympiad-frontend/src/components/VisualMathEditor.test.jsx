@@ -1,6 +1,9 @@
 import React, { useState } from "react";
+import { vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import VisualMathEditor from "./VisualMathEditor";
+
+vi.mock("../context/LanguageContext", () => ({ useLanguage: () => ({ lang: "sq" }) }));
 
 function EditorHarness({ initial = "" }) {
   const [value, setValue] = useState(initial);

@@ -145,8 +145,9 @@ def weekly_admin_queue(user: User = Depends(get_current_user), db: Session = Dep
     require_staff(user)
     return [{"id": c.id, "week_date": c.week_date, "status": weekly_status(c, datetime.utcnow()),
              "starts_at": c.starts_at, "closes_at": c.closes_at, "problem_id": c.problem_id,
-             "official_solution": c.official_solution}
-            for c in db.query(WeeklyChallenge).order_by(WeeklyChallenge.starts_at.desc()).limit(60).all()]
+             "problem_title": title, "official_solution": c.official_solution}
+            for c, title in db.query(WeeklyChallenge, Problem.title).join(Problem, Problem.id == WeeklyChallenge.problem_id)
+            .order_by(WeeklyChallenge.starts_at.desc()).limit(60).all()]
 
 @router.post("/weekly/{challenge_id}/submit")
 def submit_weekly(challenge_id: int, data: WeeklyAnswer, user: User = Depends(get_verified_user),
@@ -173,11 +174,11 @@ def submit_weekly(challenge_id: int, data: WeeklyAnswer, user: User = Depends(ge
 def submissions(challenge_id: int, user: User = Depends(get_verified_user),
                 db: Session = Depends(get_db)):
     require_staff(user)
-    return [{"id": s.id, "student_id": s.student_id, "answer": s.answer_text,
+    return [{"id": s.id, "student_id": s.student_id, "student": username, "answer": s.answer_text,
              "status": s.status, "score": s.score, "review_note": s.review_note,
              "submitted_at": s.submitted_at}
-            for s in db.query(WeeklySubmission).filter_by(challenge_id=challenge_id)
-            .order_by(WeeklySubmission.submitted_at).all()]
+            for s, username in db.query(WeeklySubmission, User.username).join(User, User.id == WeeklySubmission.student_id)
+            .filter(WeeklySubmission.challenge_id == challenge_id).order_by(WeeklySubmission.submitted_at).all()]
 
 @router.post("/weekly/admin/submissions/{submission_id}/review")
 def review_submission(submission_id: int, data: WeeklyReview,

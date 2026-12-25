@@ -1,218 +1,98 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { useParams, useNavigate, useLocation } from 'react-router-dom';
-import axios from 'axios';
-import MathRenderer from './MathRenderer';
-import { useLanguage } from './context/LanguageContext';
-import './ThreadWorkspace.css';
-import { getUserInitial, getDisplayName } from './utils';
-import Header from './components/Header';
+import React, { useEffect, useRef, useState } from "react";
+import axios from "axios";
+import { Link, useParams } from "react-router-dom";
+import RoutePage from "./components/RoutePage";
+import ForumMessage from "./components/ForumMessage";
+import { API, authHeaders } from "./catalogue";
+import { forumCan } from "./forums";
+import { useLanguage } from "./context/LanguageContext";
+import "./Forums.css";
 
-function ThreadPage() {
-    const { forumId, messageId } = useParams();
-    const navigate = useNavigate();
-    const location = useLocation();
-    const messagesEndRef = useRef(null);
-    const scrollAfterSend = useRef(false);
-    const { lang } = useLanguage();
-    const sq = lang === 'sq';
-    
-    const [forum, setForum] = useState(null);
-    const [originalMessage, setOriginalMessage] = useState(null);
-    const [replies, setReplies] = useState([]);
-    const [newReply, setNewReply] = useState('');
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState(null);
-    const [currentUser, setCurrentUser] = useState(null);
-    const [replyCounts, setReplyCounts] = useState({});
-    const [members,setMembers]=useState([]);
-    const [sendError,setSendError]=useState('');
-    const [sending,setSending]=useState(false);
-    const [userRole, setUserRole] = useState('member');
-    
-    // Get scroll position from location state
-    const scrollPosition = location.state?.scrollPosition || 0;
+/** One message of a forum with its replies. */
+export default function ThreadPage() {
+  const { forumId, messageId } = useParams();
+  const { lang } = useLanguage();
+  const t = (sq, en) => (lang === "sq" ? sq : en);
+  const base = `${API}/auth/forums/${forumId}`, thread = `${base}/messages/${messageId}`;
+  const get = (url) => axios.get(url, { headers: authHeaders() }).then(({ data }) => data);
+  const [state, setState] = useState("loading");
+  const [forum, setForum] = useState(null);
+  const [user, setUser] = useState(null);
+  const [message, setMessage] = useState(null);
+  const [replies, setReplies] = useState([]);
+  const [draft, setDraft] = useState("");
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState("");
+  const end = useRef(null), justSent = useRef(false);
 
-    const loadThread = async () => {
-        setLoading(true);setError(null);
-        await Promise.all([fetchCurrentUser(),fetchForumData(),fetchOriginalMessage(),fetchReplies()]);
-        setLoading(false);
-    };
-    useEffect(() => {loadThread();}, [forumId, messageId]);
+  const load = async () => {
+    setState("loading");
+    try {
+      const [me, forumData, messages, replyRows] = await Promise.all([get(`${API}/auth/me`), get(base), get(`${base}/messages?limit=200`), get(`${thread}/replies`)]);
+      // Only members may read the member list; it tells the reader's own role.
+      const members = await get(`${base}/members`).catch(() => []);
+      const original = messages.find((row) => row.id === Number(messageId));
+      setUser({ ...me, forumRole: members.find((member) => member.user_id === me.id)?.role });
+      setForum(forumData);
+      setMessage(original || null);
+      setReplies(replyRows);
+      setState(original ? "ready" : "missing");
+    } catch {
+      setState("failed");
+    }
+  };
+  useEffect(() => { load(); }, [forumId, messageId]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (justSent.current) end.current?.scrollIntoView({ block: "nearest" });
+    justSent.current = false;
+  }, [replies]);
 
-    useEffect(()=>{setUserRole(members.find(m=>m.user_id===currentUser?.id)?.role||'member')},[members,currentUser]);
-    const fetchCurrentUser = async () => {
-        try {
-            const token = localStorage.getItem("token");
-            if (!token) return;
+  const refresh = () => get(`${thread}/replies`).then(setReplies).catch(() => setError(t("Përgjigjet e reja nuk u ngarkuan.", "New replies could not be loaded.")));
+  const send = async (event) => {
+    event?.preventDefault();
+    if (!draft.trim() || sending) return;
+    setSending(true);
+    setError("");
+    try {
+      await axios.post(`${thread}/replies`, { content: draft, parent_message_id: Number(messageId) }, { headers: authHeaders() });
+      justSent.current = true;
+      setDraft("");
+      await refresh();
+    } catch {
+      setError(t("Përgjigjja nuk u dërgua. Teksti yt është ende këtu, provo përsëri.", "Your reply was not sent. Your text is still here; please try again."));
+    } finally {
+      setSending(false);
+    }
+  };
+  const remove = async (id) => {
+    setError("");
+    try {
+      await axios.delete(`${base}/replies/${id}`, { headers: authHeaders() });
+      await refresh();
+    } catch {
+      setError(t("Përgjigjja nuk u fshi. Provo përsëri.", "The reply could not be deleted. Please try again."));
+    }
+  };
 
-            const response = await axios.get(`${process.env.REACT_APP_API_URL || 'http://127.0.0.1:8000'}/auth/me`, {
-                headers: { Authorization: `Bearer ${token}` }
-            });
-            setCurrentUser(response.data);
-        } catch (error) {
-            console.error("Error fetching current user:", error);
-        }
-    };
-
-    const fetchForumData = async () => {
-        try {
-            const token = localStorage.getItem("token");
-            if (!token) return;
-
-            const response = await axios.get(`${process.env.REACT_APP_API_URL || 'http://127.0.0.1:8000'}/auth/forums/${forumId}`, {
-                headers: { Authorization: `Bearer ${token}` }
-            });
-            setForum(response.data);
-            
-            // Get user role in forum
-            const membersResponse = await axios.get(`${process.env.REACT_APP_API_URL || 'http://127.0.0.1:8000'}/auth/forums/${forumId}/members`, {
-                headers: { Authorization: `Bearer ${token}` }
-            });
-            setMembers(membersResponse.data);
-        } catch (error) {
-            console.error("Error fetching forum:", error);
-            setError("Failed to load forum");
-        }
-    };
-
-    const fetchOriginalMessage = async () => {
-        try {
-            const token = localStorage.getItem("token");
-            if (!token) return;
-
-            const response = await axios.get(`${process.env.REACT_APP_API_URL || 'http://127.0.0.1:8000'}/auth/forums/${forumId}/messages`, {
-                headers: { Authorization: `Bearer ${token}` }
-            });
-            
-            const message = response.data.find(msg => msg.id === parseInt(messageId));
-            setOriginalMessage(message);
-            if (!message) setError("This message is no longer available.");
-        } catch (error) {
-            setError("The original message could not load. Please retry.");
-        }
-    };
-
-    const fetchReplies = async () => {
-        try {
-            const token = localStorage.getItem("token");
-            if (!token) return;
-
-            const response = await axios.get(`${process.env.REACT_APP_API_URL || 'http://127.0.0.1:8000'}/auth/forums/${forumId}/messages/${messageId}/replies`, {
-                headers: { Authorization: `Bearer ${token}` }
-            });
-            setReplies(response.data);
-        } catch (error) {
-            setError("Replies could not load. Please retry.");
-        }
-    };
-
-    const sendReply = async () => {
-        if (!newReply.trim()||sending) return;
-        setSending(true);setSendError('');
-
-        try {
-            const token = localStorage.getItem("token");
-            if (!token) return;
-
-            await axios.post(`${process.env.REACT_APP_API_URL || 'http://127.0.0.1:8000'}/auth/forums/${forumId}/messages/${messageId}/replies`, 
-                { content: newReply, parent_message_id: parseInt(messageId) },
-                { headers: { Authorization: `Bearer ${token}` } }
-            );
-            
-            scrollAfterSend.current = true;
-            setNewReply('');
-            fetchReplies(); // Refresh replies
-        } catch (error) {
-            setSendError("Your reply was not sent. Your text is still here; please try again.");
-        } finally {setSending(false)}
-    };
-
-    const handleBackToForum = () => {
-        navigate(`/forum/${forumId}`, { 
-            state: { scrollPosition: scrollPosition }
-        });
-    };
-
-    const handleKeyPress = (e) => {
-        if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
-            e.preventDefault();
-            sendReply();
-        }
-    };
-
-    // Permission helpers
-    const hasPermission = (permission) => {
-        if (userRole === 'creator') return true;
-        if (userRole === 'moderator') return ['moderate', 'pin', 'kick'].includes(permission);
-        if (userRole === 'helper') return ['pin'].includes(permission);
-        return false;
-    };
-
-    const canDeleteReply = (reply) => {
-        return (
-            reply.author_id === currentUser?.id ||  // Author can delete their own reply
-            hasPermission('moderate')  // Moderator/creator can delete any reply
-        );
-    };
-
-    // Delete a reply
-    const deleteReply = async (replyId) => {
-        try {
-            const token = localStorage.getItem("token");
-            if (!token) return;
-
-            await axios.delete(`${process.env.REACT_APP_API_URL || 'http://127.0.0.1:8000'}/auth/forums/${forumId}/replies/${replyId}`, {
-                headers: { Authorization: `Bearer ${token}` }
-            });
-            
-            fetchReplies(); // Refresh replies
-        } catch (error) {
-            setSendError("The reply could not be deleted. Please try again.");
-        }
-    };
-
-    useEffect(() => {
-        if (scrollAfterSend.current) {
-            messagesEndRef.current?.scrollIntoView({ behavior: 'auto', block: 'nearest' });
-            scrollAfterSend.current = false;
-        }
-    }, [replies]);
-
-    const author = (message) => <div className="thread-author">
-        <span className="thread-avatar" aria-hidden="true">{message.author?.profile_picture
-            ? <img src={message.author.profile_picture} alt="" />
-            : getUserInitial(message.author?.username || '?')}</span>
-        <div><strong>{getDisplayName(message.author?.username || 'Unknown')}</strong>
-        <time dateTime={message.created_at}>{new Date(message.created_at).toLocaleString(sq ? 'sq-AL' : 'en-GB')}</time></div>
-    </div>;
-
-    return <><Header /><main className="thread-workspace">
-        <header className="thread-heading"><div><span>{forum?.title || (sq ? 'Forumi' : 'Forum')}</span>
-            <h1>{sq ? 'Diskutimi' : 'Discussion'}</h1></div>
-            <button type="button" onClick={handleBackToForum}>← {sq ? 'Kthehu në forum' : 'Back to forum'}</button>
-        </header>
-        {loading ? <p role="status">{sq ? 'Duke ngarkuar…' : 'Loading discussion…'}</p> : error
-            ? <div role="alert"><p>{error}</p><button onClick={loadThread}>{sq ? 'Provo përsëri' : 'Retry'}</button></div>
-            : <div className="thread-layout">
-                <aside className="thread-context"><span>{sq ? 'Mesazhi fillestar' : 'Original message'}</span>
-                    {originalMessage && <article>{author(originalMessage)}<div className="thread-body"><MathRenderer text={originalMessage.content || ''} /></div></article>}
-                </aside>
-                <section className="thread-conversation" aria-labelledby="thread-replies-title">
-                    <h2 id="thread-replies-title">{sq ? 'Përgjigjet' : 'Replies'} <span>{replies.length}</span></h2>
-                    {!replies.length && <p className="thread-empty">{sq ? 'Ende nuk ka përgjigje. Shto mendimin ose pyetjen tënde.' : 'No replies yet. Add your reasoning or ask a question.'}</p>}
-                    <div className="thread-replies">{replies.map(reply => <article key={reply.id} className="thread-reply">
-                        <header>{author(reply)}{canDeleteReply(reply) && <button type="button" className="thread-delete" onClick={() => deleteReply(reply.id)} aria-label={sq ? 'Fshi përgjigjen' : 'Delete reply'}>{sq ? 'Fshi' : 'Delete'}</button>}</header>
-                        <div className="thread-body"><MathRenderer text={reply.content || ''} /></div>
-                    </article>)}<div ref={messagesEndRef} /></div>
-                    <form className="thread-composer" onSubmit={e => { e.preventDefault(); sendReply(); }}>
-                        <label htmlFor="thread-reply">{sq ? 'Përgjigjja jote' : 'Your reply'}</label>
-                        <textarea id="thread-reply" value={newReply} onChange={e => setNewReply(e.target.value)} onKeyDown={handleKeyPress} placeholder={sq ? 'Shkruaj një përgjigje…' : 'Write a reply...'} rows={4} />
-                        {sendError && <p role="alert">{sendError}</p>}
-                        <div><small>{sq ? 'Shift + Enter për rresht të ri. Mbështet LaTeX.' : 'Shift + Enter for a new line. LaTeX supported.'}</small><button type="submit" disabled={!newReply.trim() || sending}>{sending ? (sq ? 'Duke dërguar…' : 'Sending…') : (sq ? 'Përgjigju' : 'Reply')}</button></div>
-                    </form>
-                </section>
-            </div>}
-    </main></>;
+  return <RoutePage className="thread-page"><div className="route-wrap route-body">
+    <Link className="route-back" to={`/forum/${forumId}`}>{forum ? `${t("Kthehu te", "Back to")} ${forum.title}` : t("Kthehu në forum", "Back to forum")}</Link>
+    <h1>{t("Diskutimi", "Discussion")}</h1>
+    {state === "loading" && <p role="status">{t("Duke ngarkuar…", "Loading…")}</p>}
+    {state === "missing" && <p role="alert">{t("Ky mesazh nuk është më i disponueshëm.", "This message is no longer available.")}</p>}
+    {state === "failed" && <p role="alert">{t("Diskutimi nuk u ngarkua.", "The discussion could not be loaded.")} <button type="button" className="route-text-button" onClick={load}>{t("Provo përsëri", "Try again")}</button></p>}
+    {state === "ready" && <>
+      <ForumMessage className="thread-question" message={message} forumId={forumId} />
+      <h2>{replies.length ? `${replies.length} ${replies.length === 1 ? t("përgjigje", "reply") : t("përgjigje", "replies")}` : t("Ende nuk ka përgjigje", "No replies yet")}</h2>
+      {replies.map((reply) => <ForumMessage key={reply.id} className="thread-reply" message={reply} forumId={forumId}>
+        {(reply.author_id === user?.id || forumCan(user, user?.forumRole, "moderate")) && <footer><button type="button" onClick={() => remove(reply.id)} aria-label={t("Fshi përgjigjen", "Delete reply")}>{t("Fshi", "Delete")}</button></footer>}
+      </ForumMessage>)}
+      <div ref={end} />
+      <form className="thread-composer route-form" onSubmit={send}>
+        <label className="route-field">{t("Përgjigjja jote", "Your reply")}<textarea value={draft} onChange={(event) => setDraft(event.target.value)} rows={4} /></label>
+        <p className="route-note">{t("Formulat shkruhen mes shenjave $, p.sh. $x^2$.", "Write formulas between $ signs, e.g. $x^2$.")}</p>
+        {error && <p className="route-error" role="alert">{error}</p>}
+        <button type="submit" className="route-button" disabled={!draft.trim() || sending}>{sending ? t("Duke dërguar…", "Sending…") : t("Përgjigju", "Reply")}</button>
+      </form>
+    </>}
+  </div></RoutePage>;
 }
-
-export default ThreadPage;

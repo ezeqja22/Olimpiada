@@ -1,21 +1,22 @@
-import "./ProblemWorkspace.css";
 /* Clean minimal ProblemDetail page replacement - V3 */
 /* eslint-disable react-hooks/exhaustive-deps */
 /* eslint-disable no-unused-vars */
 /* eslint-disable jsx-a11y/img-redundant-alt */
 import React, { useEffect, useRef, useState } from "react";
-import { useParams, useNavigate, useLocation } from "react-router-dom";
+import { Link, useParams, useNavigate, useLocation } from "react-router-dom";
 import axios from "axios";
 import MathEditor from "./MathEditor";
 import "./MathEditor.css";
 import "./ProblemReading.css";
-import { InlineMath, BlockMath } from "react-katex";
-import "katex/dist/katex.min.css";
-import Layout from "./components/Layout";
-import BackButton from "./components/BackButton";
-import AnimatedLoader from "./components/AnimatedLoader";
-import ImageUpload from "./components/ImageUpload";
-import { getUserInitial, getDisplayName } from "./utils";
+import { isEdited, renderMathContent, UserAvatar } from "./components/problem-detail/commentUi";
+import { shortDate } from "./dates";
+import RoutePage, { BackLink } from "./components/RoutePage";
+import { ProblemFields, ProblemPreview } from "./components/ProblemFields";
+import { LevelPeak } from "./components/Landscape";
+import { ThumbsUp, ThumbsDown } from "lucide-react";
+import { subjectLabel } from "./navigation";
+import { getDisplayName } from "./utils";
+import ImageViewer from "./components/ImageViewer";
 import ReportModal from "./ReportModal";
 import { useFeatureSettings } from "./hooks/useFeatureSettings";
 import { useAuth } from "./context/AuthContext";
@@ -23,237 +24,10 @@ import CommentComposer from "./components/problem-detail/CommentComposer";
 import CommentThread from "./components/problem-detail/CommentThread";
 import { useToast } from "./components/ToastProvider";
 import { useConfirm } from "./components/ConfirmProvider";
-import CompetitionSelect from "./components/CompetitionSelect";
 import { competitionLabel } from "./competition";
 import { useLanguage } from "./context/LanguageContext";
 
 const API_URL = process.env.REACT_APP_API_URL || "http://127.0.0.1:8000";
-
-const ui = {
-  primary: "#1a4d3a",
-  primaryDark: "#103829",
-  primarySoft: "#edf7f2",
-  primaryBorder: "#cae8d7",
-  purple: "rgb(118, 75, 162)",
-  purpleDark: "rgb(91, 57, 128)",
-  purpleSoft: "#f5effa",
-  purpleBorder: "#e7d8f2",
-  text: "#17202a",
-  muted: "#64748b",
-  faint: "#94a3b8",
-  border: "#e2e8f0",
-  card: "#ffffff",
-  page: "#f7faf8",
-  danger: "#dc2626",
-  dangerSoft: "#fee2e2",
-  shadowSm: "0 1px 2px rgba(15, 23, 42, 0.04)",
-  shadowMd: "0 6px 18px rgba(15, 23, 42, 0.05)",
-  shadowLg: "0 10px 30px rgba(15, 23, 42, 0.06)",
-};
-
-const renderMathContent = (text) => {
-  if (!text) return "";
-
-  const parts = text.split(/(\$\$[\s\S]+?\$\$|\$[\s\S]+?\$)/g);
-
-  return parts.map((part, index) => {
-    if (part.startsWith("$$") && part.endsWith("$$")) {
-      const content = part.slice(2, -2);
-      return (
-        <div key={index} style={{ textAlign: "left", margin: "12px 0" }}>
-          <BlockMath math={content} />
-        </div>
-      );
-    }
-
-    if (part.startsWith("$") && part.endsWith("$")) {
-      const content = part.slice(1, -1);
-      return <InlineMath key={index} math={content} />;
-    }
-
-    return <span key={index}>{part}</span>;
-  });
-};
-
-const formatDate = (dateValue) => {
-  if (!dateValue) return "Unknown date";
-
-  try {
-    const date = new Date(dateValue);
-    if (Number.isNaN(date.getTime())) return "Unknown date";
-
-    return date.toLocaleDateString(undefined, {
-      year: "numeric",
-      month: "short",
-      day: "numeric",
-    });
-  } catch {
-    return "Unknown date";
-  }
-};
-
-const isEdited = (createdAt, updatedAt) => {
-  if (!createdAt || !updatedAt) return false;
-  return new Date(updatedAt).getTime() > new Date(createdAt).getTime();
-};
-
-const buttonBase = {
-  border: "none",
-  cursor: "pointer",
-  borderRadius: "999px",
-  display: "inline-flex",
-  alignItems: "center",
-  justifyContent: "center",
-  gap: "8px",
-  fontWeight: 850,
-  transition: "all 0.2s ease",
-  fontFamily: "inherit",
-};
-
-const ModernButton = ({
-  children,
-  onClick,
-  type = "button",
-  disabled = false,
-  variant = "soft",
-  style = {},
-}) => {
-  const variants = {
-    soft: {
-      backgroundColor: "#f8fafc",
-      color: ui.text,
-      border: `1px solid ${ui.border}`,
-      boxShadow: "none",
-    },
-    green: {
-      backgroundColor: ui.primary,
-      color: "white",
-      border: `1px solid ${ui.primary}`,
-      boxShadow: "0 2px 6px rgba(26, 77, 58, 0.14)",
-    },
-    purple: {
-      backgroundColor: ui.purple,
-      color: "white",
-      border: `1px solid ${ui.purple}`,
-      boxShadow: "0 2px 6px rgba(118, 75, 162, 0.14)",
-    },
-    danger: {
-      backgroundColor: ui.danger,
-      color: "white",
-      border: `1px solid ${ui.danger}`,
-      boxShadow: "0 2px 6px rgba(220, 38, 38, 0.12)",
-    },
-  };
-
-  return (
-    <button
-      type={type}
-      onClick={onClick}
-      disabled={disabled}
-      style={{
-        ...buttonBase,
-        padding: "10px 15px",
-        fontSize: "13px",
-        opacity: disabled ? 0.55 : 1,
-        cursor: disabled ? "not-allowed" : "pointer",
-        ...variants[variant],
-        ...style,
-      }}
-      onMouseEnter={(event) => {
-        if (disabled) return;
-        event.currentTarget.style.transform = "translateY(-1px)";
-      }}
-      onMouseLeave={(event) => {
-        if (disabled) return;
-        event.currentTarget.style.transform = "translateY(0)";
-      }}
-    >
-      {children}
-    </button>
-  );
-};
-
-const UserAvatar = ({ user, size = 42, onClick }) => {
-  const hasImage = !!user?.profile_picture;
-
-  return (
-    <div
-      onClick={onClick}
-      style={{
-        width: `${size}px`,
-        height: `${size}px`,
-        borderRadius: "50%",
-        flex: "0 0 auto",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        backgroundColor: ui.primary,
-        backgroundImage: hasImage ? `url(${user.profile_picture})` : "none",
-        backgroundSize: "cover",
-        backgroundPosition: "center",
-        color: "white",
-        fontSize: `${Math.max(11, size * 0.38)}px`,
-        fontWeight: 950,
-        cursor: onClick ? "pointer" : "default",
-        border: "3px solid white",
-        outline: `1px solid ${ui.border}`,
-        boxShadow: "0 1px 3px rgba(26, 77, 58, 0.10)",
-      }}
-    >
-      {!hasImage && getUserInitial(user?.username || "U")}
-    </div>
-  );
-};
-
-const Pill = ({ children, bg, color, borderColor }) => (
-  <span
-    style={{
-      display: "inline-flex",
-      alignItems: "center",
-      gap: "6px",
-      padding: "7px 12px",
-      borderRadius: "999px",
-      backgroundColor: bg,
-      color,
-      border: borderColor ? `1px solid ${borderColor}` : "none",
-      fontSize: "12px",
-      fontWeight: 900,
-      boxShadow: ui.shadowSm,
-      whiteSpace: "nowrap",
-    }}
-  >
-    {children}
-  </span>
-);
-
-const MiniAction = ({ children, onClick, tone = "default" }) => {
-  const tones = {
-    default: { color: ui.muted, bg: "transparent" },
-    green: { color: ui.primary, bg: ui.primarySoft },
-    purple: { color: ui.purple, bg: ui.purpleSoft },
-    danger: { color: ui.danger, bg: "transparent" },
-  };
-
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      style={{
-        border: "none",
-        backgroundColor: tones[tone].bg,
-        color: tones[tone].color,
-        cursor: "pointer",
-        fontSize: "13px",
-        fontWeight: 850,
-        padding: "8px 10px",
-        borderRadius: "999px",
-        transition: "all 0.2s ease",
-      }}
-    >
-      {children}
-    </button>
-  );
-};
 
 function ProblemDetail() {
   const { id } = useParams();
@@ -282,8 +56,9 @@ function ProblemDetail() {
   const [replyText, setReplyText] = useState("");
   const [replyImages, setReplyImages] = useState([]);
   const { lang } = useLanguage();
+  const t = (sq, en) => (lang === "sq" ? sq : en);
+  const [related, setRelated] = useState([]);
   const [editingProblem, setEditingProblem] = useState(false);
-  const [showEditPreview, setShowEditPreview] = useState(false);
   const [editProblemData, setEditProblemData] = useState({
     title: "",
     description: "",
@@ -302,7 +77,6 @@ function ProblemDetail() {
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [modalImages, setModalImages] = useState([]);
   const [isTextareaFocused, setIsTextareaFocused] = useState(false);
-  const [isMobile, setIsMobile] = useState(false);
   const [showReportModal, setShowReportModal] = useState(false);
   const [reportTarget, setReportTarget] = useState(null);
 
@@ -420,7 +194,7 @@ function ProblemDetail() {
 
       if (error.response?.status === 403) {
         showToast(
-          "Access denied: You are not a member of this forum.",
+          t("Nuk je anëtar i këtij forumi.", "Access denied: You are not a member of this forum."),
           "error",
         );
         navigate("/forums");
@@ -537,7 +311,7 @@ function ProblemDetail() {
       setImageResetKey((previous) => previous + 1);
     } catch (error) {
       console.error("Error adding comment:", error);
-      showToast(`Error adding comment: ${error.message}`, "error");
+      showToast(`${t("Komenti nuk u shtua: ", "Error adding comment: ")}${error.message}`, "error");
     }
   };
 
@@ -611,10 +385,10 @@ function ProblemDetail() {
 
   const handleDeleteComment = async (commentId) => {
     const confirmed = await confirm({
-      title: "Delete comment?",
-      message: "Are you sure you want to delete this comment?",
-      confirmText: "Delete",
-      cancelText: "Cancel",
+      title: t("Ta fshij komentin?", "Delete comment?"),
+      message: t("Komenti nuk mund të rikthehet.", "Are you sure you want to delete this comment?"),
+      confirmText: t("Fshi", "Delete"),
+      cancelText: t("Anulo", "Cancel"),
       variant: "danger",
     });
     if (!confirmed) return;
@@ -700,7 +474,7 @@ function ProblemDetail() {
 
   const addEditTag = () => {
     if (editTags.length >= 5) {
-      showToast("Maximum 5 tags allowed", "error");
+      showToast(t("Lejohen deri në 5 tema", "Maximum 5 tags allowed"), "error");
       return;
     }
 
@@ -721,7 +495,7 @@ function ProblemDetail() {
       const validTags = editTags.filter((tag) => tag.trim() !== "");
 
       if (validTags.length > 5) {
-        showToast("Maximum 5 tags allowed", "error");
+        showToast(t("Lejohen deri në 5 tema", "Maximum 5 tags allowed"), "error");
         return;
       }
 
@@ -751,7 +525,7 @@ function ProblemDetail() {
     } catch (error) {
       console.error("Error updating problem:", error);
       showToast(
-        `Error updating problem: ${
+        `${t("Problemi nuk u ruajt: ", "Error updating problem: ")}${
           error.response?.data?.detail || error.message
         }`,
         "error",
@@ -774,11 +548,11 @@ function ProblemDetail() {
 
   const handleDeleteProblem = async () => {
     const confirmed = await confirm({
-      title: "Delete problem?",
+      title: t("Ta fshij problemin?", "Delete problem?"),
       message:
-        "Are you sure you want to delete this problem? This will also delete all comments and votes.",
-      confirmText: "Delete",
-      cancelText: "Cancel",
+        t("Bashkë me të fshihen edhe komentet dhe vlerësimet.", "Are you sure you want to delete this problem? This will also delete all comments and votes."),
+      confirmText: t("Fshi", "Delete"),
+      cancelText: t("Anulo", "Cancel"),
       variant: "danger",
     });
     if (!confirmed) return;
@@ -793,7 +567,7 @@ function ProblemDetail() {
       navigate(getSmartFallbackPath());
     } catch (error) {
       console.error("Error deleting problem:", error);
-      showToast("Error deleting problem. Please try again.", "error");
+      showToast(t("Problemi nuk u fshi. Provo përsëri.", "Error deleting problem. Please try again."), "error");
     }
   };
 
@@ -810,7 +584,7 @@ function ProblemDetail() {
     } catch (error) {
       console.error("Error deleting image:", error);
       showToast(
-        `Error deleting image: ${error.response?.data?.detail || error.message}`,
+        `${t("Figura nuk u fshi: ", "Error deleting image: ")}${error.response?.data?.detail || error.message}`,
         "error",
       );
     }
@@ -822,7 +596,7 @@ function ProblemDetail() {
 
     if (problemImages.length + files.length > 10) {
       showToast(
-        "Maximum 10 images allowed. Please select fewer images.",
+        t("Lejohen deri në 10 figura", "Maximum 10 images allowed. Please select fewer images."),
         "error",
       );
       return;
@@ -833,7 +607,7 @@ function ProblemDetail() {
 
       for (const file of files) {
         if (!file.type.startsWith("image/")) {
-          showToast(`${file.name} is not an image file`, "error");
+          showToast(`${file.name}: ${t("nuk është figurë", "not an image")}`, "error");
           continue;
         }
 
@@ -853,7 +627,7 @@ function ProblemDetail() {
     } catch (error) {
       console.error("Error uploading images:", error);
       showToast(
-        `Error uploading images: ${error.response?.data?.detail || error.message}`,
+        `${t("Figurat nuk u ngarkuan: ", "Error uploading images: ")}${error.response?.data?.detail || error.message}`,
         "error",
       );
     }
@@ -935,25 +709,22 @@ function ProblemDetail() {
     setShowImageModal(true);
   };
 
-  const closeImageModal = () => {
-    setShowImageModal(false);
-  };
-
-  const nextImage = () => {
-    setCurrentImageIndex((previous) => (previous + 1) % modalImages.length);
-  };
-
-  const prevImage = () => {
-    setCurrentImageIndex(
-      (previous) => (previous - 1 + modalImages.length) % modalImages.length,
-    );
-  };
-
   useEffect(() => {
     fetchProblem();
     fetchComments();
     fetchVoteStatus();
   }, [id]);
+
+  // A few more problems of the same subject. The page is complete without them.
+  useEffect(() => {
+    setRelated([]);
+    if (!problem?.subject) return undefined;
+    let active = true;
+    axios.get(`${API_URL}/auth/search/advanced`, { params: { subjects: problem.subject, limit: 6 }, headers: { Authorization: `Bearer ${localStorage.getItem("token")}` } })
+      .then(({ data }) => { if (active) setRelated((data.problems || []).filter((item) => item.id !== problem.id).slice(0, 4)); })
+      .catch(() => {});
+    return () => { active = false; };
+  }, [problem?.id, problem?.subject]);
 
   useEffect(() => {
     const handleVisibilityChange = () => {
@@ -965,74 +736,16 @@ function ProblemDetail() {
       document.removeEventListener("visibilitychange", handleVisibilityChange);
   }, []);
 
-  useEffect(() => {
-    const checkMobile = () => setIsMobile(window.innerWidth <= 768);
-    checkMobile();
-    window.addEventListener("resize", checkMobile);
-    return () => window.removeEventListener("resize", checkMobile);
-  }, []);
-
-  useEffect(() => {
-    const handleKeyDown = (event) => {
-      if (!showImageModal) return;
-
-      if (event.key === "Escape") closeImageModal();
-      if (event.key === "ArrowLeft" && modalImages.length > 1) prevImage();
-      if (event.key === "ArrowRight" && modalImages.length > 1) nextImage();
-    };
-
-    if (showImageModal) {
-      document.addEventListener("keydown", handleKeyDown);
-      document.body.style.overflow = "hidden";
-    }
-
-    return () => {
-      document.removeEventListener("keydown", handleKeyDown);
-      document.body.style.overflow = "unset";
-    };
-  }, [showImageModal, modalImages.length]);
-
   if (loading) {
-    return (
-      <Layout showHomeButton={true}>
-        <AnimatedLoader
-          type="problems"
-          message="Loading problem..."
-          size="large"
-        />
-      </Layout>
-    );
+    return <RoutePage><div className="route-wrap route-body"><p role="status">{t("Duke ngarkuar…", "Loading…")}</p></div></RoutePage>;
   }
 
   if (!problem) {
-    return (
-      <Layout showHomeButton={true}>
-        <div
-          style={{
-            minHeight: "55vh",
-            display: "grid",
-            placeItems: "center",
-            textAlign: "center",
-            color: ui.text,
-          }}
-        >
-          <div
-            style={{
-              backgroundColor: ui.card,
-              border: `1px solid ${ui.border}`,
-              borderRadius: "16px",
-              padding: "38px",
-              boxShadow: ui.shadowMd,
-            }}
-          >
-            <h2 style={{ margin: "0 0 10px" }}>Problem not found</h2>
-            <p style={{ margin: 0, color: ui.muted }}>
-              This problem may have been deleted or does not exist.
-            </p>
-          </div>
-        </div>
-      </Layout>
-    );
+    return <RoutePage><div className="route-wrap route-body problem-missing">
+      <h1>{t("Ky problem nuk u gjet", "This problem was not found")}</h1>
+      <p>{t("Mund të jetë fshirë ose nuk ke leje ta shohësh.", "It may have been deleted, or you may not be allowed to see it.")}</p>
+      <Link className="route-button" to="/feed">{t("Shko te problemet", "Go to the problems")}</Link>
+    </div></RoutePage>;
   }
 
   const canManageProblem =
@@ -1045,82 +758,68 @@ function ProblemDetail() {
     (image) => image.cloudinaryUrl || image.preview,
   );
 
-  return (
-    <Layout showHomeButton={true}>
-      <div className="problem-reading-desk">
-        <div style={{ marginBottom: "18px" }}>
-          <BackButton fallbackPath={getSmartFallbackPath()} />
-        </div>
+  const tagList = (problem.tags || "").split(",").map((tag) => tag.trim()).filter(Boolean);
+  const facts = [subjectLabel(problem.subject, lang), problem.level !== "Any Level" && problem.level, problem.year].filter(Boolean);
 
+  return (
+    <RoutePage>
+      <div className="route-wrap route-body problem-page">
         {editingProblem ? (
-          <section className="problem-workspace" aria-label="Edit problem">
-            <header className="problem-workspace-heading"><div><span>PROBLEM WORKSPACE</span><h1>Edit Problem</h1><p>Update your statement, mathematical expressions and details.</p></div><div className="problem-workspace-actions"><button type="button" onClick={handleCancelProblemEdit}>Cancel</button><button type="button" className="problem-edit-save" onClick={handleSaveProblem}>Save Problem</button></div></header>
-            <div className="problem-workspace-grid">
-              <div className="problem-workspace-writing">
-                <label htmlFor="edit-problem-title">Title</label><div className="problem-workspace-title"><input id="edit-problem-title" ref={editTitleRef} value={editProblemData.title} onChange={e=>setEditProblemData(previous=>({...previous,title:e.target.value}))} placeholder="Problem title"/><button type="button" onClick={()=>openMathEditor('title')}>Symbols</button></div>
-                <div className="problem-workspace-canvas"><div className="problem-workspace-section-label"><label htmlFor="edit-problem-description">Statement</label><button type="button" aria-pressed={showEditPreview} onClick={()=>setShowEditPreview(value=>!value)}>{showEditPreview?'Edit statement':'Preview mathematics'}</button></div>
-                  <div hidden={showEditPreview}><textarea id="edit-problem-description" className="problem-edit-statement" ref={editDescriptionRef} value={editProblemData.description} onChange={e=>setEditProblemData(previous=>({...previous,description:e.target.value}))} placeholder="Problem description" rows={12}/><button type="button" onClick={()=>openMathEditor('description')}>Insert mathematical symbols</button></div>
-                  {showEditPreview&&<div className="problem-workspace-preview">{renderMathContent(editProblemData.description)}</div>}
-                </div>
-                <div className="problem-workspace-attachments"><div><h2>Problem Images ({problemImages.length}/10)</h2><p>Image changes are saved immediately.</p></div>{problemImages.length<10&&<label className="problem-workspace-upload">Add Image<input type="file" multiple accept="image/*" onChange={handleUploadProblemImages} id="edit-problem-images" aria-label="Add problem images"/></label>}</div>
-                <div className="problem-workspace-images">{problemImages.map((image,index)=><figure key={`${image}-${index}`}><img src={image} alt={`Problem image ${index+1}`}/><button type="button" onClick={()=>handleDeleteProblemImage(image)} aria-label={`Remove problem image ${index+1}`}>Remove</button></figure>)}</div>
+          <section className="problem-form-page">
+            <h1>{t("Ndrysho problemin", "Edit the problem")}</h1>
+            <div className="problem-form-columns">
+              <div className="route-form">
+                <div className="route-field problem-title-field"><label htmlFor="edit-problem-title">{t("Titulli", "Title")}</label>
+                  <div><input id="edit-problem-title" ref={editTitleRef} value={editProblemData.title} onChange={e=>setEditProblemData(previous=>({...previous,title:e.target.value}))}/>
+                    <button type="button" className="route-button route-button--line" onClick={()=>openMathEditor('title')}>{t("Simbole", "Symbols")}</button></div></div>
+                <div className="route-field"><label htmlFor="edit-problem-description">{t("Teksti i problemit", "Statement")}</label>
+                  <textarea id="edit-problem-description" ref={editDescriptionRef} value={editProblemData.description} onChange={e=>setEditProblemData(previous=>({...previous,description:e.target.value}))} rows={12}/>
+                  <button type="button" className="route-text-button" onClick={()=>openMathEditor('description')}>{t("Shto simbole matematike", "Add mathematical symbols")}</button></div>
+                <ProblemFields idPrefix="edit-problem" data={editProblemData} onChange={(name, value)=>setEditProblemData(previous=>({...previous,[name]:value}))} tags={editTags} onTagChange={handleEditTagChange} onAddTag={addEditTag} onRemoveTag={removeEditTag}/>
+                <section className="problem-images-field"><h2>{t("Figura", "Figures")} <small>{problemImages.length}/10</small></h2>
+                  <p className="route-note">{t("Ndryshimet e figurave ruhen menjëherë.", "Changes to figures are saved at once.")}</p>
+                  {problemImages.length>0&&<div className="problem-images">{problemImages.map((image,index)=><figure key={`${image}-${index}`}><img src={image} alt={`${t("Figura", "Figure")} ${index+1}`}/><button type="button" className="route-text-button" onClick={()=>handleDeleteProblemImage(image)} aria-label={`${t("Hiq figurën", "Remove figure")} ${index+1}`}>{t("Hiq", "Remove")}</button></figure>)}</div>}
+                  {problemImages.length<10&&<label className="route-button route-button--line problem-upload">{t("Shto figura", "Add figures")}<input type="file" multiple accept="image/*" onChange={handleUploadProblemImages} id="edit-problem-images"/></label>}
+                </section>
+                <div className="route-actions"><button type="button" className="route-button" onClick={handleSaveProblem}>{t("Ruaj ndryshimet", "Save changes")}</button><button type="button" className="route-button route-button--line" onClick={handleCancelProblemEdit}>{t("Anulo", "Cancel")}</button></div>
               </div>
-              <aside className="problem-workspace-details"><h2>Problem details</h2>
-                <label htmlFor="edit-problem-subject">Subject</label><input id="edit-problem-subject" value={editProblemData.subject} onChange={e=>setEditProblemData(previous=>({...previous,subject:e.target.value}))} placeholder="Subject"/>
-                <label htmlFor="edit-problem-level">Level</label><input id="edit-problem-level" value={editProblemData.level} onChange={e=>setEditProblemData(previous=>({...previous,level:e.target.value}))} placeholder="Level"/>
-                <label htmlFor="edit-problem-competition">Competition level</label><CompetitionSelect id="edit-problem-competition" value={editProblemData.competition_level} onChange={e=>setEditProblemData(previous=>({...previous,competition_level:e.target.value}))}/>
-                <label htmlFor="edit-problem-year">Year</label><input id="edit-problem-year" type="number" min="1900" max="2030" value={editProblemData.year} onChange={e=>setEditProblemData(previous=>({...previous,year:e.target.value}))} placeholder="Year"/>
-                <fieldset><legend>Tags ({editTags.length}/5)</legend>{editTags.map((tag,index)=><div className="problem-workspace-tag" key={index}><input value={tag} onChange={e=>handleEditTagChange(index,e.target.value)} placeholder={`Tag ${index+1}`} aria-label={`Tag ${index+1}`}/>{editTags.length>1&&<button type="button" onClick={()=>removeEditTag(index)} aria-label={`Remove tag ${index+1}`}>×</button>}</div>)}{editTags.length<5&&<button type="button" onClick={addEditTag}>+ Add Tag</button>}</fieldset>
-              </aside>
+              <ProblemPreview data={editProblemData}/>
             </div>
           </section>
-        ) : (
-          <article className="problem-reading-layout">
-            <div className="problem-reading-main">
-              <div className="problem-reading-kicker">{problem.subject || "Problem"} {problem.level && <span> / {problem.level}</span>}{problem.competition_level && <span> / {competitionLabel(problem.competition_level, lang)}</span>}</div>
+        ) : <>
+          <BackLink to={getSmartFallbackPath()}>{t("Kthehu te problemet", "Back to problems")}</BackLink>
+          <article className={problemImages?.length ? "problem-sheet problem-sheet--figure" : "problem-sheet"}>
+            <div className="problem-sheet__text">
               <h1>{renderMathContent(problem.title)}</h1>
-              <div className="problem-reading-statement">{renderMathContent(problem.description)}</div>
-              {problemImages?.length > 0 && <div className="problem-reading-figures">
-                {problemImages.map((image, index) => <button type="button" key={`${image}-${index}`} onClick={() => openImageModal(index, problemImages)} aria-label={`Open problem image ${index + 1}`}>
-                  <img src={image} alt={`Problem image ${index + 1}`} loading="lazy" />
-                </button>)}
-              </div>}
-              <a className="problem-reading-discuss" href="#discussion">Read the discussion <span aria-hidden="true">↓</span></a>
+              <p className="problem-sheet__facts">{facts.join(", ")}</p>
+              <div className="problem-sheet__statement">{renderMathContent(problem.description)}</div>
+              {tagList.length > 0 && <p className="route-note">{t("Temat", "Topics")}: {tagList.join(", ")}</p>}
             </div>
-            <aside className="problem-reading-context" aria-label="Problem details">
-              <h2>About this problem</h2>
-              {problem.author && <button type="button" className="problem-reading-author" onClick={() => openAuthorProfile(problem.author)}>
-                <UserAvatar user={problem.author} size={36} />
-                <span>{getDisplayName(problem.author.username) || "Unknown Author"}</span>
-              </button>}
-              <dl><dt>Published</dt><dd>{formatDate(problem.created_at)}{isEdited(problem.created_at, problem.updated_at) ? " · Edited" : ""}</dd>
-                {problem.year && <><dt>Year</dt><dd>{problem.year}</dd></>}
-              </dl>
-              {problem.tags && <div className="problem-reading-tags">{problem.tags.split(",").map(tag => tag.trim()).filter(Boolean).map((tag,index) => <span key={`${tag}-${index}`}>{tag}</span>)}</div>}
-              {canManageProblem && <div className="problem-reading-management">
-                <button type="button" onClick={handleEditProblem}>Edit Problem</button>
-                <button type="button" className="problem-reading-delete" onClick={handleDeleteProblem}>Delete Problem</button>
-              </div>}
-            </aside>
+            {problemImages?.length > 0 && <div className="problem-sheet__figures">
+              {problemImages.map((image, index) => <button type="button" key={`${image}-${index}`} onClick={() => openImageModal(index, problemImages)} aria-label={`${t("Hap figurën", "Open figure")} ${index + 1}`}>
+                <img src={image} alt={`${t("Figura", "Figure")} ${index + 1}`} loading="lazy" />
+              </button>)}
+            </div>}
           </article>
-        )}
+          <div className="problem-bar">
+            <section aria-label={t("Vlerëso problemin", "Rate the problem")}>
+              <button type="button" onClick={() => handleVote("like")} disabled={voteLoading} aria-label={t("Pëlqej", "Like")} aria-pressed={voteStatus.user_vote === "like"}><ThumbsUp size={18} aria-hidden="true"/>{voteStatus.like_count || 0}</button>
+              <button type="button" onClick={() => handleVote("dislike")} disabled={voteLoading} aria-label={t("Nuk më pëlqen", "Dislike")} aria-pressed={voteStatus.user_vote === "dislike"}><ThumbsDown size={18} aria-hidden="true"/>{voteStatus.dislike_count || 0}</button>
+            </section>
+            {problem.author && <button type="button" className="problem-bar__author" onClick={() => openAuthorProfile(problem.author)}><UserAvatar user={problem.author} size={36} />{getDisplayName(problem.author.username)}</button>}
+            <time dateTime={problem.created_at}>{shortDate(problem.created_at, lang)}{isEdited(problem.created_at, problem.updated_at) ? t(", ndryshuar", ", edited") : ""}</time>
+            {canManageProblem && <div className="problem-bar__manage">
+              <button type="button" className="route-text-button" onClick={handleEditProblem}>{t("Ndrysho", "Edit")}</button>
+              <button type="button" className="route-text-button route-text-button--danger" onClick={handleDeleteProblem}>{t("Fshi", "Delete")}</button>
+            </div>}
+          </div>
+        </>}
 
-
-        <section className="problem-reading-votes" aria-label="Vote on this problem">
-          <span>Was this problem useful?</span>
-          <button type="button" onClick={() => handleVote("like")} disabled={voteLoading} aria-pressed={voteStatus.user_vote === "like"}>Like {voteStatus.like_count || 0}</button>
-          <button type="button" onClick={() => handleVote("dislike")} disabled={voteLoading} aria-pressed={voteStatus.user_vote === "dislike"}>Dislike {voteStatus.dislike_count || 0}</button>
-        </section>
-
-        <section id="discussion" className="problem-reading-discussion">
-          <header className="problem-reading-discussion-heading">
-            <div><span>DISCUSS & SOLVE</span><h2>Comments <small>{comments.length}</small></h2></div>
-            {comments.some(comment => comment.is_solution) && <span className="problem-reading-solved">✓ Solution found</span>}
-          </header>
+        <div className="route-columns">
+        <section id="discussion" className="problem-discussion">
+          <h2>{t("Zgjidhje dhe komente", "Solutions and comments")} <small>{comments.length}</small></h2>
           <CommentComposer
             onSubmit={handleSubmitComment}
-            currentUser={currentUser}
-            isMobile={isMobile}
             editCommentRef={editCommentRef}
             newComment={newComment}
             setNewComment={setNewComment}
@@ -1133,9 +832,9 @@ function ProblemDetail() {
           />
 
           {comments.length === 0 ? (
-            <p className="problem-reading-empty">No comments yet. Add a solution idea or question above.</p>
+            <p>{t("Ende s'ka komente. Shkruaj një ide ose një pyetje.", "No comments yet. Write an idea or a question.")}</p>
           ) : (
-            <div style={{ display: "grid", gap: "14px" }}>
+            <div className="problem-comments">
               {comments.map((comment) => (
                 <CommentThread
                   key={comment.id}
@@ -1167,6 +866,9 @@ function ProblemDetail() {
             </div>
           )}
         </section>
+        {related.length > 0 && <aside className="route-aside"><section><h2>{t("Vazhdo me", "Continue with")}</h2>
+          <ul className="route-rows problem-related">{related.map((item) => <li key={item.id}><Link to={`/problem/${item.id}`}><LevelPeak level={item.competition_level} label={competitionLabel(item.competition_level, lang)}/><span>{renderMathContent(item.title)}</span></Link></li>)}</ul></section></aside>}
+        </div>
 
         <MathEditor
           isOpen={showMathEditor}
@@ -1182,132 +884,7 @@ function ProblemDetail() {
           initialValue=""
         />
 
-        {showImageModal && modalImages.length > 0 && (
-          <div
-            style={{
-              position: "fixed",
-              inset: 0,
-              width: "100vw",
-              height: "100vh",
-              backgroundColor: "rgba(2, 6, 23, 0.92)",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              zIndex: 9999,
-              cursor: "pointer",
-              padding: isMobile ? "18px" : "18px",
-            }}
-            onClick={closeImageModal}
-          >
-            <button
-              type="button"
-              onClick={closeImageModal}
-              style={{
-                position: "absolute",
-                top: "14px",
-                right: "14px",
-                backgroundColor: "rgba(255,255,255,0.14)",
-                color: "white",
-                border: "1px solid rgba(255,255,255,0.18)",
-                borderRadius: "50%",
-                width: "46px",
-                height: "46px",
-                fontSize: "14px",
-                cursor: "pointer",
-                display: "grid",
-                placeItems: "center",
-                zIndex: 10000,
-              }}
-            >
-              ✕
-            </button>
-
-            {modalImages.length > 1 && (
-              <>
-                <button
-                  type="button"
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    prevImage();
-                  }}
-                  style={{
-                    position: "absolute",
-                    left: isMobile ? "12px" : "16px",
-                    top: "50%",
-                    transform: "translateY(-50%)",
-                    backgroundColor: "rgba(255,255,255,0.14)",
-                    color: "white",
-                    border: "1px solid rgba(255,255,255,0.18)",
-                    borderRadius: "50%",
-                    width: isMobile ? "42px" : "54px",
-                    height: isMobile ? "42px" : "54px",
-                    fontSize: "18px",
-                    cursor: "pointer",
-                    zIndex: 10000,
-                  }}
-                >
-                  ‹
-                </button>
-
-                <button
-                  type="button"
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    nextImage();
-                  }}
-                  style={{
-                    position: "absolute",
-                    right: isMobile ? "12px" : "16px",
-                    top: "50%",
-                    transform: "translateY(-50%)",
-                    backgroundColor: "rgba(255,255,255,0.14)",
-                    color: "white",
-                    border: "1px solid rgba(255,255,255,0.18)",
-                    borderRadius: "50%",
-                    width: isMobile ? "42px" : "54px",
-                    height: isMobile ? "42px" : "54px",
-                    fontSize: "18px",
-                    cursor: "pointer",
-                    zIndex: 10000,
-                  }}
-                >
-                  ›
-                </button>
-
-                <div
-                  style={{
-                    position: "absolute",
-                    bottom: "14px",
-                    left: "50%",
-                    transform: "translateX(-50%)",
-                    backgroundColor: "rgba(0,0,0,0.55)",
-                    color: "white",
-                    padding: "9px 16px",
-                    borderRadius: "999px",
-                    fontSize: "13px",
-                    fontWeight: 900,
-                    zIndex: 10000,
-                  }}
-                >
-                  {currentImageIndex + 1} / {modalImages.length}
-                </div>
-              </>
-            )}
-
-            <img
-              src={modalImages[currentImageIndex]}
-              alt={`Problem image ${currentImageIndex + 1}`}
-              style={{
-                maxWidth: "92vw",
-                maxHeight: "88vh",
-                objectFit: "contain",
-                borderRadius: "18px",
-                boxShadow: "0 30px 80px rgba(0,0,0,0.42)",
-              }}
-              onClick={(event) => event.stopPropagation()}
-            />
-          </div>
-        )}
+        {showImageModal && modalImages.length > 0 && <ImageViewer images={modalImages} index={currentImageIndex} onIndex={setCurrentImageIndex} onClose={() => setShowImageModal(false)} />}
 
         {showReportModal && reportTarget && (
           <ReportModal
@@ -1322,7 +899,7 @@ function ProblemDetail() {
           />
         )}
       </div>
-    </Layout>
+    </RoutePage>
   );
 }
 

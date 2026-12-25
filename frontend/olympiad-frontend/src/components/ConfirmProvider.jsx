@@ -1,5 +1,6 @@
 import React, { createContext, useCallback, useContext, useState } from "react";
 import "./Confirm.css";
+import { useLanguage } from "../context/LanguageContext";
 import {useDialogFocus} from "../hooks/useDialogFocus";
 
 const ConfirmContext = createContext(null);
@@ -15,20 +16,21 @@ export function useConfirm() {
 }
 
 function ConfirmProvider({ children }) {
+  const { lang } = useLanguage(), sq = lang === "sq";
   const [dialog, setDialog] = useState(null);
 
   const confirm = useCallback((options = {}) => {
     return new Promise((resolve) => {
       setDialog({
-        title: options.title || "Are you sure?",
-        message: options.message || "This action cannot be undone.",
-        confirmText: options.confirmText || "Confirm",
-        cancelText: options.cancelText || "Cancel",
+        title: options.title || (sq ? "Je i sigurt?" : "Are you sure?"),
+        message: options.message || (sq ? "Ky veprim nuk mund të kthehet." : "This action cannot be undone."),
+        confirmText: options.confirmText || (sq ? "Konfirmo" : "Confirm"),
+        cancelText: options.cancelText || (sq ? "Anulo" : "Cancel"),
         variant: options.variant || "danger",
         resolve,
       });
     });
-  }, []);
+  }, [sq]);
 
   const closeDialog = (result) => {
     if (dialog?.resolve) {
@@ -50,8 +52,6 @@ function ConfirmProvider({ children }) {
             className="confirm-modal" ref={modalRef} role="alertdialog" aria-modal="true" aria-labelledby="confirmation-title" aria-describedby="confirmation-description" tabIndex={-1}
             onClick={(event) => event.stopPropagation()}
           >
-            <div className={`confirm-icon confirm-${dialog.variant}`}>!</div>
-
             <div className="confirm-content">
               <h3 id="confirmation-title">{dialog.title}</h3>
               <p id="confirmation-description">{dialog.message}</p>

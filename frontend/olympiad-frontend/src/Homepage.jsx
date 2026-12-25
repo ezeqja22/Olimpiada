@@ -29,22 +29,6 @@ const stops = [
   { key: "competition", to: "/olympiads", action: ["Shiko olimpiadat", "View olympiads"], photo: { src: stage, width: 1160, height: 820, alt: ["Ekipi i Shqipërisë me flamuj në skenën e EMO 2026", "The Albanian team with flags on stage at EMO 2026"], caption: ["EMO 2026", "EMO 2026"] } },
 ];
 
-function GeometryPractice({ sq }) {
-  const [answer, setAnswer] = useState(false);
-  return <aside className="home-practice" aria-labelledby="practice-title">
-    <svg viewBox="0 0 400 225" role="img" aria-label={sq ? "Trekëndëshi ABC me M në mes të brinjës BC. Segmenti AM ndan dy trekëndësha me baza të barabarta." : "Triangle ABC with M at the midpoint of BC. AM divides it into two triangles with equal bases."}>
-      <path d="M200 30 L50 190 L200 190 Z" fill="#b93f20" />
-      <path d="M200 30 L200 190 L350 190 Z" fill="#2f735a" />
-      <path d="M125 183 V197 M275 183 V197" stroke="#123c2f" strokeWidth="3" />
-      <g fill="#123c2f" fontWeight="800" fontSize="18"><text x="194" y="21">A</text><text x="31" y="207">B</text><text x="351" y="207">C</text><text x="192" y="214">M</text></g><g fill="#fffaf0" fontWeight="800" fontSize="24"><text x="140" y="160">24</text><text key={answer ? "answer" : "question"} className={answer ? "home-found" : undefined} x={answer ? 226 : 236} y="160">{answer ? 24 : "?"}</text></g>
-    </svg>
-    <h2 id="practice-title">{sq ? "Dy trekëndësha, një lartësi" : "Two triangles, one height"}</h2>
-    <p>{sq ? "M është mesi i BC. Sipërfaqja e trekëndëshit ABM është 24 cm². Sa është sipërfaqja e ABC?" : "M is the midpoint of BC. Triangle ABM has an area of 24 cm². What is the area of ABC?"}</p>
-    <button type="button" aria-expanded={answer} aria-controls="practice-answer" onClick={() => setAnswer(!answer)}>{answer ? (sq ? "Mbyll shpjegimin" : "Hide explanation") : (sq ? "Shiko shpjegimin" : "Show explanation")} </button>
-    {answer && <p id="practice-answer" className="home-answer">{sq ? "Bazat BM dhe MC janë të barabarta dhe lartësia është e njëjtë. Të dy trekëndëshat kanë sipërfaqe 24 cm², prandaj ABC ka sipërfaqe 48 cm²." : "BM and MC are equal and share the same height. Each triangle has an area of 24 cm², so ABC has an area of 48 cm²."}</p>}
-  </aside>;
-}
-
 function Trail({ name, width, height, last, d }) {
   const line = (className) => <g className={className}>
     <path d={d} stroke="#f5cf7a" /><path d={d} stroke="#b93f20" clipPath={`url(#trail-last-${name})`} />
@@ -115,10 +99,6 @@ export default function Homepage() {
         <span className="route-torch" aria-hidden="true"><svg viewBox="0 0 24 24"><TorchMark /></svg></span>
         {stops.filter(stop => stop.to !== "/forums" || forumsOpen).map(stop => <Stop key={stop.key} stop={stop} index={stops.indexOf(stop)} sq={sq} title={text(stop.key, "title")} subtitle={text(stop.key, "subtitle")} image={saved(stop.key)} />)}
       </div>
-      <section className="home-try route-wrap" aria-labelledby="learning-title">
-        <div><h2 id="learning-title">{text("home_intro", "title")}</h2><p>{text("home_intro", "subtitle")}</p>{picture("home_intro")}</div>
-        <GeometryPractice sq={sq} />
-      </section>
       {teachers.length > 0 && <section className="home-mentors"><div className="route-wrap"><header><h2>{text('home_mentors', 'title')}</h2><p>{text('home_mentors', 'subtitle')}</p>{picture('home_mentors')}<Link className="route-link" to="/tutoring">{sq ? 'Shiko seancat individuale' : 'View tutoring sessions'}</Link></header><div>{teachers.slice(0, 3).map(person => <article key={person.user_id}><h3>{person.first_name} {person.last_name}</h3><p className="home-mentor-subject">{person.subject}</p><p><RichInlineText text={person.bio} /></p></article>)}</div></div></section>}
       <section className="home-help route-wrap">
         <div>{picture('partner')}<p className="home-partner-label">{t('partner')}</p><h2>{text('partner', 'title')}</h2><p>{text('partner', 'subtitle')}</p></div>

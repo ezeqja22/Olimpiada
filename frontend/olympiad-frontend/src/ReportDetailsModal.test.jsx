@@ -13,14 +13,16 @@ const report = {
   content: { text: "Rude words", link: "/problem/4" }, created_at: "2026-12-01T10:00:00",
 };
 const open = () => render(<ReportDetailsModal isOpen reportId={5} onClose={() => {}} currentUser={{ username: "mod", role: "moderator" }} />);
-beforeEach(() => { vi.clearAllMocks(); vi.spyOn(window, "prompt").mockReturnValue("Spam"); });
+beforeEach(() => { vi.clearAllMocks(); });
 
 test("a warning goes to the author of the reported comment, not to the comment number", async () => {
   axios.get.mockResolvedValue({ data: report });
   axios.post.mockResolvedValue({ data: {} });
   open();
   expect(await screen.findByText(/Rude words/)).toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: /Warn User/ }));
+  fireEvent.click(screen.getByRole("button", { name: "Warn member" }));
+  fireEvent.change(await screen.findByLabelText("Reason"), { target: { value: "Spam" } });
+  fireEvent.click(screen.getAllByRole("button", { name: "Warn member" }).at(-1));
   await waitFor(() => expect(axios.post).toHaveBeenCalled());
   expect(axios.post.mock.calls[0][0]).toContain("/admin/users/12/warn");
 });
@@ -29,5 +31,5 @@ test("no member actions are offered when the account is gone", async () => {
   axios.get.mockResolvedValue({ data: { ...report, target_user: null, content: null } });
   open();
   await screen.findByText("The account or content no longer exists");
-  expect(screen.queryByRole("button", { name: /Warn User/ })).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Warn member" })).not.toBeInTheDocument();
 });

@@ -1,0 +1,11 @@
+.image-viewer { width:100vw; height:100dvh; max-width:none; max-height:none; margin:0; padding:0; border:0; background:none; color:#fff; font:600 1rem/1.4 var(--route-font); }
+.image-viewer[open] { display:grid; place-items:center; }
+.image-viewer::backdrop { background:#0b271ff0; }
+.image-viewer img { max-width:92vw; max-height:84dvh; object-fit:contain; border-radius:4px; background:#fff; }
+.image-viewer button { position:absolute; display:grid; place-items:center; width:48px; height:48px; border:0; border-radius:50%; background:var(--snow); color:var(--pine); cursor:pointer; }
+.image-viewer button:hover { background:var(--sun); }
+.image-viewer :focus-visible { outline:3px solid var(--sun)!important; outline-offset:3px; }
+.image-viewer__close { top:16px; right:16px; }
+.image-viewer__previous { left:16px; top:calc(50% - 24px); }
+.image-viewer__next { right:16px; top:calc(50% - 24px); }
+.image-viewer p { position:absolute; bottom:16px; margin:0; }

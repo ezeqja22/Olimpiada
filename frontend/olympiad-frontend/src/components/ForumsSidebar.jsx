@@ -1,165 +1,36 @@
 import React, { useEffect } from "react";
 import { Pin, X } from "lucide-react";
+import { useDialogFocus } from "../hooks/useDialogFocus";
+import { useLanguage } from "../context/LanguageContext";
+import { subjectLabel } from "../navigation";
 import "./ForumsSidebar.css";
-import {useDialogFocus} from "../hooks/useDialogFocus";
 
-const getSubjectIcon = (subject) => {
-  const subjectLower = subject?.toLowerCase() || "";
-
-  if (subjectLower.includes("biology")) {
-    return "https://res.cloudinary.com/dqmmgk88b/image/upload/v1760828176/Biology_subject_pcxmoa.svg";
-  }
-
-  if (subjectLower.includes("chemistry")) {
-    return "https://res.cloudinary.com/dqmmgk88b/image/upload/v1760828176/chemistry_subject_r4n7jq.svg";
-  }
-
-  if (subjectLower.includes("mathematics") || subjectLower.includes("math")) {
-    return "https://res.cloudinary.com/dqmmgk88b/image/upload/v1760828151/math_subject_iqigfx.svg";
-  }
-
-  if (subjectLower.includes("physics")) {
-    return "https://res.cloudinary.com/dqmmgk88b/image/upload/v1760828151/physics_subject_m90gto.svg";
-  }
-
-  if (subjectLower.includes("computer")) {
-    return "https://res.cloudinary.com/dqmmgk88b/image/upload/v1760828176/computer_engineerin_subject_u2m2ze.svg";
-  }
-
-  return "https://res.cloudinary.com/dqmmgk88b/image/upload/v1760828151/other_subject_nkoxvo.svg";
-};
-
-function ForumsSidebar({
-  open,
-  onClose,
-  forumsEnabled,
-  loading,
-  forums = [],
-  pinnedForums = [],
-  onForumClick,
-  onTogglePin,
-}) {
-  const drawerRef = useDialogFocus(open,onClose);
-
+/** Side panel with the member's own forums, pinned ones first. */
+export default function ForumsSidebar({ open, onClose, forumsEnabled, loading, forums = [], pinnedForums = [], onForumClick, onTogglePin }) {
+  const { lang } = useLanguage();
+  const t = (sq, en) => (lang === "sq" ? sq : en);
+  const drawer = useDialogFocus(open, onClose);
   useEffect(() => {
     if (!open) return undefined;
-
-    const previousOverflow = document.body.style.overflow;
+    const previous = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-
-    return () => {
-      document.body.style.overflow = previousOverflow;
-    };
+    return () => { document.body.style.overflow = previous; };
   }, [open]);
-
-  const sortedForums = [
-    ...forums.filter((forum) => pinnedForums.includes(forum.id)),
-    ...forums.filter((forum) => !pinnedForums.includes(forum.id)),
-  ];
-
   if (!open) return null;
-  return (
-    <>
-      {open && (
-        <button
-          type="button"
-          className="forums-drawer-backdrop" tabIndex={-1}
-          onClick={onClose}
-          aria-label="Close forums panel"
-        />
-      )}
-
-      <aside
-        className={`forums-drawer ${open ? "open" : ""}`}
-        ref={drawerRef} role="dialog" aria-modal="true" aria-label="My forums" tabIndex={-1}
-      >
-        <div className="forums-drawer-header">
-          <button
-            type="button"
-            className="forums-drawer-close"
-            onClick={onClose}
-            aria-label="Close my forums"
-          >
-            <X size={22} />
-          </button>
-
-          <h3>{forumsEnabled ? "My Forums" : "Forums Disabled"}</h3>
-        </div>
-
-        <div className="forums-drawer-body">
-          {forumsEnabled && (
-            <>
-              {loading ? (
-                <div className="forums-drawer-state">Loading forums...</div>
-              ) : sortedForums.length === 0 ? (
-                <div className="forums-drawer-state">
-                  No forums found.
-                  <br />
-                  Join or create a forum to see it here.
-                </div>
-              ) : (
-                <div className="forums-drawer-list">
-                  {sortedForums.map((forum) => {
-                    const isPinned = pinnedForums.includes(forum.id);
-
-                    return (
-                      <div className="forums-drawer-item" key={forum.id}>
-                        <button
-                          type="button"
-                          className="forums-drawer-main"
-                          onClick={() => onForumClick(forum.id)}
-                        >
-                          <img
-                            src={getSubjectIcon(forum.subject)}
-                            alt=""
-                            aria-hidden="true"
-                            className="forums-drawer-icon"
-                          />
-
-                          <span className="forums-drawer-copy">
-                            <strong>{forum.title}</strong>
-
-                            {forum.description && (
-                              <span className="forums-drawer-description">
-                                {forum.description.length > 80
-                                  ? `${forum.description.substring(0, 80)}...`
-                                  : forum.description}
-                              </span>
-                            )}
-
-                            {forum.subject && (
-                              <span className="forums-drawer-badge">
-                                {forum.subject}
-                              </span>
-                            )}
-                          </span>
-                        </button>
-
-                        <button
-                          type="button"
-                          className={`forums-drawer-pin ${
-                            isPinned ? "pinned" : ""
-                          }`}
-                          onClick={() => onTogglePin(forum.id)}
-                          aria-label={
-                            isPinned
-                              ? `Unpin ${forum.title}`
-                              : `Pin ${forum.title}`
-                          }
-                        >
-                          <Pin size={16} fill="currentColor" />
-                        </button>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </>
-          )}
-        </div>
-      </aside>
-    </>
-  );
+  const pinned = (forum) => pinnedForums.includes(forum.id);
+  const sorted = [...forums.filter(pinned), ...forums.filter((forum) => !pinned(forum))];
+  return <>
+    <button type="button" className="forums-drawer-backdrop" tabIndex={-1} onClick={onClose} aria-label={t("Mbyll forumet", "Close forums panel")} />
+    <aside className="forums-drawer" ref={drawer} role="dialog" aria-modal="true" aria-label={t("Forumet e mia", "My forums")} tabIndex={-1}>
+      <header><h2>{t("Forumet e mia", "My forums")}</h2>
+        <button type="button" onClick={onClose} aria-label={t("Mbyll", "Close my forums")}><X size={22} aria-hidden="true" /></button></header>
+      {!forumsEnabled ? <p>{t("Forumet janë mbyllur përkohësisht.", "The forums are closed for now.")}</p>
+        : loading ? <p role="status">{t("Duke ngarkuar…", "Loading…")}</p>
+          : !sorted.length ? <p>{t("Forumet ku bashkohesh do t’i gjesh këtu.", "Forums you join will be listed here.")}</p>
+            : <ul>{sorted.map((forum) => <li key={forum.id}>
+              <button type="button" onClick={() => onForumClick(forum.id)}><strong>{forum.title}</strong><span>{subjectLabel(forum.subject, lang)}</span></button>
+              <button type="button" className="forums-drawer-pin" aria-pressed={pinned(forum)} onClick={() => onTogglePin(forum.id)} aria-label={`${pinned(forum) ? t("Hiq nga fillimi i listës", "Unpin") : t("Mbaje në fillim të listës", "Pin")} ${forum.title}`}><Pin size={18} fill={pinned(forum) ? "currentColor" : "none"} aria-hidden="true" /></button>
+            </li>)}</ul>}
+    </aside>
+  </>;
 }
-
-export default ForumsSidebar;

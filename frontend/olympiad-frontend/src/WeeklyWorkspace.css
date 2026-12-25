@@ -1,16 +1,21 @@
-.weekly-workspace{max-width:1240px;margin:auto;padding:32px 32px 64px;box-sizing:border-box;color:#123c2f}.weekly-workspace-grid{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:64px;margin-top:32px;border-top:1px solid #d8e0d5;padding-top:32px}.weekly-workspace-content{min-width:0}.weekly-edition{font-size:12px;color:#b93f20;display:flex;justify-content:space-between;gap:16px}.weekly-edition span{text-transform:capitalize;color:#1f5745}.weekly-statement h2{font:800 32px/1.4 var(--route-font);margin:24px 0}.weekly-statement-body,.weekly-official{font-size:18px;line-height:1.9;overflow-wrap:anywhere}.weekly-workspace .katex-display{overflow:auto}.weekly-schedule{border-left:1px solid #d8e0d5;padding-left:28px}.weekly-schedule h2{font:800 24px var(--route-font);margin:0 0 24px}.weekly-schedule>ol{list-style:none;padding:0;margin:0;display:grid;gap:24px}.weekly-schedule>ol>li{display:flex;gap:16px;font-size:13px}.weekly-schedule>ol>li>span{font-size:11px;color:#b93f20;padding-top:3px}.weekly-schedule p{color:#66756b;line-height:1.7;margin:6px 0 0}.weekly-timezone{font-size:11px;margin-top:24px!important}.weekly-section-number{font-size:11px;letter-spacing:.05em;color:#b93f20}.weekly-submission,.weekly-official{border-top:1px solid #d8e0d5;padding-top:28px;margin-top:36px}.weekly-submission h2,.weekly-official h2,.weekly-awaiting h2{font:800 28px var(--route-font);margin:12px 0}.weekly-submission>p,.weekly-awaiting p{font-size:14px;color:#66756b;line-height:1.7}.weekly-submission form{display:grid;gap:12px;margin-top:24px}.weekly-submission label{font-size:13px}.weekly-submission textarea{box-sizing:border-box;width:100%;resize:vertical;border:1px solid #b6c4b4;border-radius:5px;padding:18px;font:inherit;line-height:1.8;background:white}.weekly-submission button,.weekly-login{justify-self:start;background:#1f5745;color:white;padding:12px 20px;border:0;border-radius:5px;min-height:44px;cursor:pointer;text-decoration:none;font-size:14px}.weekly-login{display:inline-flex;align-items:center;box-sizing:border-box}.weekly-submission button:disabled{opacity:.5;cursor:wait}.weekly-notice{padding:16px;border-left:3px solid #b93f20;background:#e3ead9;font-size:14px;line-height:1.7}.weekly-winners{margin-top:32px;border-top:1px solid #d8e0d5;padding-top:24px}.weekly-winners ol{padding-left:20px;font-size:14px;line-height:1.8}.weekly-awaiting a{display:inline-block;color:#1f5745;margin-top:12px;text-underline-offset:4px}
-@media(max-width:1024px){.weekly-workspace-grid{grid-template-columns:minmax(0,1fr) 220px;gap:32px}.weekly-schedule{padding-left:20px}}
-@media(max-width:767px){.weekly-workspace-grid{grid-template-columns:1fr;gap:32px}.weekly-schedule{border-left:0;border-top:1px solid #d8e0d5;padding:24px 0}.weekly-statement h2{font-size:27px}.weekly-statement-body{font-size:17px}.weekly-submission button{width:100%}}
-
-@media(max-width:767px){.weekly-workspace{padding:24px 16px 48px}}
-
-.weekly-rankings { margin-top: 26px; padding-top: 24px; border-top: 1px solid #d8e0d5; }
-.weekly-rankings h2 { margin-bottom: 12px; }
-.weekly-rankings-controls { display: flex; gap: 6px; margin-bottom: 12px; }
-.weekly-rankings button, .weekly-rankings select { padding: 6px 9px; border-radius: 6px; border: 1px solid #b6c4b4; background: #fff; color: #123c2f; font: inherit; font-size: .85rem; }
-.weekly-rankings button { cursor: pointer; }
-.weekly-rankings button[aria-pressed=true] { background: #1f5745; color: #fff; }
-.weekly-rankings-scroll { max-height: 420px; overflow: auto; }
-.weekly-rankings table { width: 100%; border-collapse: collapse; font-size: .86rem; margin-top: 8px; }
-.weekly-rankings th, .weekly-rankings td { padding: 7px 5px; border-bottom: 1px solid #d8e0d5; text-align: left; overflow-wrap: anywhere; }
-.weekly-rankings th:last-child, .weekly-rankings td:last-child { text-align: right; }
+.weekly-page { color:var(--pine); font:400 17px/1.55 var(--route-font); overflow-x:clip; }
+.weekly-page .sun-head { padding-bottom:0; }
+.weekly-page .week-climb { margin-top:-10px; }
+.weekly-page h2 { overflow-wrap:anywhere; }
+.weekly-statement h2, .weekly-awaiting h2 { margin:0 0 6px; font-size:clamp(2rem,3.4vw,2.8rem); font-weight:800; letter-spacing:-.03em; line-height:1.1; }
+.weekly-text { max-width:44em; margin-top:18px; font-size:1.2rem; line-height:1.6; white-space:pre-wrap; overflow-wrap:anywhere; }
+.weekly-page .katex-display { overflow-x:auto; overflow-y:hidden; }
+.weekly-section { margin-top:44px; padding-top:32px; border-top:1.5px solid var(--route-line); }
+.weekly-section h2 { margin:0; font-size:1.7rem; font-weight:800; letter-spacing:-.025em; }
+.weekly-section > p, .weekly-awaiting p { max-width:36em; margin:8px 0 18px; }
+.weekly-section textarea { display:block; box-sizing:border-box; width:100%; padding:14px; border:1.5px solid #6f8a7c; border-radius:6px; background:#fff; color:var(--pine); font:400 1rem/1.6 var(--route-font); resize:vertical; }
+.weekly-notice { margin:24px 0 0; padding:16px 18px; border-radius:6px; background:var(--mist); }
+.weekly-ranking-tabs { margin-bottom:12px; }
+.weekly-ranking { max-height:460px; overflow:auto; }
+.weekly-ranking table { width:100%; border-collapse:collapse; }
+.weekly-ranking th { font-size:.95rem; font-weight:600; }
+.weekly-ranking th, .weekly-ranking td { padding:11px 8px; border-bottom:1.5px solid var(--route-line); text-align:left; overflow-wrap:anywhere; font-variant-numeric:tabular-nums; }
+.weekly-ranking :is(th,td):first-child { width:30px; }
+.weekly-ranking td:nth-child(2) { font-weight:600; }
+.weekly-ranking :is(th,td):last-child { text-align:right; }
+.weekly-ranking tr[data-me] { background:var(--sun); }

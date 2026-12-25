@@ -6,7 +6,7 @@ import jwt
 from auth.utils import SECRET_KEY, create_jwt
 from models import UserSession
 from pydantic import BaseModel, Field
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, aliased
 from database import get_db
 from auth.dependencies import get_current_user, get_verified_user
 from models import (User, Forum, Problem, SystemSettings,
@@ -117,9 +117,14 @@ def request_tutoring(data: TutoringCreate, user: User = Depends(get_verified_use
 @router.get("/access/admin/tutoring")
 def tutoring_queue(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     require_staff(user)
-    return [{"id": r.id, "student_id": r.student_id, "teacher_id": r.teacher_id, "subject": r.subject,
+    student, teacher = aliased(User), aliased(User)
+    rows = db.query(TutoringRequest, student.username, teacher.username).join(
+        student, student.id == TutoringRequest.student_id).join(
+        teacher, teacher.id == TutoringRequest.teacher_id).order_by(TutoringRequest.created_at.desc()).limit(250).all()
+    return [{"id": r.id, "student_id": r.student_id, "teacher_id": r.teacher_id,
+             "student": student_name, "teacher": teacher_name, "subject": r.subject,
              "message": r.message, "status": r.status, "created_at": r.created_at}
-            for r in db.query(TutoringRequest).order_by(TutoringRequest.created_at.desc()).limit(250).all()]
+            for r, student_name, teacher_name in rows]
 
 @router.post("/access/admin/tutoring/{request_id}/review")
 def decide_tutoring(request_id: int, data: TutoringDecision, user: User = Depends(get_current_user),

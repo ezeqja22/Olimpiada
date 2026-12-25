@@ -20,16 +20,6 @@ test('homepage has real learning destinations and no founder section', async () 
   expect(SITE_SECTIONS.some(s => s.key.startsWith('home_founder'))).toBe(false);
   await waitFor(() => expect(axios.get).toHaveBeenCalledTimes(2));
 });
-test('practice explanation toggles and follows the selected language', async () => {
-  mount();
-  fireEvent.click(screen.getByRole('button', {name: /Shiko shpjegimin/}));
-  expect(screen.getByText(/48 cm²/)).toBeInTheDocument();
-  fireEvent.click(screen.getByRole('button', {name: /English/}));
-  expect(screen.getByRole('heading', {level: 1})).toHaveTextContent('Problems, solutions and discussion.');
-  expect(screen.getByText(/BM and MC are equal/)).toBeInTheDocument();
-  fireEvent.click(screen.getByRole('button', {name: /Hide explanation/}));
-  expect(screen.queryByText(/BM and MC are equal/)).not.toBeInTheDocument();
-});
 test('saved bilingual CMS copy, images and CTA destination override defaults', async () => {
   axios.get.mockImplementation(url => Promise.resolve({data: url.endsWith('/content') ? {
     hero: {title_sq:'Titull i ruajtur',title_en:'Saved title',image_url:'/hero.jpg'},

@@ -4,7 +4,7 @@ import {render, screen, fireEvent, waitFor} from '@testing-library/react';
 import {MemoryRouter, Routes, Route} from 'react-router-dom';
 import axios from 'axios';
 import {AdminLibrary} from './AdminCatalogues';
-import {Library} from './CompetitionLibrary';
+import Library from './Library';
 const language = vi.hoisted(() => ({lang:'en'}));
 const auth = vi.hoisted(() => ({currentUser:{id:1},authLoading:false}));
 vi.mock('./context/LanguageContext', () => ({useLanguage: () => language}));

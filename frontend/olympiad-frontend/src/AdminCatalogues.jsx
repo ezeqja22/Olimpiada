@@ -1,8 +1,8 @@
 import React, {useEffect, useState} from "react";
 import axios from "axios";
-import {API, authHeaders} from "./CompetitionLibrary";
+import {API, authHeaders} from "./catalogue";
+import {subjectLabel} from "./navigation";
 import {PublishingHeader} from "./components/PublishingWorkspace";
-import "./phase1.css";
 import {EditorialEditor} from "./OlympiadEditorial";
 import {useLanguage} from "./context/LanguageContext";
 
@@ -107,58 +107,58 @@ function CatalogueEditor({guides}) {
     const searchable = [row.name, row.title, row.acronym, row.subject, row.author, row.discipline, row.slug].map(normalize).join(" ");
     return searchable.includes(normalize(query)) && (publication === "all" || Boolean(row[visibleField]) === (publication === "public"));
   });
-  return <main className="publishing-workspace">
-    <PublishingHeader eyebrow={t("Administrimi / Garat dhe materialet", "Administration / Competitions & resources")} title={guides ? t("Olimpiadat", "Olympiads") : t("Biblioteka online", "Online library")} to={guides ? "/olympiads" : "/library"} linkLabel={t("Shiko faqen publike", "View public page")}/>
+  return <div className="publishing-workspace">
+    <PublishingHeader title={guides ? t("Olimpiadat", "Olympiads") : t("Biblioteka online", "Online library")} to={guides ? "/olympiads" : "/library"} linkLabel={t("Shiko faqen publike", "View public page")}/>
     <div className="publishing-columns">
       <section className="publishing-section">
         <h2>{selected ? t("Përditëso", "Edit") : guides ? t("Shto olimpiadë", "Add olympiad") : t("Shto dokument", "Add document")}</h2>
-        <p className="p1-muted">{t("Teksti i katalogut shfaqet siç e shkruan në të dy gjuhët. Përfshi shqip dhe anglisht kur nevojitet.", "Catalogue text is displayed as entered in both languages. Include Albanian and English where needed.")}</p>
-        <form className="p1-form" onSubmit={save}>
+        <p className="route-note">{t("Teksti i katalogut shfaqet siç e shkruan në të dy gjuhët. Përfshi shqip dhe anglisht kur nevojitet.", "Catalogue text is displayed as entered in both languages. Include Albanian and English where needed.")}</p>
+        <form className="publishing-form" onSubmit={save}>
           <fieldset disabled={saving} style={{border:0, padding:0, margin:0, display:"grid", gap:14, minWidth:0}}>
             {Object.entries(fields).map(([key, label]) => {
               const many = ["description", "importance", "history", "steps"].includes(key);
-              const props = {name:key, className:"p1-input", value:form[key], onChange:event => input(key, event.target.value),
+              const props = {name:key, value:form[key], onChange:event => input(key, event.target.value),
                 required:!["description", "local_url", "author"].includes(key), maxLength:limits[key] || 2500};
               return <label key={key}>{label}{many ? <textarea rows={key === "steps" ? 5 : 3} {...props}/>
                 : <input {...props} type={key.endsWith("_url") ? "url" : "text"} pattern={key === "slug" ? "[a-z0-9]+(?:-[a-z0-9]+)*" : undefined}/>}</label>;
             })}
             {guides&&<EditorialEditor value={form.editorial} onChange={v=>input("editorial",v)} sq={sq}/>}
-            {guides ? <label>{t("Niveli i garës", "Competition scope")}<select className="p1-select" value={form.scope} onChange={e => input("scope",e.target.value)}>
+            {guides ? <label>{t("Niveli i garës", "Competition scope")}<select value={form.scope} onChange={e => input("scope",e.target.value)}>
               <option value="national">{t("Kombëtare", "National")}</option><option value="regional">{t("Rajonale", "Regional")}</option><option value="international">{t("Ndërkombëtare", "International")}</option>
             </select></label> : <>
-              <label>{t("Lloji", "Kind")}<select className="p1-select" value={form.kind} onChange={e => input("kind",e.target.value)}>
+              <label>{t("Lloji", "Kind")}<select value={form.kind} onChange={e => input("kind",e.target.value)}>
                 <option value="book">{t("Libër", "Book")}</option><option value="magazine">{t("Revistë", "Magazine")}</option><option value="booklet">{t("Broshurë", "Booklet")}</option><option value="training">{t("Material trajnimi", "Training material")}</option>
               </select></label>
               <label>{selected ? t("Zëvendëso PDF-në (opsionale)", "Replace PDF (optional)") : t("Skedari PDF", "PDF file")}<input key={fileKey} type="file" accept="application/pdf,.pdf" required={!selected} onChange={e => setFile(e.target.files[0] || null)}/></label>
             </>}
             <label><input type="checkbox" checked={form[visibleField]} onChange={e => input(visibleField,e.target.checked)}/> {t("Shfaqe në katalog", "Show in catalogue")}</label>
-            <div className="p1-row"><button className="p1-btn" type="submit">{saving ? t("Duke ruajtur…", "Saving…") : t("Ruaj", "Save")}</button>
-              {selected && <button className="p1-btn alt" type="button" onClick={() => edit(null)}>{t("Shto të re", "Add new")}</button>}</div>
+            <div className="publishing-actions"><button className="route-button" type="submit">{saving ? t("Duke ruajtur…", "Saving…") : t("Ruaj", "Save")}</button>
+              {selected && <button className="route-button route-button--line" type="button" onClick={() => edit(null)}>{t("Shto të re", "Add new")}</button>}</div>
           </fieldset>
         </form>
-        {feedback && <p className="p1-note" role={feedback.error ? "alert" : "status"}>{feedback.text}</p>}
+        {feedback && <p className="publishing-notice" role={feedback.error ? "alert" : "status"}>{feedback.text}</p>}
       </section>
       <section className="publishing-section">
         <h2>{guides ? t("Olimpiadat në katalog", "Olympiads in catalogue") : t("Dokumentet në katalog", "Documents in catalogue")}</h2>
-        <div className="p1-form">
-          <label>{t("Kërko në katalog", "Search catalogue")}<input type="search" className="p1-input" value={query} onChange={event => setQuery(event.target.value)}/></label>
-          <label>{t("Statusi i publikimit", "Publication status")}<select className="p1-select" value={publication} onChange={event => setPublication(event.target.value)}>
+        <div className="publishing-form">
+          <label>{t("Kërko në katalog", "Search catalogue")}<input type="search" value={query} onChange={event => setQuery(event.target.value)}/></label>
+          <label>{t("Statusi i publikimit", "Publication status")}<select value={publication} onChange={event => setPublication(event.target.value)}>
             <option value="all">{t("Të gjitha", "All")}</option><option value="public">{t("Publike", "Public")}</option><option value="hidden">{t("Të fshehura", "Hidden")}</option>
           </select></label>
-          <div className="p1-row"><button type="button" className="p1-btn alt" disabled={loading} onClick={() => setReload(n => n + 1)}>{t("Ringarko listën", "Reload list")}</button>
-            <button type="button" className="p1-btn alt" disabled={saving} onClick={() => {edit(null);setQuery("");setPublication("all");}}>{guides?t("Shto olimpiadë", "Add olympiad"):t("Shto dokument", "Add document")}</button></div>
+          <div className="publishing-actions"><button type="button" className="route-button route-button--line" disabled={loading} onClick={() => setReload(n => n + 1)}>{t("Ringarko listën", "Reload list")}</button>
+            <button type="button" className="route-button route-button--line" disabled={saving} onClick={() => {edit(null);setQuery("");setPublication("all");}}>{guides?t("Shto olimpiadë", "Add olympiad"):t("Shto dokument", "Add document")}</button></div>
         </div>
         {loading ? <p role="status">{t("Duke ngarkuar…", "Loading…")}</p> : !rows.length && <p>{t("Katalogu është bosh.", "The catalogue is empty.")}</p>}
-        {!loading && rows.length > 0 && <p className="p1-muted" role="status">{t(`${matchingRows.length} nga ${rows.length} rezultate`, `${matchingRows.length} of ${rows.length} results`)}</p>}
-        {!loading && rows.length > 0 && !matchingRows.length && <p>{t("Nuk u gjet asnjë rezultat.", "No matching results.")}</p>}
+        {!loading && rows.length> 0 && <p className="route-note" role="status">{t(`${matchingRows.length} nga ${rows.length} rezultate`, `${matchingRows.length} of ${rows.length} results`)}</p>}
+        {!loading && rows.length> 0 && !matchingRows.length && <p>{t("Nuk u gjet asnjë rezultat.", "No matching results.")}</p>}
         <div className="publishing-queue">{matchingRows.map(row => <button type="button" key={row.id} disabled={saving}
           aria-pressed={row.id === selected} onClick={() => edit(row)}>
-          <span><strong>{guides ? row.name : row.title}</strong><small>{row.subject} · {row[visibleField] ? t("Publik", "Public") : t("I fshehur", "Hidden")}{!guides && !row.available ? t(" · Pa PDF", " · No PDF") : ""}</small></span>
-          <span>{t("Përditëso →", "Edit →")}</span>
+          <span><strong>{guides ? row.name : row.title}</strong><small>{[subjectLabel(row.subject, sq ? "sq" : "en"), row[visibleField] ? t("publik", "public") : t("i fshehur", "hidden"), !guides && !row.available && t("pa PDF", "no PDF")].filter(Boolean).join(", ")}</small></span>
+          <span>{t("Përditëso", "Edit")}</span>
         </button>)}</div>
       </section>
     </div>
-  </main>;
+  </div>;
 }
 
 const slugify = value => value.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");

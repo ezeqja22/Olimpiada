@@ -1,13 +1,23 @@
 import React,{useState,useEffect,useCallback} from "react";
 import {Link,useSearchParams} from "react-router-dom";
 import {api} from "./learningApi";
-import Header from "./components/Header";
+import RoutePage from "./components/RoutePage";
+import MathRenderer from "./MathRenderer";
+import {dateTime} from "./dates";
 import {useLanguage} from "./context/LanguageContext";
 import Learning from "./Learning";
 import CourseHub,{AdminCourses} from "./CourseHub";
 import TeacherWorkspace from "./TeacherWorkspace";
 import {Learning as Resources,Tutoring} from "./AccessPages";
 import "./Learning.css";
+
+/** The next lesson, written on the classroom board. */
+function Chalkboard({lessons,t,lang}){
+ const next=lessons.filter(l=>l.published&&new Date(l.ends_at)>new Date()).sort((a,b)=>new Date(a.starts_at)-new Date(b.starts_at))[0];
+ if(!next)return null;
+ return <section className="chalkboard" aria-label={t("Ora e radhës","Next lesson")}><p>{dateTime(next.starts_at,lang)}</p><h2>{next.title}</h2>{next.objectives&&<div className="chalkboard__text"><MathRenderer text={next.objectives}/></div>}
+ {next.meeting_url&&<a className="route-button" href={next.meeting_url} target="_blank" rel="noreferrer">{t("Hyr në orë","Join the lesson")}</a>}</section>;
+}
 
 export default function LearningHub({adminMode=false}){
  const {lang}=useLanguage(),t=(sq,en)=>lang==="en"?en:sq;
@@ -22,18 +32,22 @@ export default function LearningHub({adminMode=false}){
  const roomId=params.get("room"),lessonId=params.get("lesson");
  function switchTab(key,room=null,lesson=null){const next={tab:key};if(room)next.room=String(room);if(lesson)next.lesson=String(lesson);setParams(next);}
  if(adminMode&&data&&!admin)return <p role="alert">{t("Kërkohet administrator.","Administrator access required.")}</p>;
- return <>{!adminMode&&<Header/>}<div className="lr-hub">
- <header className="lr-hub-header"><div><span className="lr-eyebrow">OLIMPIADA / {t("AKADEMI","ACADEMY")}</span><h1>{adminMode?t("Menaxhimi mësimor","Academic management"):t("Hapësira mësimore","Learning hub")}</h1></div><Link to="/olympiads">{t("Olimpiadat","Olympiads")} →</Link></header>
- <nav className="lr-nav" aria-label={t("Navigimi mësimor","Learning navigation")}>{available.map(([key,label])=><Link key={key} aria-current={tab===key?"page":undefined} className={tab===key?"active":""} to={"?tab="+key}>{label}</Link>)}</nav>
- {error&&<p role="alert">{t("Hapësira nuk u ngarkua.","Could not load the workspace.")} <button onClick={load}>{t("Riprovo","Retry")}</button></p>}
+ const lessons=(data?.classrooms||[]).flatMap(r=>r.lessons);
+ const content=<>
+ <nav className="route-tabs" aria-label={t("Navigimi mësimor","Learning navigation")}>{available.map(([key,label])=><Link key={key} aria-current={tab===key?"page":undefined} to={"?tab="+key}>{label}</Link>)}</nav>
+ {error&&<p role="alert">{t("Hapësira nuk u ngarkua.","Could not load the workspace.")} <button className="route-text-button" onClick={load}>{t("Riprovo","Retry")}</button></p>}
  {!data&&!error&&<p role="status">{t("Duke ngarkuar…","Loading…")}</p>}
- {data&&<>
+ {data&&<div className="learning-tab">
  {["classrooms","calendar"].includes(tab)&&<Learning data={data} reload={load} calendarOnly={tab==="calendar"} onNavigate={switchTab} initialRoom={roomId} onPage={setOffset} offset={offset}/>}
- {tab==="materials"&&<>{roomId&&<button onClick={()=>switchTab("materials")}>{t("Të gjitha materialet","All materials")}</button>}<CourseHub key={(roomId||"all")+":"+(lessonId||"all")} embedded classroomId={roomId} lessonId={lessonId}/></>}
- {tab==="resources"&&<Resources embedded/>}
- {tab==="tutoring"&&<Tutoring embedded/>}
+ {tab==="materials"&&<>{roomId&&<button className="route-text-button" onClick={()=>switchTab("materials")}>{t("Të gjitha materialet","All materials")}</button>}<CourseHub key={(roomId||"all")+":"+(lessonId||"all")} classroomId={roomId} lessonId={lessonId}/></>}
+ {tab==="resources"&&<Resources/>}
+ {tab==="tutoring"&&<Tutoring/>}
  {tab==="publish"&&teacher&&<AdminCourses key={(roomId||"all")+":"+(lessonId||"all")} embedded rooms={data.classrooms.filter(r=>r.manage)} initialRoom={roomId} initialLesson={lessonId} approvedSubjects={admin?null:data.approved_subjects}/>}
- {tab==="assessment"&&teacher&&<TeacherWorkspace embedded/>}
- </>}
- </div></>;
+ {tab==="assessment"&&teacher&&<TeacherWorkspace/>}
+ </div>}</>;
+ if(adminMode)return <div className="learning-page"><h1>{t("Menaxhimi mësimor","Academic management")}</h1>{content}</div>;
+ return <RoutePage className="learning-page">
+ <header className="class-head"><div className="route-wrap"><div><h1>{t("Mësimi","Learning hub")}</h1><p>{t("Orët, materialet dhe testet e tua.","Your lessons, materials and tests.")}</p></div>{data&&<Chalkboard lessons={lessons} t={t} lang={lang}/>}</div></header>
+ <div className="route-wrap route-body">{content}</div>
+ </RoutePage>;
 }

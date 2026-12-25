@@ -5,12 +5,12 @@ import { Menu, X } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { useLanguage, LanguageSwitch } from "../context/LanguageContext";
 import { useSiteSettings } from "../hooks/useSiteSettings";
-import { primaryNavigation, moreNavigation, subjects, subjectLabel, subjectPath } from "../navigation";
+import { primaryNavigation, moreNavigation, subjects, subjectLabel, subjectPath, opensOnSun } from "../navigation";
 import NotificationBell from "./NotificationBell";
 import ForumsSidebar from "./ForumsSidebar";
 import "./UnifiedNavigation.css";
 const API = process.env.REACT_APP_API_URL || "http://127.0.0.1:8000";
-export default function Header() {
+export default function Header({ onSun = false }) {
   const { currentUser, logout } = useAuth(),
     { lang, t } = useLanguage(),
     { siteSettings } = useSiteSettings();
@@ -40,12 +40,7 @@ export default function Header() {
       link.href = siteSettings.site_favicon;
       document.head.appendChild(link);
     }
-    if (siteSettings.site_theme) {
-      document.documentElement.dataset.theme = siteSettings.site_theme;
-      document.body.classList.remove("theme-light", "theme-dark");
-      document.body.classList.add("theme-" + siteSettings.site_theme);
-    }
-  }, [siteSettings.site_favicon, siteSettings.site_theme]);
+  }, [siteSettings.site_favicon]);
   const close = () => {
     setOpen(false);
     trigger.current?.focus();
@@ -113,7 +108,7 @@ export default function Header() {
     );
   return (
     <>
-      <header className="ol-nav">
+      <header className={onSun || opensOnSun(location.pathname) ? "ol-nav on-sun" : "ol-nav"}>
         <a className="ol-skip" href="#main-content">
           {lang === "sq" ? "Kalo te përmbajtja" : "Skip to content"}
         </a>

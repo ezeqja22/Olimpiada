@@ -5,45 +5,23 @@ import axios from "axios";
 import SearchBar from "./SearchBar";
 import ProblemCard from "./components/feed/ProblemCard";
 import "./SearchWorkspace.css";
-import Layout from "./components/Layout";
-import BackButton from "./components/BackButton";
+import RoutePage from "./components/RoutePage";
+import PaginationControls from "./components/feed/PaginationControls";
+import { UserAvatar } from "./components/problem-detail/commentUi";
+import { subjectLabel } from "./navigation";
+import "./components/feed/ProblemsPage.css";
 import FollowButton from "./components/FollowButton";
-import { getUserInitial, getDisplayName } from "./utils";
-import { InlineMath, BlockMath } from "react-katex";
-import "katex/dist/katex.min.css";
+import { getDisplayName } from "./utils";
 import { useToast } from "./components/ToastProvider";
 import { competitionLabel } from "./competition";
 import { useLanguage } from "./context/LanguageContext";
 
 const API_BASE = process.env.REACT_APP_API_URL || "http://127.0.0.1:8000";
 
-const renderMathContent = (text) => {
-  if (!text) return "";
-
-  const parts = text.split(/(\$\$[\s\S]+?\$\$|\$[\s\S]+?\$)/g);
-
-  return parts.map((part, index) => {
-    if (part.startsWith("$$") && part.endsWith("$$")) {
-      const content = part.slice(2, -2);
-      return (
-        <div key={index} style={{ textAlign: "left", margin: "8px 0" }}>
-          <BlockMath math={content} />
-        </div>
-      );
-    }
-
-    if (part.startsWith("$") && part.endsWith("$")) {
-      const content = part.slice(1, -1);
-      return <InlineMath key={index} math={content} />;
-    }
-
-    return <span key={index}>{part}</span>;
-  });
-};
-
 const SearchResults = () => {
   const location = useLocation();
   const { lang } = useLanguage();
+  const t = (sq, en) => (lang === "sq" ? sq : en);
   const navigate = useNavigate();
 
   const searchParams = useMemo(
@@ -72,7 +50,6 @@ const SearchResults = () => {
   const [activeTab, setActiveTab] = useState("all");
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
-  const [totalResults, setTotalResults] = useState(0);
 
   useEffect(() => {
     if (category === "users") {
@@ -183,7 +160,6 @@ const SearchResults = () => {
           problems: response.data.problems || [],
         });
         setTotalPages(response.data.total_pages || 1);
-        setTotalResults(response.data.total_problems || 0);
 
         if (response.data.problems && response.data.problems.length > 0) {
           await fetchVoteData(response.data.problems);
@@ -195,7 +171,6 @@ const SearchResults = () => {
 
         setSearchResults({ users, problems });
         setTotalPages(1);
-        setTotalResults(users.length + problems.length);
 
         if (problems.length > 0) {
           await fetchVoteData(problems);
@@ -209,10 +184,9 @@ const SearchResults = () => {
 
       setErrorMessage(
         error.response?.data?.detail ||
-          "Something went wrong while loading search results.",
+          t("Provo përsëri pas pak.", "Please try again in a moment."),
       );
       setSearchResults({ users: [], problems: [] });
-      setTotalResults(0);
       setTotalPages(1);
     } finally {
       setLoading(false);
@@ -369,7 +343,7 @@ const SearchResults = () => {
       fetchSearchResults();
     } catch (error) {
       console.error("Error following user:", error);
-      showToast("Error following user", "error");
+      showToast(t("Ndjekja nuk u krye", "Error following user"), "error");
     }
   };
 
@@ -382,7 +356,7 @@ const SearchResults = () => {
       fetchSearchResults();
     } catch (error) {
       console.error("Error unfollowing user:", error);
-      showToast("Error unfollowing user", "error");
+      showToast(t("Ndjekja nuk u hoq", "Error unfollowing user"), "error");
     }
   };
 
@@ -391,7 +365,7 @@ const SearchResults = () => {
       const token = localStorage.getItem("token");
 
       if (!token) {
-        showToast("Please log in to bookmark problems", "error");
+        showToast(t("Hyr në llogari për të ruajtur probleme", "Please log in to bookmark problems"), "error");
         return;
       }
 
@@ -423,7 +397,7 @@ const SearchResults = () => {
     } catch (error) {
       console.error("Error toggling bookmark:", error);
       showToast(
-        "Error updating bookmark: " +
+        t("Problemi nuk u ruajt: ", "Error updating bookmark: ") +
           (error.response?.data?.detail || error.message),
         "error",
       );
@@ -446,7 +420,7 @@ const SearchResults = () => {
       }));
     } catch (error) {
       console.error("Error voting:", error);
-      showToast("Error voting on problem", "error");
+      showToast(t("Vlerësimi nuk u ruajt", "Error voting on problem"), "error");
     }
   };
 
@@ -467,51 +441,50 @@ const SearchResults = () => {
   const users = searchResults.users || [];
   const problems = searchResults.problems || [];
 
-  const displayedTotal = totalResults || users.length + problems.length;
 
   const filterChips = [
     subjects && {
-      label: "Subjects",
+      label: t("Lëndët", "Subjects"),
       value: subjects
         .split(",")
         .map((subject) => subject.trim())
         .filter(Boolean)
+        .map((subject) => subjectLabel(subject, lang))
         .join(", "),
     },
     level && {
-      label: "Level",
+      label: t("Niveli", "Level"),
       value: level,
     },
     competition && {
-      label: "Competition",
+      label: t("Niveli i garës", "Competition level"),
       value: competitionLabel(competition, lang),
     },
     year && {
-      label: "Year",
+      label: t("Viti", "Year"),
       value: year,
     },
     tags && {
-      label: "Tags",
+      label: t("Temat", "Topics"),
       value: tags,
     },
   ].filter(Boolean);
 
-  const hasFilters = filterChips.length > 0;
 
   const tabItems = [
     {
       key: "all",
-      label: "All Results",
+      label: t("Të gjitha", "All"),
       count: users.length + problems.length,
     },
     {
       key: "users",
-      label: "Users",
+      label: t("Përdorues", "People"),
       count: users.length,
     },
     {
       key: "problems",
-      label: "Problems",
+      label: t("Probleme", "Problems"),
       count: problems.length,
     },
   ];
@@ -521,28 +494,27 @@ const SearchResults = () => {
     (activeTab === "users" && users.length > 0) ||
     (activeTab === "problems" && problems.length > 0);
 
-  const pageTitle = query?.trim()
-    ? `Search results for “${query}”`
-    : hasFilters
-      ? "Advanced search results"
-      : "Search results";
+  const pageTitle = query.trim() ? t(`Rezultatet për “${query.trim()}”`, `Results for “${query.trim()}”`) : t("Kërko në Olimpiada", "Search Olimpiada");
+  const shows = (tab) => !errorMessage && (activeTab === "all" || activeTab === tab);
 
-  if (loading) return <Layout showHomeButton={true}><div className="search-workspace"><p role="status">Searching…</p></div></Layout>;
-  return <Layout showHomeButton={true}>
-    <div className="search-workspace">
-      <BackButton fallbackPath="/feed"/>
-      <header className="search-workspace-heading"><span>SEARCH THE COMMUNITY</span><h1>{pageTitle}</h1><SearchBar placeholder="Search users and problems..." initialQuery={query} showAdvanced={true}/></header>
-      <div className="search-workspace-layout">
-        <aside className="search-workspace-filters"><h2>Results</h2><nav aria-label="Result types">{tabItems.map(tab=><button type="button" key={tab.key} onClick={()=>handleTabChange(tab.key)} aria-pressed={activeTab===tab.key}>{tab.label}<span>{tab.count}</span></button>)}</nav>{filterChips.length>0&&<div className="search-workspace-applied"><h2>Applied filters</h2>{filterChips.map(chip=><p key={`${chip.label}-${chip.value}`}><span>{chip.label}</span><strong>{chip.value}</strong></p>)}</div>}</aside>
-        <section className="search-workspace-results"><div className="search-workspace-count">{displayedTotal} result{displayedTotal!==1?'s':''} found</div>
-          {errorMessage&&<div role="alert"><h2>Could not load results</h2><p>{errorMessage}</p></div>}
-          {!errorMessage&&(activeTab==='all'||activeTab==='users')&&users.length>0&&<section><h2 className="search-workspace-label">People</h2>{users.map(user=><article className="search-person" key={user.id}><Link className="search-person-identity" to={currentUser?.id===user.id?'/profile':`/user/${encodeURIComponent(user.username)}`}><span className="search-person-avatar">{user.profile_picture?<img src={user.profile_picture} alt="" loading="lazy"/>:getUserInitial(user.username)}</span><span><strong>{getDisplayName(user.username)}</strong><small>{user.follower_count} follower{user.follower_count!==1?'s':''}</small></span></Link>{currentUser&&currentUser.id!==user.id&&<FollowButton isFollowing={user.is_following} onFollow={()=>handleFollowUser(user.id)} onUnfollow={()=>handleUnfollowUser(user.id)} size="sm" isDeletedUser={user.username?.startsWith('__deleted_user_')}/>} {user.bio&&<p>{user.bio}</p>}</article>)}</section>}
-          {!errorMessage&&(activeTab==='all'||activeTab==='problems')&&problems.length>0&&<section><h2 className="search-workspace-label">Problems</h2>{problems.map(problem=><ProblemCard key={problem.id} problem={problem} problemHref={`/problem/${problem.id}?from=search&q=${encodeURIComponent(query)}&searchTab=${activeTab}`} currentUser={currentUser} voteData={voteData} bookmarkData={{[problem.id]:{isBookmarked:!!bookmarkData[problem.id]}}} showFollow={false} onVote={handleVote} onBookmark={handleBookmark}/>)}</section>}
-          {!errorMessage&&!hasVisibleResults&&<div className="search-workspace-empty"><h2>No results found</h2><p>Try another keyword or remove an advanced filter.</p></div>}
-          {!errorMessage&&totalPages>1&&<nav className="search-workspace-pagination" aria-label="Search result pages"><button onClick={()=>handlePageChange(currentPage-1)} disabled={currentPage===1}>Previous</button><span>Page {currentPage} of {totalPages}</span><button onClick={()=>handlePageChange(currentPage+1)} disabled={currentPage===totalPages}>Next</button></nav>}
-        </section>
-      </div>
+  return <RoutePage>
+    <div className="route-wrap route-body search-page">
+      <h1>{pageTitle}</h1>
+      <SearchBar placeholder={t("Kërko problem, përdorues ose temë", "Search problems, people or topics")} initialQuery={query} />
+      {filterChips.length > 0 && <dl className="search-filters-used">{filterChips.map((chip) => <div key={chip.label}><dt>{chip.label}</dt><dd>{chip.value}</dd></div>)}</dl>}
+      <nav className="route-tabs search-tabs" aria-label={t("Lloji i rezultateve", "Result types")}>{tabItems.map((tab) => <button type="button" key={tab.key} onClick={() => handleTabChange(tab.key)} aria-pressed={activeTab === tab.key}>{tab.label}{!loading && <span>{tab.count}</span>}</button>)}</nav>
+      {loading ? <p role="status">{t("Duke kërkuar…", "Searching…")}</p> : <>
+        {errorMessage && <div role="alert" className="problems-empty"><h2>{t("Kërkimi nuk u krye", "The search did not work")}</h2><p>{errorMessage}</p></div>}
+        {shows("users") && users.length > 0 && <section><h2 className="search-heading">{t("Përdorues", "People")}</h2>{users.map((user) => <article className="search-person" key={user.id}>
+          <Link to={currentUser?.id === user.id ? "/profile" : `/user/${encodeURIComponent(user.username)}`}><UserAvatar user={user} size={52} /><span><strong>{getDisplayName(user.username)}</strong><small>{user.follower_count} {user.follower_count === 1 ? t("ndjekës", "follower") : t("ndjekës", "followers")}</small></span></Link>
+          {currentUser && currentUser.id !== user.id && <FollowButton isFollowing={user.is_following} onFollow={() => handleFollowUser(user.id)} onUnfollow={() => handleUnfollowUser(user.id)} size="sm" isDeletedUser={user.username?.startsWith("__deleted_user_")} />}
+          {user.bio && <p>{user.bio}</p>}
+        </article>)}</section>}
+        {shows("problems") && problems.length > 0 && <section><h2 className="search-heading">{t("Probleme", "Problems")}</h2>{problems.map((problem) => <ProblemCard key={problem.id} problem={problem} problemHref={`/problem/${problem.id}?from=search&q=${encodeURIComponent(query)}&searchTab=${activeTab}`} currentUser={currentUser} voteData={voteData} bookmarkData={{ [problem.id]: { isBookmarked: !!bookmarkData[problem.id] } }} showFollow={false} onVote={handleVote} onBookmark={handleBookmark} />)}</section>}
+        {!errorMessage && !hasVisibleResults && <div className="problems-empty"><h2>{t("Asnjë rezultat", "No results")}</h2><p>{t("Provo një fjalë tjetër ose hiq një filtër.", "Try another word or remove a filter.")}</p></div>}
+        {!errorMessage && <PaginationControls currentPage={currentPage} totalPages={totalPages} onPageChange={handlePageChange} />}
+      </>}
     </div>
-  </Layout>;
+  </RoutePage>;
 };
 export default SearchResults;

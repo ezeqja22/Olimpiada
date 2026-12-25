@@ -54,18 +54,6 @@
 .route-photo figcaption { margin-top:10px; font-size:.94rem; }
 .route-copy p { max-width:25em; margin:16px 0 20px; }
 
-.home-try { display:grid; grid-template-columns:5fr 6fr; gap:clamp(32px,7vw,100px); align-items:center; padding-block:clamp(56px,8vw,110px); }
-.home-try > div > p { max-width:26em; margin-top:16px; }
-.home-practice { padding:clamp(20px,3vw,36px); background:var(--sun); border-radius:6px; }
-.home-practice svg { display:block; width:100%; margin-bottom:12px; }
-.home-found { transform-box:fill-box; transform-origin:center; animation:home-found .5s cubic-bezier(.16,1,.3,1); }
-@keyframes home-found { from { opacity:0; transform:scale(.4); } }
-@media (prefers-reduced-motion:reduce) { .home-found { animation:none; } }
-.home-route .home-practice h2 { font-size:1.6rem; letter-spacing:-.02em; }
-.home-practice p { margin-top:10px; }
-.home-practice button { min-height:46px; margin-top:18px; padding:10px 20px; border:0; border-radius:6px; background:var(--pine); color:var(--snow); font:600 16px/1.3 var(--route-font); cursor:pointer; }
-.home-practice button:hover { background:var(--deep); }
-
 .home-mentors { background:var(--mist); padding-block:clamp(48px,7vw,90px); }
 .home-mentors .route-wrap { display:grid; grid-template-columns:5fr 7fr; gap:clamp(32px,6vw,80px); }
 .home-mentors header p { margin:16px 0 18px; }
@@ -101,5 +89,5 @@
   .home-hero .home-cms-image { margin-bottom:0; }
   .home-subjects nav { display:grid; grid-template-columns:1fr 1fr; width:100%; gap:4px 20px; }
   .home-subjects a { justify-self:start; }
-  .home-try, .home-mentors .route-wrap, .home-help { grid-template-columns:minmax(0,1fr); }
+  .home-mentors .route-wrap, .home-help { grid-template-columns:minmax(0,1fr); }
 }

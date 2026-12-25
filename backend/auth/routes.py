@@ -8,7 +8,7 @@ import time
 from typing import List, Optional
 
 from fastapi import APIRouter, BackgroundTasks, Body, Depends, File, Form, HTTPException, Query, UploadFile
-from sqlalchemy import case, func, or_
+from sqlalchemy import and_, case, func, or_
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, contains_eager, joinedload, selectinload
 
@@ -29,7 +29,7 @@ from auth.schemas import (
     CommentResponse, ThreadedCommentResponse, VoteCreate, VoteResponse,
     VoteStatusResponse, NotificationPreferencesCreate,
     NotificationPreferencesResponse, NotificationResponse,
-    ForumCreate, ForumUpdate, Forum as ForumSchema,
+    ForumCreate, ForumPreview, ForumUpdate, Forum as ForumSchema, PublicUser,
     ForumMembership as ForumMembershipSchema, ForumMessageCreate,
     ForumMessage as ForumMessageSchema, ForumInvitationCreate,
     ForumInvitation as ForumInvitationSchema,
@@ -349,6 +349,35 @@ def describe_forums(forums: List[Forum], user: User, db: Session) -> List[ForumS
         item.has_pending_request = forum.id in pending
         result.append(item)
     return result
+
+
+def add_chat_previews(forums: List[ForumSchema], user: User, db: Session) -> List[ForumSchema]:
+    """Add the newest message and how many messages the member has not seen, in two queries.
+
+    A member has seen a forum until the last sign that they had it open (or until they joined).
+    """
+    ids = [forum.id for forum in forums]
+    newest = db.query(func.max(ForumMessage.id)).filter(
+        ForumMessage.forum_id.in_(ids)).group_by(ForumMessage.forum_id)
+    previews = {message.forum_id: ForumPreview(
+        author=message.author.username, message_type=message.message_type or "text", created_at=message.created_at,
+        text="" if message.message_type in ("image", "problem") else " ".join(message.content.split())[:140])
+        for message in db.query(ForumMessage).options(selectinload(ForumMessage.author)).filter(
+            ForumMessage.id.in_(newest.scalar_subquery()))}
+    seen_until = func.coalesce(UserOnlineStatus.last_heartbeat, ForumMembership.joined_at)
+    unread = dict(db.query(ForumMessage.forum_id, func.count(ForumMessage.id)).join(
+        ForumMembership, and_(ForumMembership.forum_id == ForumMessage.forum_id,
+                              ForumMembership.user_id == user.id, ForumMembership.is_active.is_(True))
+    ).outerjoin(
+        UserOnlineStatus, and_(UserOnlineStatus.forum_id == ForumMessage.forum_id,
+                               UserOnlineStatus.user_id == user.id)
+    ).filter(
+        ForumMessage.forum_id.in_(ids), ForumMessage.author_id != user.id, ForumMessage.created_at > seen_until
+    ).group_by(ForumMessage.forum_id).all())
+    for forum in forums:
+        forum.last_message = previews.get(forum.id)
+        forum.unread_count = unread.get(forum.id, 0)
+    return forums
 
 
 def remove_forum(forum: Forum, actor: User, background: BackgroundTasks, db: Session):
@@ -1938,7 +1967,7 @@ def get_my_forums(
     forums = db.query(Forum).filter(
         or_(Forum.creator_id == current_user.id, Forum.id.in_(joined))
     ).order_by(Forum.id).all()
-    return describe_forums(forums, current_user, db)
+    return add_chat_previews(describe_forums(forums, current_user, db), current_user, db)
 
 @router.get("/forums/{forum_id}", response_model=ForumSchema)
 def get_forum(
@@ -2100,11 +2129,17 @@ def get_messages(
 ):
     """Get messages from a forum"""
     get_readable_forum(forum_id, current_user, db, "Must be a member to view private forum messages")
-    return db.query(ForumMessage).options(
+    messages = db.query(ForumMessage).options(
         selectinload(ForumMessage.author)
     ).filter(
         ForumMessage.forum_id == forum_id
     ).order_by(ForumMessage.created_at.desc(), ForumMessage.id.desc()).offset(skip).limit(limit).all()
+    replies = dict(db.query(ForumReply.parent_message_id, func.count(ForumReply.id)).filter(
+        ForumReply.parent_message_id.in_([message.id for message in messages]), ForumReply.is_deleted.is_(False)
+    ).group_by(ForumReply.parent_message_id).all())
+    for message in messages:
+        message.reply_count = replies.get(message.id, 0)
+    return messages
 
 @router.put("/forums/{forum_id}/messages/{message_id}")
 def edit_message(
@@ -2652,6 +2687,7 @@ def mark_user_online(
         UserOnlineStatus.forum_id == forum_id
     ).first()
     
+    last_seen = online_status.last_heartbeat if online_status else None
     if online_status:
         online_status.last_heartbeat = datetime.utcnow()
         online_status.is_online = True
@@ -2666,7 +2702,8 @@ def mark_user_online(
     
     db.commit()
     
-    return {"message": "Marked as online"}
+    # The chat marks the messages that arrived after this moment as new.
+    return {"message": "Marked as online", "last_seen": last_seen}
 
 @router.delete("/forums/{forum_id}/online")
 def mark_user_offline(
@@ -2681,6 +2718,9 @@ def mark_user_offline(
     ).first()
     
     if online_status:
+        # Everything until this moment was on the member's screen.
+        if online_status.is_online:
+            online_status.last_heartbeat = datetime.utcnow()
         online_status.is_online = False
         db.commit()
     
@@ -2718,15 +2758,16 @@ def get_online_count(
             user_status.is_online = False
     
     # Count online users (active within last 1 minute)
-    online_count = db.query(UserOnlineStatus).filter(
+    online = db.query(User).join(UserOnlineStatus, UserOnlineStatus.user_id == User.id).filter(
         UserOnlineStatus.forum_id == forum_id,
         UserOnlineStatus.is_online == True,
         UserOnlineStatus.last_heartbeat > cutoff_time
-    ).count()
+    ).order_by(User.username).all()
+    members = [PublicUser.model_validate(member) for member in online]
     
     db.commit()
     
-    return {"online_count": online_count}
+    return {"online_count": len(members), "members": members}
 
 @router.post("/forums/{forum_id}/typing")
 def set_typing_status(

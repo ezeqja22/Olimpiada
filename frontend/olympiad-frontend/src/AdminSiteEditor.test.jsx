@@ -15,11 +15,11 @@ beforeEach(()=>{
 
 test("admin can edit and save bilingual homepage copy",async()=>{
   render(<MemoryRouter><AdminSiteEditor/></MemoryRouter>);
-  expect(await screen.findByRole("heading",{name:"Përmbajtja e Website-it"})).toBeInTheDocument();
+  expect(await screen.findByRole("heading",{name:"Përmbajtja e faqes"})).toBeInTheDocument();
   await waitFor(()=>expect(axios.get).toHaveBeenCalled());
   const sqTitle = screen.getByLabelText(/Titulli \(SQ\)/);
   fireEvent.change(sqTitle,{target:{value:"Titull provë"}});
-  fireEvent.click(screen.getByRole("button",{name:"EN"}));
+  fireEvent.click(screen.getByRole("button",{name:"English"}));
   fireEvent.change(screen.getByLabelText(/Titulli \(EN\)/),{target:{value:"Test heading"}});
   fireEvent.click(screen.getByRole("button",{name:"Ruaj ndryshimet"}));
   await waitFor(()=>expect(axios.put).toHaveBeenCalledWith(

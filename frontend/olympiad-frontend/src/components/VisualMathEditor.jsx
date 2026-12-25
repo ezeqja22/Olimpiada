@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import katex from "katex";
 import "katex/dist/katex.min.css";
+import { useLanguage } from "../context/LanguageContext";
 import "../visualMath.css";
 
 /**
@@ -10,9 +11,11 @@ import "../visualMath.css";
 export default function VisualMathEditor({
   value = "",
   onChange,
-  placeholder = "Shkruaj këtu problemin...",
+  placeholder = "",
   minHeight = 170,
 }) {
+  const { lang } = useLanguage();
+  const t = (sq, en) => (lang === "sq" ? sq : en);
   const editor = useRef(null);
   const [mode, setMode] = useState("");
   const [first, setFirst] = useState("a");
@@ -122,15 +125,15 @@ export default function VisualMathEditor({
 
   return (
     <div className="vme">
-      <div className="vme-toolbar" aria-label="Simbolet matematikore">
+      <div className="vme-toolbar" aria-label={t("Simbolet matematikore", "Mathematical symbols")}>
         {symbols.map(([symbol, latex]) => (
           <button key={latex} type="button" title={symbol}
             onMouseDown={(event) => event.preventDefault()}
             onClick={() => insert(latex)}>{symbol}</button>
         ))}
         {[
-          ["fraction", "Thyesë a/b"], ["power", "Fuqi"],
-          ["index", "Indeks"], ["root", "Rrënjë"], ["sum", "Shumë"],
+          ["fraction", t("Thyesë", "Fraction")], ["power", t("Fuqi", "Power")],
+          ["index", t("Indeks", "Index")], ["root", t("Rrënjë", "Root")], ["sum", t("Shumë", "Sum")],
         ].map(([id, label]) => (
           <button key={id} type="button"
             onMouseDown={(event) => event.preventDefault()}
@@ -139,21 +142,21 @@ export default function VisualMathEditor({
       </div>
       {mode && (
         <div className="vme-formula-tool">
-          <label>{mode === "root" ? "Nën rrënjë" : "Vlera e parë"}
+          <label>{mode === "root" ? t("Nën rrënjë", "Under the root") : t("Vlera e parë", "First value")}
             <input value={first} onChange={(event) => setFirst(event.target.value)} />
           </label>
           {mode !== "root" && (
-            <label>{mode === "fraction" ? "Emëruesi" : mode === "power" ? "Eksponenti" : mode === "index" ? "Indeksi" : "Kufiri sipër"}
+            <label>{mode === "fraction" ? t("Emëruesi", "Denominator") : mode === "power" ? t("Eksponenti", "Exponent") : mode === "index" ? t("Indeksi", "Index") : t("Kufiri i sipërm", "Upper limit")}
               <input value={second} onChange={(event) => setSecond(event.target.value)} />
             </label>
           )}
           <button type="button" className="vme-insert"
             onMouseDown={(event) => event.preventDefault()}
-            onClick={insertFormula}>Shto formulën</button>
+            onClick={insertFormula}>{t("Shto formulën", "Add formula")}</button>
         </div>
       )}
       <div ref={editor} className="vme-canvas" contentEditable role="textbox"
-        aria-label="Editor vizual matematikor" aria-multiline="true"
+        aria-label={t("Teksti me formula", "Text with formulas")} aria-multiline="true"
         data-placeholder={placeholder} style={{ minHeight }}
         suppressContentEditableWarning
         onInput={() => onChange(serialize())}
@@ -183,7 +186,7 @@ export default function VisualMathEditor({
           onChange(serialize());
         }}
       />
-      <p className="vme-hint">Shkruaj normalisht dhe përdor simbolet për formula. LaTeX ruhet automatikisht; kliko dy herë mbi një formulë për ta hequr.</p>
+      <p className="vme-hint">{t("Kliko dy herë mbi një formulë për ta hequr.", "Double-click a formula to remove it.")}</p>
       {error && <p className="vme-error" role="alert">{error}</p>}
     </div>
   );

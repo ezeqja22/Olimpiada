@@ -3,28 +3,17 @@ import { Link } from "react-router-dom";
 import axios from "axios";
 import { useAuth } from "./context/AuthContext";
 import SitePageIntro from "./components/SitePageIntro";
-import "./phase1.css";
-import "./ResourceWorkspace.css";
+import SectionIntro from "./components/SectionIntro";
+import { competitionLabel } from "./competition";
+import { subjectLabel } from "./navigation";
+import { dateTime } from "./dates";
+import "./Learning.css";
 import MathRenderer from "./MathRenderer";
 import { useLanguage } from "./context/LanguageContext";
-import "./ExploreWorkspace.css";
 const API = process.env.REACT_APP_API_URL || "http://127.0.0.1:8000";
 const authHeaders = () => ({
   Authorization: "Bearer " + localStorage.getItem("token"),
 });
-function Header({ contentKey, title, description, embedded=false }) {
-  const {lang}=useLanguage();
-  return (
-    <SitePageIntro
-      contentKey={contentKey}
-      kicker="Olimpiada.al"
-      title={title}
-      subtitle={description}
-      actionTo={embedded?undefined:"/learning?tab=materials"}
-      actionLabel={lang==="en"?"View materials":"Shiko materialet"}
-    />
-  );
-}
 export function Explore() {
   const {lang}=useLanguage();const sq=lang==='sq';
   const [forums, setForums] = useState([]);
@@ -54,20 +43,23 @@ export function Explore() {
     };
   }, [retry]);
   const canForum = !!currentUser;
-  return <main className="explore-workspace">
+  return <main className="explore-page">
     <SitePageIntro contentKey="page_explore" title={sq?'Eksploro Olimpiada':'Explore Olimpiada'} subtitle={sq?'Probleme, diskutime dhe materiale mësimore.':'Problems, discussions and learning materials.'}/>
-    <nav className="explore-paths" aria-label={sq?'Zgjidh aktivitetin':'Choose an activity'}>{[
+    <div className="route-wrap route-body">
+    <ul className="route-rows explore-paths">{[
       ['/feed',sq?'Zgjidh probleme':'Solve problems',sq?'Shfleto sipas lëndës dhe diskuto zgjidhjet.':'Browse by subject and discuss solutions.'],
-      ['/courses',sq?'Materiale dhe teste':'Materials and tests',sq?'Lexo materialet dhe provo njohuritë.':'Read materials and test your understanding.'],
-      ['/tutoring',sq?'Mentorim':'Tutoring',sq?'Gjej një mësues sipas lëndës.':'Find a tutor by subject.']
-    ].map(([to,title,description],index)=><Link key={to} to={to}><span>{String(index+1).padStart(2,'0')}</span><div><h2>{title} <span aria-hidden="true">↗</span></h2><p>{description}</p></div></Link>)}</nav>
-    {status==='loading'&&<p role="status">{sq?'Duke ngarkuar…':'Loading…'}</p>}{status==='error'&&<div role="alert"><p>{sq?'Përmbledhja nuk u ngarkua.':'Could not load this overview.'}</p><button onClick={()=>setRetry(x=>x+1)}>{sq?'Provo përsëri':'Retry'}</button></div>}
-    {status==='ready'&&<div className="explore-columns"><section className="explore-weekly"><span>{sq?'Sfida e javës':'Weekly challenge'}</span><h2>{weekly?weekly.title:(sq?'Problema e javës':'Problem of the week')}</h2>{weekly?<><div className="explore-statement"><MathRenderer text={weekly.description}/></div><small>{weekly.subject} · {weekly.level}</small></>:<p>{sq?'Problema e javës nuk është publikuar ende.':'The next weekly problem has not been published yet.'}</p>}<Link to="/weekly">{sq?'Hap sfidën e javës':'Open the weekly challenge'} →</Link></section>
-      <section className="explore-community"><header><h2>{sq?'Forume publike':'Public forums'}</h2><Link to="/forums">{sq?'Të gjitha':'View all'} →</Link></header>{forums.map(f=><Link className="explore-forum" key={f.id} to={canForum?'/forum/'+f.id:'/forums'}><small>{f.subject}</small><strong>{f.title}</strong><span aria-hidden="true">↗</span></Link>)}{!forums.length&&<p>{sq?'Ende nuk ka forume publike.':'No public forums yet.'}</p>}</section>
+      ['/learning?tab=materials',sq?'Materiale dhe teste':'Materials and tests',sq?'Lexo materialet dhe provo njohuritë.':'Read materials and test your understanding.'],
+      ['/olympiads',sq?'Olimpiadat':'Olympiads',sq?'Shiko fazat e çdo gare dhe si merret pjesë.':'See the stages of each competition and how to take part.'],
+      ['/learning?tab=tutoring',sq?'Mësim individual':'Tutoring',sq?'Gjej një mësues sipas lëndës.':'Find a tutor by subject.']
+    ].map(([to,title,description])=><li key={to}><h2><Link to={to}>{title}</Link></h2><p>{description}</p></li>)}</ul>
+    {status==='loading'&&<p role="status">{sq?'Duke ngarkuar…':'Loading…'}</p>}{status==='error'&&<p role="alert">{sq?'Përmbledhja nuk u ngarkua.':'Could not load this overview.'} <button className="route-text-button" onClick={()=>setRetry(x=>x+1)}>{sq?'Provo përsëri':'Retry'}</button></p>}
+    {status==='ready'&&<div className="route-columns"><section><h2>{sq?'Problema e javës':'Problem of the week'}</h2>{weekly?<><h3>{weekly.title}</h3><MathRenderer text={weekly.description}/><p className="route-note">{[subjectLabel(weekly.subject,lang),competitionLabel(weekly.competition_level,lang)||weekly.level].filter(Boolean).join(', ')}</p><Link className="route-button" to="/weekly">{sq?'Provo ta zgjidhësh':'Try to solve it'}</Link></>:<p>{sq?'Problema e radhës nuk është publikuar ende.':'The next weekly problem has not been published yet.'}</p>}</section>
+      <aside className="route-aside"><section><h2>{sq?'Forume publike':'Public forums'}</h2>{forums.length?<ul className="route-rows">{forums.map(f=><li key={f.id}><Link to={canForum?'/forum/'+f.id:'/forums'}>{f.title}</Link></li>)}</ul>:<p>{sq?'Ende nuk ka forume publike.':'No public forums yet.'}</p>}</section></aside>
     </div>}
+    </div>
   </main>;
 }
-export function Learning({embedded=false}) {
+export function Learning() {
   const {lang}=useLanguage(),t=(sq,en)=>lang==="en"?en:sq;
   const [rows, setRows] = useState([]);
   const [error, setError] = useState("");
@@ -92,20 +84,18 @@ export function Learning({embedded=false}) {
       live = false;
     };
   }, [retry]);
-  return (
-    <main className="resource-workspace">
-      <Header contentKey="page_materials" embedded={embedded} title={t("Biblioteka mësimore","Learning resources")} description={t("Materiale mësimore për përdoruesit e regjistruar.","Resources for registered learners.")} />
-      <div className="resource-workspace-layout" style={embedded?{gridTemplateColumns:"minmax(0,1fr)"}:undefined}>{!embedded&&<aside className="resource-navigation"><h2>{t("Mësimi","Learning")}</h2><Link to="/learning?tab=materials">{t("Materiale & teste","Materials & tests")} →</Link><Link to="/learning?tab=tutoring">{t("Mentorim individual","Tutoring")} →</Link><Link to="/weekly">{t("Sfida e javës","Weekly challenge")} →</Link><p>{rows.length} {t("materiale të publikuara","published resources")}</p></aside>}<section className="resource-library" aria-label={t("Materialet","Resources")}>
-        {loading&&<p role="status">{t("Duke ngarkuar…","Loading…")}</p>}
-        {error&&<p role="alert">{error} <button onClick={()=>setRetry(x=>x+1)}>{t("Riprovo","Retry")}</button></p>}
-        {rows.map((r,index)=><details className="resource-document" key={r.id} open={rows.length===1?true:undefined}><summary><span className="resource-number">{String(index+1).padStart(2,'0')}</span><span><small>{r.kind.toUpperCase()} · {r.subject}</small><strong>{r.title}</strong>{r.scheduled_at&&<time dateTime={r.scheduled_at}>{new Date(r.scheduled_at).toLocaleString(lang==="en"?"en-GB":"sq-AL")}</time>}</span><span className="resource-expand" aria-hidden="true">+</span></summary><div className="resource-document-body">{r.kind==='meet'&&/^https:\/\/meet\.google\.com\//.test(r.body.trim())?<a href={r.body.trim()} target="_blank" rel="noopener noreferrer" className="resource-primary">{t("Bashkohu në Google Meet","Join Google Meet")} ↗</a>:<p>{r.body}</p>}</div></details>)}
-        {rows.length===0&&!error&&!loading&&<div className="resource-empty"><h2>{t("Ende nuk ka materiale të publikuara.","No resources published yet.")}</h2><p>{t("Shiko materialet dhe testet në seksionin e mësimit.","See materials and tests in the learning hub.")}</p><Link to="/learning?tab=materials">{t("Materiale & teste","Materials & tests")} →</Link></div>}
-      </section></div>
-    </main>
-  );
+  const meeting = (row) => row.kind === "meet" && /^https:\/\/meet\.google\.com\//.test(row.body.trim());
+  return <section>
+    <SectionIntro contentKey="page_materials" title={t("Burime mësimore","Learning resources")} subtitle={t("Materiale për përdoruesit e regjistruar.","Resources for registered learners.")}/>
+    {loading&&<p role="status">{t("Duke ngarkuar…","Loading…")}</p>}
+    {error&&<p role="alert">{error} <button className="route-text-button" onClick={()=>setRetry(x=>x+1)}>{t("Riprovo","Retry")}</button></p>}
+    <div className="route-rows">{rows.map(r=><details className="resource" key={r.id} open={rows.length===1?true:undefined}><summary><strong>{r.title}</strong><span className="route-note">{[subjectLabel(r.subject,lang),r.scheduled_at&&dateTime(r.scheduled_at,lang)].filter(Boolean).join(", ")}</span></summary>
+      {meeting(r)?<a href={r.body.trim()} target="_blank" rel="noopener noreferrer" className="route-button">{t("Bashkohu në Google Meet","Join Google Meet")}</a>:<p>{r.body}</p>}</details>)}</div>
+    {rows.length===0&&!error&&!loading&&<><p>{t("Ende nuk ka burime të publikuara.","No resources published yet.")}</p><Link className="route-link" to="/learning?tab=materials">{t("Shiko materialet dhe testet","See materials and tests")}</Link></>}
+  </section>;
 }
 
-export function Tutoring({embedded=false}) {
+export function Tutoring() {
   const {lang}=useLanguage(),t=(sq,en)=>lang==="en"?en:sq;
   const [subject, setSubject] = useState("");
   const [teachers, setTeachers] = useState([]);
@@ -151,30 +141,16 @@ export function Tutoring({embedded=false}) {
       setResult(t("Kërkesa nuk mund të dërgohet.","Request could not be sent."));
     }
   };
-  return (
-    <main className="resource-workspace">
-      <Header contentKey="page_tutoring" embedded={embedded} title={t("Seanca individuale","One-to-one tutoring")} description={t("Zgjidh lëndën dhe profesorin, më pas kërko konfirmimin e administratorit.","Choose a subject and tutor, then request administrator confirmation.")}/>
-      {loading&&<p role="status">{t("Duke ngarkuar mësuesit…","Loading tutors…")}</p>}
-      {loadError&&<p role="alert">{t("Mësuesit nuk u ngarkuan.","Tutors could not load.")} <button onClick={()=>setRetry(x=>x+1)}>{t("Riprovo","Retry")}</button></p>}
-      <form className="tutoring-workspace" onSubmit={submit}>
-        <section className="tutoring-directory"><span className="resource-kicker">{t("01 / ZGJIDH PROFESORIN","01 / CHOOSE A TUTOR")}</span><label>{t("Lënda","Subject")}<input placeholder={t("P.sh. Mathematics","e.g. Mathematics")} value={subject} onChange={e=>{setSubject(e.target.value);setTeacher("");}} list="p1-subjects" required/></label><datalist id="p1-subjects">{subjects.map(s=><option key={s} value={s}/>)}</datalist>
-          <div className="tutoring-teachers">{teachers.filter(t=>!subject||t.subject===subject).map((t,index)=><button type="button" key={`${t.teacher_id}-${t.subject}`} aria-pressed={String(teacher)===String(t.teacher_id)&&subject===t.subject} onClick={()=>{setSubject(t.subject);setTeacher(String(t.teacher_id));}}><span className="resource-number">{String(index+1).padStart(2,'0')}</span><span><strong>{t.teacher}</strong><small>{t.subject}</small></span><span aria-hidden="true">→</span></button>)}</div>
-          {!loading&&!loadError&&teachers.length===0&&<p className="resource-empty">{t("Nuk u gjetën profesorë për këtë lëndë.","No tutors found for this subject.")}</p>}
-        </section>
-        <aside className="tutoring-request"><span className="resource-kicker">{t("02 / KËRKESA JOTE","02 / YOUR REQUEST")}</span><h2>{t("Kërko një seancë","Request a session")}</h2><label>{t("Profesori","Tutor")}<select value={teacher} onChange={e=>setTeacher(e.target.value)} required><option value="">{t("Zgjidh profesorin","Choose tutor")}</option>{teachers.filter(t=>t.subject===subject).map(t=><option value={t.teacher_id} key={t.teacher_id}>{t.teacher}</option>)}</select></label><label>{t("Mesazh (opsional)","Message (optional)")}<textarea rows={6} value={message} onChange={e=>setMessage(e.target.value)}/></label><p>{t("Administratori shqyrton kërkesën dhe konfirmon seancën.","The administrator reviews the request and confirms the session.")}</p><button className="resource-primary" disabled={!teacher} type="submit">{t("Dërgo kërkesë te administratori","Send request to administrator")}</button>{result&&<p role="status">{result}</p>}</aside>
-      </form>
-    </main>
-  );
-}
-
-function ContentItem({ title, subtitle, url }) {
-  return (
-    <article className="p1-card p1-item">
-      <h3>{title}</h3>
-      <p>{subtitle}</p>
-      <Link className="p1-btn" to={url}>
-        Hap
-      </Link>
-    </article>
-  );
+  return <section>
+    <SectionIntro contentKey="page_tutoring" title={t("Seanca individuale","One-to-one tutoring")} subtitle={t("Zgjidh lëndën dhe mësuesin. Administratori e konfirmon seancën.","Choose a subject and tutor. The administrator confirms the session.")}/>
+    {loading&&<p role="status">{t("Duke ngarkuar mësuesit…","Loading tutors…")}</p>}
+    {loadError&&<p role="alert">{t("Mësuesit nuk u ngarkuan.","Tutors could not load.")} <button className="route-text-button" onClick={()=>setRetry(x=>x+1)}>{t("Riprovo","Retry")}</button></p>}
+    <form className="route-columns tutoring" onSubmit={submit}>
+      <div><label className="route-field">{t("Lënda","Subject")}<input placeholder={t("P.sh. Mathematics","e.g. Mathematics")} value={subject} onChange={e=>{setSubject(e.target.value);setTeacher("");}} list="tutoring-subjects" required/></label><datalist id="tutoring-subjects">{subjects.map(s=><option key={s} value={s}>{subjectLabel(s,lang)}</option>)}</datalist>
+        <ul className="route-rows tutors">{teachers.filter(row=>!subject||row.subject===subject).map(row=><li key={`${row.teacher_id}-${row.subject}`}><button type="button" aria-pressed={String(teacher)===String(row.teacher_id)&&subject===row.subject} onClick={()=>{setSubject(row.subject);setTeacher(String(row.teacher_id));}}><strong>{row.teacher}</strong><span>{subjectLabel(row.subject,lang)}</span></button></li>)}</ul>
+        {!loading&&!loadError&&teachers.length===0&&<p>{t("Nuk u gjet asnjë mësues për këtë lëndë.","No tutors found for this subject.")}</p>}
+      </div>
+      <div className="route-form tutoring-request"><h3>{t("Kërko një seancë","Request a session")}</h3><label className="route-field">{t("Mësuesi","Tutor")}<select value={teacher} onChange={e=>setTeacher(e.target.value)} required><option value="">{t("Zgjidh mësuesin","Choose tutor")}</option>{teachers.filter(row=>row.subject===subject).map(row=><option value={row.teacher_id} key={row.teacher_id}>{row.teacher}</option>)}</select></label><label className="route-field">{t("Mesazh (opsional)","Message (optional)")}<textarea rows={5} value={message} onChange={e=>setMessage(e.target.value)}/></label><button className="route-button" disabled={!teacher} type="submit">{t("Dërgo kërkesën","Send request")}</button>{result&&<p role="status">{result}</p>}</div>
+    </form>
+  </section>;
 }

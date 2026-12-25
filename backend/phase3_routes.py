@@ -2,7 +2,7 @@
 from datetime import date, datetime
 from fastapi import APIRouter, Depends, Form, HTTPException
 from pydantic import BaseModel, Field
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, aliased
 from sqlalchemy.exc import IntegrityError
 from database import get_db
 from auth.dependencies import get_current_user, get_verified_user
@@ -274,14 +274,17 @@ def create_parent_link(data:ProgressData,user:User=Depends(get_verified_user),db
 @router.get("/admin/parent-links")
 def admin_parent_links(user:User=Depends(get_verified_user),db:Session=Depends(get_db)):
     require_admin(user)
-    return [{"id":l.id,"parent_id":l.parent_id,"student_id":l.student_id,
-             "status":l.status} for l in db.query(ParentStudentLink)
-            .order_by(ParentStudentLink.id.desc()).limit(200).all()]
+    parent,student=aliased(User),aliased(User)
+    links=db.query(ParentStudentLink,parent.username,student.username).join(
+        parent,parent.id==ParentStudentLink.parent_id).join(student,student.id==ParentStudentLink.student_id)
+    return [{"id":l.id,"parent_id":l.parent_id,"student_id":l.student_id,"parent":parent_name,"student":student_name,
+             "status":l.status} for l,parent_name,student_name in links.order_by(ParentStudentLink.id.desc()).limit(200).all()]
 
 @router.get("/parent/links")
 def parent_links(user:User=Depends(get_verified_user),db:Session=Depends(get_db)):
-    links=db.query(ParentStudentLink).filter_by(parent_id=user.id).all()
-    return [{"id":l.id,"student_id":l.student_id,"status":l.status} for l in links]
+    links=db.query(ParentStudentLink,User.username).join(User,User.id==ParentStudentLink.student_id).filter(
+        ParentStudentLink.parent_id==user.id).order_by(ParentStudentLink.id).all()
+    return [{"id":l.id,"student_id":l.student_id,"student":name,"status":l.status} for l,name in links]
 
 @router.post("/parent/links/{link_id}/accept")
 def accept_parent(link_id:int,user:User=Depends(get_verified_user),db:Session=Depends(get_db)):
@@ -292,8 +295,9 @@ def accept_parent(link_id:int,user:User=Depends(get_verified_user),db:Session=De
 
 @router.get("/student/parent-links")
 def student_links(user:User=Depends(get_verified_user),db:Session=Depends(get_db)):
-    return [{"id":l.id,"parent_id":l.parent_id,"status":l.status}
-            for l in db.query(ParentStudentLink).filter_by(student_id=user.id).all()]
+    links=db.query(ParentStudentLink,User.username).join(User,User.id==ParentStudentLink.parent_id).filter(
+        ParentStudentLink.student_id==user.id).order_by(ParentStudentLink.id).all()
+    return [{"id":l.id,"parent_id":l.parent_id,"parent":name,"status":l.status} for l,name in links]
 
 @router.post("/student/parent-links/{link_id}/approve")
 def approve_parent(link_id:int,approve:bool,user:User=Depends(get_verified_user),

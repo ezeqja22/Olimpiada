@@ -15,10 +15,10 @@ function open(state={}){render(<MemoryRouter initialEntries={[{pathname:'/verify
 async function verify(){fireEvent.change(screen.getByLabelText('Verification code'),{target:{value:'123456'}});fireEvent.click(screen.getByRole('button',{name:'Verify email'}));await screen.findByRole('heading',{name:'Email verified'});}
 test('verification refreshes the authenticated user before offering the protected destination',async()=>{
  axios.post.mockResolvedValue({status:200});loginWithToken.mockResolvedValue({id:1});open({token:'synthetic-session'});await verify();
- expect(loginWithToken).toHaveBeenCalledWith('synthetic-session');expect(screen.getByRole('link',{name:'Continue →'})).toHaveAttribute('href','/courses');
+ expect(loginWithToken).toHaveBeenCalledWith('synthetic-session');expect(screen.getByRole('link',{name:'Continue'})).toHaveAttribute('href','/courses');
 });
 test('verification without a session offers sign in instead of sending users to a protected page',async()=>{
- axios.post.mockResolvedValue({status:200});open();await verify();expect(loginWithToken).not.toHaveBeenCalled();expect(screen.getByRole('link',{name:'Sign in →'})).toHaveAttribute('href','/login');
+ axios.post.mockResolvedValue({status:200});open();await verify();expect(loginWithToken).not.toHaveBeenCalled();expect(screen.getByRole('link',{name:'Sign in'})).toHaveAttribute('href','/login');
 });
 test('failed verification retains the code and does not authenticate',async()=>{
  axios.post.mockRejectedValue({response:{data:{detail:'Invalid verification code'}}});open({token:'synthetic-session'});fireEvent.change(screen.getByLabelText('Verification code'),{target:{value:'654321'}});fireEvent.click(screen.getByRole('button',{name:'Verify email'}));

@@ -1,0 +1,17 @@
+/* Editing the texts and pictures of the public pages. */
+.site-editor__layout { display:grid; grid-template-columns:250px minmax(0,1fr); gap:clamp(32px,4vw,64px); align-items:start; }
+.site-editor__dot { flex:none; width:8px; height:8px; border-radius:50%; background:var(--fire); }
+.site-editor__layout > nav > label { margin-bottom:8px; }
+.site-editor__top { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:16px; margin-bottom:22px; }
+.site-editor__fields { display:grid; gap:20px; min-width:0; margin:0; padding:0; border:0; }
+.site-editor__hint { color:#3f5c50; font-size:.95rem; font-weight:400; }
+.site-editor__media { display:grid; gap:14px; }
+.site-editor__media-preview { display:grid; place-items:center; min-height:120px; overflow:hidden; border-radius:6px; background:var(--mist); color:#3f5c50; }
+.site-editor__media-preview img { display:block; width:100%; max-height:240px; object-fit:contain; }
+.site-editor__preview { position:sticky; top:16px; padding:24px; border-radius:6px; background:var(--sun); overflow-wrap:anywhere; }
+.site-editor__preview h3 { margin:6px 0 8px; font-size:1.7rem; font-weight:800; line-height:1.15; }
+.site-editor__preview p { margin:0; white-space:pre-line; }
+.site-editor__actions { display:flex; flex-wrap:wrap; align-items:center; gap:12px; margin-top:24px; }
+.site-editor__status[role=alert] { color:#96321a; }
+@media (max-width:1100px) { .site-editor__preview { position:static; } }
+@media (max-width:860px) { .site-editor__layout { grid-template-columns:minmax(0,1fr); } .site-editor__layout > nav > div { max-height:260px; overflow-y:auto; } }

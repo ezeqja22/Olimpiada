@@ -256,9 +256,21 @@ class Forum(ForumBase):
     has_pending_request: Optional[bool] = None
     is_approved: Optional[bool] = True
     message: Optional[str] = None
+    # Only in the member's own list of forums
+    unread_count: Optional[int] = None
+    last_message: Optional["ForumPreview"] = None
     
     class Config:
         from_attributes = True
+
+class ForumPreview(BaseModel):
+    """The newest message of a forum, shortened for a list."""
+    author: str
+    message_type: str
+    text: str
+    created_at: datetime
+
+Forum.model_rebuild()
 
 class ForumMembershipBase(BaseModel):
     forum_id: int
@@ -300,6 +312,7 @@ class ForumMessage(ForumMessageBase):
     edited_at: Optional[datetime] = None
     is_pinned: bool = False
     author: Optional[PublicUser] = None
+    reply_count: Optional[int] = None
     
     class Config:
         from_attributes = True

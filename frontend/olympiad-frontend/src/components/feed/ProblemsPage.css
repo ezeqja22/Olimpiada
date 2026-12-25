@@ -3,7 +3,6 @@
 /* The header rises behind the navigation so the peak can pass it. */
 .problems-head { position:relative; margin-top:-76px; padding:112px 0 52px; background:var(--sun); overflow:hidden; }
 .problems-head .route-wrap { position:relative; }
-.peak-scene { position:absolute; right:max(0px,calc(50% - 720px)); bottom:0; width:min(50%,640px); }
 .platform-surface .problems-head h1 { max-width:9em; margin:0; font-size:clamp(2.6rem,5vw,4.2rem)!important; line-height:1!important; letter-spacing:-.035em!important; }
 .problems-head p { max-width:26em; margin:14px 0 0; }
 .problems-body { flex:1; padding-block:26px 90px; }
@@ -40,7 +39,6 @@
 @media (max-width:760px) {
   .platform-surface .problems-page .ol-layout-main { padding:0!important; }
   .problems-head { margin-top:-68px; padding:96px 0 150px; }
-  .peak-scene { width:min(90%,340px); right:-24px; }
   .problems-bar { display:block; padding-bottom:18px; }
   .problems-bar nav { flex-wrap:nowrap; overflow-x:auto; margin:0 -18px 16px; padding:0 18px; gap:22px; scrollbar-width:none; }
   .problems-bar nav a { flex-shrink:0; }

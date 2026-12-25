@@ -1,0 +1,4 @@
+.image-upload ul { display:flex; flex-wrap:wrap; gap:12px; margin:12px 0 0; padding:0; list-style:none; }
+.image-upload li { display:grid; justify-items:start; }
+.image-upload img { width:96px; height:72px; object-fit:contain; border:1.5px solid var(--route-line); border-radius:4px; background:#fff; }
+.image-upload li button { min-height:36px; padding:4px 0; border:0; background:none; color:#96321a; font:600 .94rem/1.3 var(--route-font); cursor:pointer; }

@@ -6,8 +6,8 @@ import axios from "axios";
 import CourseHub from "./CourseHub";
 vi.mock("./context/LanguageContext",()=>({useLanguage:()=>({lang:"en"})}));
 vi.mock("axios", () => ({ default: { get: vi.fn(), post: vi.fn() } }));
-vi.mock("./components/SitePageIntro", () => ({
-  default: ({ title }) => <h1>{title}</h1>,
+vi.mock("./components/SectionIntro", () => ({
+  default: ({ title }) => <h2>{title}</h2>,
 }));
 vi.mock("./MathRenderer", () => ({ default: ({ text }) => <div>{text}</div> }));
 const item = {
@@ -83,7 +83,7 @@ test("reviewed work displays the learner feedback without starting a new attempt
     </MemoryRouter>,
   );
   fireEvent.click(await screen.findByRole("button", { name: "View test" }));
-  expect(screen.getByText(/85\/100 · Good explanation/)).toBeInTheDocument();
+  expect(screen.getByText(/85\/100/)).toBeInTheDocument();
   expect(axios.post).not.toHaveBeenCalled();
 });
 

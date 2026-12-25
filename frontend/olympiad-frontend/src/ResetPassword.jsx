@@ -1,74 +1,46 @@
-import React, { useState, useEffect } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import "./AuthenticationWorkspace.css";
-import {useLanguage} from "./context/LanguageContext";
+import React, { useState } from "react";
 import axios from "axios";
-import Layout from "./components/Layout";
-import Card from "./components/Card";
-import Button from "./components/Button";
-import { colors, spacing, typography, borderRadius, shadows } from "./designSystem";
+import { Link, Navigate, useSearchParams } from "react-router-dom";
+import AuthPage, { PasswordField } from "./components/AuthPage";
+import { useLanguage } from "./context/LanguageContext";
+import { accountError } from "./accountText";
+import { API } from "./catalogue";
 
-function ResetPassword() {
-    const {lang}=useLanguage();
-    const label=(en,sq)=>lang==="sq"?sq:en;
-    const [searchParams] = useSearchParams();
-    const token = searchParams.get('token');
-    const navigate = useNavigate();
+export default function ResetPassword() {
+  const { lang } = useLanguage(), t = (sq, en) => (lang === "sq" ? sq : en);
+  const token = useSearchParams()[0].get("token");
+  const [password, setPassword] = useState("");
+  const [repeated, setRepeated] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [saved, setSaved] = useState(false);
+  if (!token) return <Navigate to="/login" replace />;
 
-    const [newPassword, setNewPassword] = useState("");
-    const [confirmPassword, setConfirmPassword] = useState("");
-    const [loading, setLoading] = useState(false);
-    const [error, setError] = useState("");
-    const [success, setSuccess] = useState(false);
+  const submit = async (event) => {
+    event.preventDefault();
+    if (password !== repeated) return setError(t("Fjalëkalimet nuk përputhen.", "The passwords do not match."));
+    setBusy(true); setError("");
+    try {
+      await axios.post(`${API}/auth/reset-password`, { token, new_password: password });
+      setSaved(true);
+    } catch (failure) {
+      setError(accountError(failure, lang, "Fjalëkalimi nuk u ndryshua. Provo përsëri.", "The password could not be changed. Please try again."));
+    } finally { setBusy(false); }
+  };
 
-    useEffect(() => {
-        if (!token) {
-            navigate("/login");
-        }
-    }, [token, navigate]);
-
-    const handleResetPassword = async (e) => {
-        e.preventDefault();
-
-        if (!newPassword || !confirmPassword) {
-            setError("All fields are required");
-            return;
-        }
-
-        if (newPassword !== confirmPassword) {
-            setError("Passwords don't match");
-            return;
-        }
-
-        setLoading(true);
-        setError("");
-
-        try {
-            await axios.post(
-                `${process.env.REACT_APP_API_URL || 'http://127.0.0.1:8000'}/auth/reset-password`,
-                { token, new_password: newPassword }
-            );
-
-            setSuccess(true);
-
-            // Redirect to login after 3 seconds
-            setTimeout(() => {
-                navigate("/login");
-            }, 3000);
-
-        } catch (error) {
-            console.error("Error resetting password:", error);
-            setError(error.response?.data?.detail || "Failed to reset password");
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    return <Layout><div className="authentication-workspace">
-      <aside className="authentication-context"><p className="authentication-eyebrow">Olimpiada</p><h2>{label("Secure your account", "Siguro llogarinë tënde")}</h2><p>{label("Choose a new password that you do not use on another website.", "Zgjidh një fjalëkalim të ri që nuk e përdor në faqe të tjera.")}</p><nav><Link to="/login">← {label("Back to sign in", "Kthehu te hyrja")}</Link><Link to="/forgot-password">{label("Request another reset link", "Kërko një lidhje tjetër")} →</Link></nav></aside>
-      <section className="authentication-form"><header><p className="authentication-eyebrow">{label("Account recovery", "Rikuperimi i llogarisë")}</p><h1>{success?label("Password updated", "Fjalëkalimi u përditësua"):label("Set a new password", "Vendos një fjalëkalim të ri")}</h1><p>{success?label("You can now sign in with your new password.", "Tani mund të hysh me fjalëkalimin e ri."):label("Enter your new password twice to confirm it.", "Shkruaj dy herë fjalëkalimin e ri për ta konfirmuar.")}</p></header>
-        {success?<Link to="/login">{label("Sign in", "Hyr")} →</Link>:<form onSubmit={handleResetPassword}><label htmlFor="reset-new">{label("New password", "Fjalëkalimi i ri")}</label><input id="reset-new" type="password" autoComplete="new-password" required value={newPassword} onChange={e=>setNewPassword(e.target.value)} disabled={loading}/><label htmlFor="reset-confirm">{label("Confirm password", "Konfirmo fjalëkalimin")}</label><input id="reset-confirm" type="password" autoComplete="new-password" required value={confirmPassword} onChange={e=>setConfirmPassword(e.target.value)} disabled={loading}/>{error&&<p role="alert" className="authentication-error">{typeof error==='string'?error:label("Password reset failed.", "Rivendosja dështoi.")}</p>}<button type="submit" className="authentication-submit" disabled={loading}>{loading?label("Saving…", "Duke ruajtur…"):label("Reset password", "Rivendos fjalëkalimin")}</button></form>}
-      </section>
-    </div></Layout>;
+  return <AuthPage title={saved ? t("Fjalëkalimi u ndryshua", "Password changed") : t("Vendos një fjalëkalim të ri", "Set a new password")}
+    intro={saved ? undefined : t("Zgjidh një që nuk e përdor në faqe të tjera.", "Choose one you do not use on other sites.")}>
+    {saved
+      ? <><p role="status">{t("Tani mund të hysh me fjalëkalimin e ri.", "You can now sign in with your new password.")}</p><Link className="route-button" to="/login">{t("Hyr", "Sign in")}</Link></>
+      : <><form className="route-form" onSubmit={submit}>
+        <PasswordField id="reset-new" label={t("Fjalëkalimi i ri", "New password")} autoComplete="new-password" disabled={busy} value={password} onChange={(event) => setPassword(event.target.value)} />
+        <PasswordField id="reset-repeat" label={t("Përsërite fjalëkalimin", "Repeat the password")} autoComplete="new-password" disabled={busy} value={repeated} onChange={(event) => setRepeated(event.target.value)} />
+        {error && <p role="alert" className="route-error">{error}</p>}
+        <button className="route-button" type="submit" disabled={busy}>{busy ? t("Duke ruajtur…", "Saving…") : t("Ruaj fjalëkalimin", "Save password")}</button>
+      </form>
+      <div className="auth-links">
+        <Link className="route-link" to="/forgot-password">{t("Kërko një lidhje tjetër", "Request another link")}</Link>
+        <Link className="route-link" to="/login">{t("Kthehu te hyrja", "Back to sign in")}</Link>
+      </div></>}
+  </AuthPage>;
 }
-export default ResetPassword;

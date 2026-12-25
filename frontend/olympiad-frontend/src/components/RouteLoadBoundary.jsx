@@ -7,10 +7,10 @@ class PageBoundary extends Component {
   state = { failed: false };
   static getDerivedStateFromError() { return { failed: true }; }
   render() {
-    if (this.state.failed) return <main className="p1-wrap" role="alert">
+    if (this.state.failed) return <main className="route-wrap route-body" role="alert">
       <h1>{this.props.sq ? 'Faqja nuk u hap' : 'This page could not open'}</h1>
       <p>{this.props.sq ? 'Provo ta ngarkosh përsëri. Puna e paruajtur mund të humbasë.' : 'Try reloading the page. Unsaved work may be lost.'}</p>
-      <button className="p1-btn" onClick={() => window.location.reload()}>{this.props.sq ? 'Ringarko' : 'Reload page'}</button>
+      <button className="route-button" onClick={() => window.location.reload()}>{this.props.sq ? 'Ringarko' : 'Reload page'}</button>
     </main>;
     return this.props.children;
   }
