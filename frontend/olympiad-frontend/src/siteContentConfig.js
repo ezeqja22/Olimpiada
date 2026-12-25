@@ -2,7 +2,6 @@
 // Empty values in storage mean "use the existing translated default".
 export const SITE_SECTIONS = [
   {group:"Kreu",key:"hero",label:"Hyrja e kryefaqes",labelEn:"Homepage opening",url:"/homepage",image:true,link:false},
-  {group:"Kreu",key:"home_intro",label:"Mëso dhe ushtro",labelEn:"Learn and practise",url:"/homepage",image:true,link:false},
   {group:"Kreu",key:"home_feature_weekly",label:"Rruga: nisja",labelEn:"Route: setting off",url:"/homepage",image:true,link:false},
   {group:"Kreu",key:"home_feature_courses",label:"Rruga: klasa",labelEn:"Route: the classroom",url:"/homepage",image:true,link:false},
   {group:"Kreu",key:"home_feature_support",label:"Suporti në kryefaqe",labelEn:"Support on the homepage",url:"/homepage",image:true,link:false},
@@ -23,7 +22,6 @@ export const SITE_SECTIONS = [
 
 export const SECTION_DEFAULTS = {
  hero:{"title_sq": "Probleme, zgjidhje dhe diskutime.", "title_en": "Problems, solutions and discussion.", "subtitle_sq": "Ushtro matematikën dhe shkencat me probleme olimpike, materiale mësimore dhe diskutime me nxënës të tjerë.", "subtitle_en": "Practise mathematics and science with olympiad problems, learning materials and discussions with other students."},
- home_intro:{"title_sq": "Mëso dhe ushtro", "title_en": "Learn and practise", "subtitle_sq": "Zgjidh një problem, shfleto materialet ose diskuto zgjidhjen në forum.", "subtitle_en": "Choose a problem, browse learning materials or discuss a solution in the forums."},
  home_feature_weekly:{title_sq:"Nisja",title_en:"Setting off",subtitle_sq:"Një problem i ri çdo javë, me zgjidhje të publikuar pas afatit.",subtitle_en:"A new problem every week, with a solution published after the deadline."},
  home_feature_courses:{title_sq:"Klasa",title_en:"The classroom",subtitle_sq:"Materiale sipas lëndës dhe teste me orar.",subtitle_en:"Materials by subject and scheduled tests."},
  home_feature_support:{title_sq:"Suport",title_en:"Support",subtitle_sq:"Ndihmë e shpejtë kur të duhet.",subtitle_en:"Help when you need it."},

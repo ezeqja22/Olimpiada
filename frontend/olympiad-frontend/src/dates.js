@@ -10,10 +10,13 @@ export function shortDate(value, lang) {
     : date.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 }
 
+/** The time of day, such as "18:30". */
+export const clock = (value) => new Date(value).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+
 /** A date with its time, such as "25 dhjetor 2026, 18:30". */
 export function dateTime(value, lang) {
   const day = shortDate(value, lang);
-  return day && `${day}, ${new Date(value).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}`;
+  return day && `${day}, ${clock(value)}`;
 }
 
 const sqWeekdays = ["Hë", "Ma", "Më", "En", "Pr", "Sh", "Di"];
