@@ -85,10 +85,11 @@ export default function ForumChat({ forumId, forumTitle, takesPart, canType, las
     const newest = ready && messages.at(-1)?.id;
     if (!newest || newest === lastId.current) return;
     const arriving = lastId.current === null, key = `forum_${forumId}_target_message`;
+    const fresh = arriving && lastSeen && messages.find((message) => message.author_id !== currentUser?.id && utcMillis(message.created_at) > utcMillis(lastSeen));
+    // The "New" line takes its place first, then the list moves to it.
+    if (fresh && firstNew !== fresh.id) { setFirstNew(fresh.id); return; }
     lastId.current = newest;
     if (arriving) {
-      const fresh = lastSeen && messages.find((message) => message.author_id !== currentUser?.id && utcMillis(message.created_at) > utcMillis(lastSeen));
-      if (fresh) setFirstNew(fresh.id);
       const target = sessionStorage.getItem(key) || fresh?.id;
       sessionStorage.removeItem(key);
       const place = target && list.current.querySelector(`[data-message-id="${target}"]`);
@@ -98,7 +99,7 @@ export default function ForumChat({ forumId, forumTitle, takesPart, canType, las
       atEnd.current = box.scrollTop + box.clientHeight >= box.scrollHeight - 30;
     } else if (atEnd.current) toEnd();
     else setUnseen(true);
-  }, [messages, ready, lastSeen, forumId, currentUser?.id]);
+  }, [messages, ready, lastSeen, firstNew, forumId, currentUser?.id]);
   // Formulas, pictures and shared problems grow after they load; the newest message stays in view.
   useEffect(() => {
     if (!ready || !window.ResizeObserver) return undefined;
