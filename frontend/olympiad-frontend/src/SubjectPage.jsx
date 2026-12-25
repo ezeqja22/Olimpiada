@@ -1,60 +1,29 @@
 /* eslint-disable react-hooks/exhaustive-deps */
 import React, { useState, useEffect } from "react";
-import { useParams, Link, useNavigate } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import axios from "axios";
-import { colors, spacing, typography } from "./designSystem";
-import { getUserInitial, getDisplayName } from "./utils";
 import { useFeatureSettings } from "./hooks/useFeatureSettings";
-import BackButton from "./components/BackButton";
 import AnimatedLoader from "./components/AnimatedLoader";
-import Layout from "./components/Layout";
+import ProblemsFrame from "./components/feed/ProblemsFrame";
 import ProblemCard from "./components/feed/ProblemCard";
-import "./DiscoveryWorkspace.css";
-import "./SubjectWorkspace.css";
-import {subjects} from "./navigation";
-import {useLanguage} from "./context/LanguageContext";
+import EmptyState from "./components/feed/EmptyState";
+import PaginationControls from "./components/feed/PaginationControls";
 import SearchBar from "./SearchBar";
-import FollowButton from "./components/FollowButton";
-import { InlineMath, BlockMath } from "react-katex";
-import "katex/dist/katex.min.css";
+import { subjectLabel } from "./navigation";
+import { useLanguage } from "./context/LanguageContext";
 import { useToast } from "./components/ToastProvider";
 
 const API_URL = process.env.REACT_APP_API_URL || "http://127.0.0.1:8000";
 const PAGE_SIZE = 10;
 
-const renderMathContent = (text) => {
-  if (!text) return "";
-
-  const parts = text.split(/(\$\$[\s\S]+?\$\$|\$[\s\S]+?\$)/g);
-
-  return parts.map((part, index) => {
-    if (part.startsWith("$$") && part.endsWith("$$")) {
-      const content = part.slice(2, -2);
-
-      return (
-        <div key={index} style={{ textAlign: "left", margin: "8px 0" }}>
-          <BlockMath math={content} />
-        </div>
-      );
-    }
-
-    if (part.startsWith("$") && part.endsWith("$")) {
-      const content = part.slice(1, -1);
-      return <InlineMath key={index} math={content} />;
-    }
-
-    return <span key={index}>{part}</span>;
-  });
-};
-
 function SubjectPage() {
   const {lang}=useLanguage(),sq=lang==="sq";
   const { subject } = useParams();
-  const navigate = useNavigate();
 
   const [problems, setProblems] = useState([]);
   const [allProblems, setAllProblems] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
 
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
@@ -66,7 +35,6 @@ function SubjectPage() {
   const [currentUser, setCurrentUser] = useState(null);
 
   const [searchQuery, setSearchQuery] = useState("");
-  const [isMobile, setIsMobile] = useState(false);
 
   const { showToast } = useToast();
 
@@ -83,41 +51,18 @@ function SubjectPage() {
   }, []);
 
   useEffect(() => {
-    const checkMobile = () => {
-      setIsMobile(window.innerWidth <= 768);
-    };
-
-    checkMobile();
-    window.addEventListener("resize", checkMobile);
-
-    return () => window.removeEventListener("resize", checkMobile);
-  }, []);
-
-  useEffect(() => {
     setSearchQuery("");
     setCurrentPage(1);
     fetchProblems(1);
   }, [subject]);
 
   useEffect(() => {
-    if (currentPage !== 1) {
-      fetchProblems(currentPage);
-    }
-  }, [currentPage]);
-
-  useEffect(() => {
     window.scrollTo({ top: 0, behavior: "smooth" });
   }, [currentPage]);
 
   const fetchProblems = async (page = 1) => {
-    console.log(
-      "🚀 fetchProblems called for subject:",
-      subjectName,
-      "page:",
-      page,
-    );
-
     setLoading(true);
+    setLoadError(false);
 
     try {
       const response = await axios.get(
@@ -128,9 +73,7 @@ function SubjectPage() {
 
       const fetchedProblems = response.data.problems || [];
 
-      console.log("📋 Problems fetched:", fetchedProblems.length);
-
-      setProblems(fetchedProblems);
+        setProblems(fetchedProblems);
       setAllProblems(fetchedProblems);
       setTotalPages(response.data.total_pages || 1);
       setTotalProblems(response.data.total_problems || 0);
@@ -141,11 +84,10 @@ function SubjectPage() {
         fetchFollowStatus(fetchedProblems),
       ]);
 
-      console.log("✅ Subject page data loaded");
-    } catch (error) {
-      console.error("❌ Error fetching problems:", error);
-      console.error("Subject name being used:", subjectName);
+      } catch (error) {
+      console.error("Error fetching problems:", error);
 
+      setLoadError(true);
       setProblems([]);
       setAllProblems([]);
       setTotalPages(1);
@@ -156,8 +98,6 @@ function SubjectPage() {
   };
 
   const fetchVoteData = async (problemsList) => {
-    console.log("🔍 fetchVoteData called with problems:", problemsList.length);
-
     try {
       const token = localStorage.getItem("token");
 
@@ -191,16 +131,11 @@ function SubjectPage() {
 
       setVoteData(response.data || {});
     } catch (error) {
-      console.error("❌ Error fetching bulk vote data:", error);
+      console.error("Error fetching bulk vote data:", error);
     }
   };
 
   const fetchBookmarkData = async (problemsList) => {
-    console.log(
-      "🔍 fetchBookmarkData called with problems:",
-      problemsList.length,
-    );
-
     try {
       const token = localStorage.getItem("token");
 
@@ -236,9 +171,9 @@ function SubjectPage() {
 
       setBookmarkData(convertedData);
     } catch (error) {
-      console.error("❌ Error fetching bookmark data:", error);
-      console.error("❌ Error response:", error.response?.data);
-      console.error("❌ Error status:", error.response?.status);
+      console.error("Error fetching bookmark data:", error);
+      console.error("Error response:", error.response?.data);
+      console.error("Error status:", error.response?.status);
     }
   };
 
@@ -330,7 +265,7 @@ function SubjectPage() {
       }));
     } catch (error) {
       console.error("Error voting:", error);
-      showToast("Error voting on problem", "error");
+      showToast(sq ? "Vota nuk u ruajt. Provo përsëri." : "Your vote was not saved. Please try again.", "error");
     }
   };
 
@@ -344,7 +279,7 @@ function SubjectPage() {
       const token = localStorage.getItem("token");
 
       if (!token) {
-        showToast("Please log in to bookmark problems", "error");
+        showToast(sq ? "Hyr që të ruash probleme." : "Please log in to save problems.", "error");
         return;
       }
 
@@ -423,9 +358,7 @@ function SubjectPage() {
       console.error("Error details:", error.response?.data);
 
       showToast(
-        `Error updating bookmark: ${
-          error.response?.data?.detail || error.message
-        }`,
+        sq ? "Problemi nuk u ruajt. Provo përsëri." : "The problem was not saved. Please try again.",
         "error",
       );
     }
@@ -441,7 +374,7 @@ function SubjectPage() {
       const token = localStorage.getItem("token");
 
       if (!token) {
-        showToast("Please log in to follow users", "error");
+        showToast(sq ? "Hyr që të ndjekësh përdorues." : "Please log in to follow users", "error");
         return;
       }
 
@@ -474,7 +407,7 @@ function SubjectPage() {
       const token = localStorage.getItem("token");
 
       if (!token) {
-        showToast("Please log in to follow users", "error");
+        showToast(sq ? "Hyr që të ndjekësh përdorues." : "Please log in to follow users", "error");
         return;
       }
 
@@ -506,7 +439,6 @@ function SubjectPage() {
   const filterProblems = (query) => {
     if (!query.trim()) {
       setProblems(allProblems);
-      setTotalPages(1);
       return;
     }
 
@@ -528,7 +460,6 @@ function SubjectPage() {
     });
 
     setProblems(filtered);
-    setTotalPages(1);
   };
 
   const filterProblemsAdvanced = (filters) => {
@@ -586,7 +517,6 @@ function SubjectPage() {
     }
 
     setProblems(filtered);
-    setTotalPages(1);
   };
 
   const handlePageChange = (newPage) => {
@@ -596,39 +526,58 @@ function SubjectPage() {
 
     setSearchQuery("");
     setCurrentPage(newPage);
+    fetchProblems(newPage);
   };
 
-  const paginatedProblems = problems;
-  const displayedCount = searchQuery ? problems.length : totalProblems;
-
-  if (loading) {
-    return (
-      <Layout showHomeButton={true}>
-        <AnimatedLoader
-          type="subject"
-          message={`Loading ${subjectName} problems...`}
-          size="large"
-        />
-      </Layout>
-    );
-  }
+  const label = subjectLabel(subjectName, lang);
+  const filtered = problems !== allProblems;
+  const count = filtered ? problems.length : totalProblems;
+  const createTo = `/create-problem?subject=${encodeURIComponent(subjectName)}&from=/subject/${encodeURIComponent(subject)}`;
+  const emptyState = filtered
+    ? { title: sq ? "Nuk u gjetën probleme" : "No problems found", description: sq ? "Provo një kërkim tjetër." : "Try a different search." }
+    : { title: sq ? "Ende nuk ka probleme" : "No problems yet", description: sq ? `Shto të parin për lëndën ${label}.` : `Add the first one for ${label}.`, buttonText: sq ? "Shto problem" : "Add a problem", to: createTo };
 
   return (
-    <Layout showHomeButton={true}>
-      <div className="discovery-workspace subject-workspace">
-        <BackButton fallbackPath="/feed" />
-        <header className="discovery-heading"><div><span className="discovery-eyebrow">{sq?'PRAKTIKË SIPAS LËNDËS':'SUBJECT PRACTICE'}</span><h1>{subjectName}</h1><p>{displayedCount} {sq?'probleme':'problems'}{searchQuery && ` · "${searchQuery}"`}</p></div><Link className="discovery-primary" to={`/create-problem?subject=${encodeURIComponent(subjectName)}&from=/subject/${encodeURIComponent(subject)}`}>{sq?'+ Shto problem':'+ Create Problem'}</Link></header>
-        <div className="discovery-columns">
-          <aside className="discovery-rail"><h2>{sq?'Lëndët':'Subjects'}</h2><nav aria-label={sq?'Lëndët':'Subjects'}>{subjects.map(item=>{const slug=item.toLowerCase().replaceAll(' ','-');return <Link key={item} to={`/subject/${slug}`} aria-current={slug===subject?'page':undefined}>{item}</Link>})}</nav><div className="discovery-rail-group"><Link to="/feed">{sq?'Të gjitha problemet →':'All problems →'}</Link><Link to="/courses">{sq?'Materiale & teste →':'Materials & tests →'}</Link><Link to="/weekly">{sq?'Sfida e javës →':'Weekly challenge →'}</Link></div></aside>
-          <section className="discovery-results" aria-label={sq?'Problemet':'Problems'}>
-            <SearchBar placeholder={`Search within current ${subjectName} page...`} searchMode="subject" lockedSubject={subjectName} onLocalSearch={handleLocalSearch} onAdvancedSearch={handleLocalAdvancedSearch}/>
-            <p className="subject-search-scope">{sq?'Kërkimi filtron problemet në këtë faqe.':'Search filters the problems on this page.'}</p>
-            {problems.length===0?<div className="subject-empty"><h2>{sq?'Nuk u gjetën probleme':'No problems found'}</h2><p>{searchQuery?(sq?'Provo një kërkim tjetër.':'Try a different search term.'):(sq?'Mund të shtosh një problem për këtë lëndë.':'You can add a problem for this subject.')}</p></div>:paginatedProblems.map(problem=><ProblemCard key={problem.id} problem={problem} problemHref={`/problem/${problem.id}?from=subject&subject=${encodeURIComponent(subject)}`} currentUser={currentUser} voteData={voteData} bookmarkData={{[problem.id]:{isBookmarked:!!bookmarkData[problem.id]}}} followStatus={followStatus} onVote={handleVote} onBookmark={handleBookmark} onFollow={handleFollowUser} onUnfollow={handleUnfollowUser}/>)}
-            {!searchQuery&&totalPages>1&&<nav className="subject-pagination" aria-label={sq?'Faqet e problemeve':'Problem pages'}><button onClick={()=>handlePageChange(currentPage-1)} disabled={currentPage===1}>{sq?'← Më parë':'← Previous'}</button><span>{currentPage} / {totalPages}</span><button onClick={()=>handlePageChange(currentPage+1)} disabled={currentPage===totalPages}>{sq?'Më tej →':'Next →'}</button></nav>}
-          </section>
-        </div>
-      </div>
-    </Layout>
+    <ProblemsFrame
+      title={label}
+      intro={loading || loadError ? null : `${count} ${sq ? "probleme" : count === 1 ? "problem" : "problems"}`}
+      subject={subjectName}
+      createTo={createTo}
+    >
+      <SearchBar
+        key={subject}
+        placeholder={sq ? "Kërko në këtë faqe" : "Search this page"}
+        initialQuery={searchQuery}
+        searchMode="subject"
+        lockedSubject={subjectName}
+        onLocalSearch={handleLocalSearch}
+        onAdvancedSearch={handleLocalAdvancedSearch}
+      />
+      {loadError && <div className="ol-status" role="alert">
+        <p>{sq ? "Problemet nuk u ngarkuan. Provo përsëri." : "Could not load problems. Please try again."}</p>
+        <button className="p1-btn" onClick={() => fetchProblems(currentPage)}>{sq ? "Provo përsëri" : "Retry"}</button>
+      </div>}
+      {loading && problems.length === 0 && <AnimatedLoader message={sq ? "Po ngarkohen problemet…" : "Loading problems…"} />}
+      {!loading && !loadError && problems.length === 0 && <EmptyState emptyState={emptyState} />}
+      {problems.length > 0 && <div className="problems-list" aria-busy={loading}>
+        {problems.map((problem) => (
+          <ProblemCard
+            key={problem.id}
+            problem={problem}
+            problemHref={`/problem/${problem.id}?from=subject&subject=${encodeURIComponent(subject)}`}
+            currentUser={currentUser}
+            voteData={voteData}
+            bookmarkData={{ [problem.id]: { isBookmarked: !!bookmarkData[problem.id] } }}
+            followStatus={followStatus}
+            onVote={handleVote}
+            onBookmark={handleBookmark}
+            onFollow={handleFollowUser}
+            onUnfollow={handleUnfollowUser}
+          />
+        ))}
+      </div>}
+      {!filtered && <PaginationControls currentPage={currentPage} totalPages={totalPages} refreshing={loading} onPageChange={handlePageChange} />}
+    </ProblemsFrame>
   );
 }
 

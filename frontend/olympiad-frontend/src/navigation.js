@@ -20,6 +20,17 @@ export const subjects = [
   "Computer Science",
   "Other",
 ];
+const subjectNames = {
+  Mathematics: "Matematikë",
+  Physics: "Fizikë",
+  Chemistry: "Kimi",
+  Biology: "Biologji",
+  "Computer Science": "Informatikë",
+  Other: "Të tjera",
+};
+/** Problems store the English subject name; this is the name readers see. */
+export const subjectLabel = (subject, lang) => (lang === "sq" && subjectNames[subject]) || subject;
+export const subjectPath = (subject) => "/subject/" + subject.toLowerCase().replaceAll(" ", "-");
 // Only explicit, recent in-app navigation may supply a login return destination.
 export function loginIntent(to) {
   return { redirectTo: to, loginIntentAt: Date.now() };

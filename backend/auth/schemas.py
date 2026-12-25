@@ -82,12 +82,15 @@ class MessageReport(ReportBase):
 class UserReport(ReportBase):
     user_id: int
 
+CompetitionLevel = Literal["school", "regional", "national", "balkan_european", "international"]
+
 class ProblemCreate(BaseModel):
     title: str
     description: str
     tags: Optional[str] = None
     subject: str
     level: Optional[str] = "Any Level"
+    competition_level: Optional[CompetitionLevel] = None
     year: Optional[int] = None
     forum_id: Optional[int] = None  # Link to forum if posted in forum
 
@@ -98,6 +101,7 @@ class ProblemResponse(BaseModel):
     tags: Optional[str]
     subject: str
     level: Optional[str]
+    competition_level: Optional[str] = None
     year: Optional[int]
     author_id: int
     forum_id: Optional[int] = None
@@ -376,6 +380,7 @@ class DraftCreate(BaseModel):
     description: str
     subject: str
     level: Optional[str] = "Any Level"
+    competition_level: Optional[CompetitionLevel] = None
     year: Optional[int] = None
     tags: Optional[str] = None
 
@@ -384,6 +389,7 @@ class DraftUpdate(BaseModel):
     description: Optional[str] = None
     subject: Optional[str] = None
     level: Optional[str] = None
+    competition_level: Optional[CompetitionLevel] = None
     year: Optional[int] = None
     tags: Optional[str] = None
 
@@ -393,6 +399,7 @@ class DraftResponse(BaseModel):
     description: str
     subject: str
     level: Optional[str]
+    competition_level: Optional[str] = None
     year: Optional[int]
     tags: Optional[str]
     author_id: int

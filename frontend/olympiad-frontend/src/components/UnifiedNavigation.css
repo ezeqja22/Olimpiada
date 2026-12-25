@@ -1,6 +1,6 @@
 :root {
-  --ol-green: #1a4d3a;
-  --ol-purple: #704795;
+  --ol-green: #1f5745;
+  --ol-purple: #b93f20;
   --ol-blue: #1d7cc6;
   --ol-ink: #182c24;
   --ol-border: #dce4de;
@@ -11,11 +11,10 @@
 .ol-nav {
   position: relative;
   z-index: 60;
-  background: var(--ol-green);
-  color: white;
+  background: var(--pine);
+  color: var(--snow);
   font:
-    500 1rem/1.5 system-ui,
-    sans-serif;
+    600 1rem/1.5 var(--route-font);
 }
 .ol-nav * {
   box-sizing: border-box;
@@ -27,20 +26,24 @@
   align-items: center;
   gap: 24px;
   min-height: 76px;
-  padding: 12px 24px;
+  padding: 12px clamp(18px, 3vw, 40px);
 }
 .ol-brand {
   display: flex;
   align-items: center;
   gap: 10px;
-  color: white;
+  color: inherit;
   text-decoration: none;
-  font-size: 1.35rem;
-  font-weight: 700;
+  font-size: 1.4rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
   white-space: nowrap;
 }
-.ol-brand img {
-  object-fit: contain;
+.ol-brand-mark {
+  width: 34px;
+  height: 38px;
+  background: var(--sun);
+  mask: url("../assets/LOGO_SIPER_ge2sdy.svg") center / contain no-repeat;
 }
 .ol-primary {
   display: flex;
@@ -53,19 +56,28 @@
 }
 .ol-primary a,
 .ol-login {
-  color: white;
+  color: inherit;
   text-decoration: none;
   padding: 10px 12px;
   min-height: 44px;
   border-radius: 4px;
 }
-.ol-primary a:hover,
-.ol-primary a.active,
 .ol-nav-actions button:hover {
   background: #ffffff1f;
 }
+.ol-primary {
+  gap: 26px;
+}
+.ol-primary a {
+  padding: 10px 0 7px;
+  border-radius: 0;
+  border-bottom: 3px solid transparent;
+}
+.ol-primary a:hover {
+  border-color: #ffffff66;
+}
 .ol-primary a.active {
-  box-shadow: inset 0 -2px #fff;
+  border-color: var(--sun);
 }
 .ol-nav-actions {
   display: flex;
@@ -79,13 +91,16 @@
 .ol-nav-actions > button {
   min-height: 44px;
   background: transparent;
-  color: white;
-  border: 1px solid #ffffff66;
+  color: inherit;
+  border: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   border-radius: 6px;
   padding: 8px 12px;
 }
 .ol-nav :focus-visible {
-  outline: 3px solid #c4a8e0;
+  outline: 3px solid #f5cf7a;
   outline-offset: 3px;
 }
 .ol-nav button:active {
@@ -96,8 +111,9 @@
   top: 100%;
   left: 0;
   right: 0;
-  background: white;
-  color: var(--ol-ink);
+  background: var(--snow);
+  color: var(--pine);
+  z-index: 1;
   border-bottom: 1px solid var(--ol-border);
   box-shadow: 0 8px 16px #10251b12;
   display: grid;
@@ -109,9 +125,11 @@
   overscroll-behavior: contain;
 }
 .ol-menu h2 {
-  font-size: 0.9rem;
-  color: #5c6c63;
-  margin: 0 0 8px;
+  font-size: 1.15rem;
+  font-weight: 800;
+  letter-spacing: -0.015em;
+  color: var(--pine);
+  margin: 0 0 8px 12px;
 }
 .ol-menu a,
 .ol-menu button {
@@ -129,8 +147,8 @@
 .ol-menu a:hover,
 .ol-menu button:hover,
 .ol-menu a.active {
-  background: #edf4ef;
-  color: var(--ol-green);
+  background: var(--mist);
+  color: var(--pine);
 }
 .ol-menu .p3-languages {
   margin-top: 16px;
@@ -158,15 +176,15 @@
 .ol-status {
   padding: 16px;
   border: 1px solid var(--ol-border);
-  border-left: 3px solid var(--ol-blue);
+  border-radius: 6px;
   margin: 16px 0;
   background: white;
 }
 .ol-status[role="alert"] {
-  border-left-color: #a52d36;
+  border-color: var(--fire);
 }
-.ol-status button {
-  margin-left: 12px;
+.ol-status p {
+  margin-top: 0;
 }
 @media (max-width: 1050px) {
   .ol-primary {
@@ -194,8 +212,8 @@
     font-size: 1.15rem;
     gap: 6px;
   }
-  .ol-brand img {
-    width: 24px;
+  .ol-brand-mark {
+    width: 26px;
   }
   .ol-nav-actions {
     gap: 4px;
@@ -215,17 +233,32 @@
     transition: none !important;
   }
 }
-/* Shared navigation refinement: destinations, account controls and permissions stay unchanged. */
-.ol-nav { background: #1a4d3a; }
-.ol-nav-bar { max-width: 1248px; min-height: 80px; }
-.ol-brand { letter-spacing: -.035em; font-size: 1.4rem; }
-.ol-primary a { font-size: 14px; border-radius: 6px; }
-.ol-primary a.active { background: #ffffff14; box-shadow: inset 0 -2px #d6e4da; }
-.ol-nav-actions > button { border-color: #ffffff40; border-radius: 7px; }
-.ol-menu { background: #fafbf8; border-color: #dde3d9; }
-.ol-menu a, .ol-menu button { border-radius: 6px; }
-.ol-menu h2 { color: #7254a3; letter-spacing: .04em; }
-@media (max-width: 600px) {
-  .ol-nav-bar { min-height: 68px; }
-  .ol-brand { font-size: 1.15rem; }
+/* Pages that open on the sun-coloured landscape carry the navigation on it. */
+.home-route .ol-nav,
+.problems-page .ol-nav {
+  background: none;
+  color: var(--pine);
+}
+:is(.home-route, .problems-page) .ol-brand-mark {
+  background: var(--fire);
+}
+:is(.home-route, .problems-page) .ol-primary a:hover {
+  border-color: #123c2f66;
+}
+:is(.home-route, .problems-page) .ol-primary a.active {
+  border-color: var(--fire);
+}
+:is(.home-route, .problems-page) .ol-nav-actions button:hover {
+  background: #123c2f1a;
+}
+:is(.home-route, .problems-page) .ol-nav :focus-visible,
+.ol-menu :focus-visible {
+  outline-color: var(--fire) !important;
+}
+.ol-menu .p3-languages {
+  margin-left: 0;
+}
+.ol-menu .p3-languages button[aria-pressed="true"] {
+  background: var(--pine);
+  color: var(--snow);
 }

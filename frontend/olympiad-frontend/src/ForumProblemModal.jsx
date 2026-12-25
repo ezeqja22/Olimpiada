@@ -14,6 +14,7 @@ import MathEditor from "./MathEditor";
 import VisualMathEditor from "./components/VisualMathEditor";
 import "./MathEditor.css";
 import { useToast } from "./components/ToastProvider";
+import CompetitionSelect from "./components/CompetitionSelect";
 import "./forumModern.css";
 
 const ForumProblemModal = ({ isOpen, onClose, forumId, onProblemCreated }) => {
@@ -22,6 +23,7 @@ const ForumProblemModal = ({ isOpen, onClose, forumId, onProblemCreated }) => {
     description: "",
     subject: "",
     level: "Any Level",
+    competition_level: "",
     year: "",
     tags: "",
   });
@@ -121,6 +123,7 @@ const ForumProblemModal = ({ isOpen, onClose, forumId, onProblemCreated }) => {
       // Create the problem directly in the forum
       const problemData = {
         ...formData,
+        competition_level: formData.competition_level || null,
         year: formData.year ? parseInt(formData.year) : null,
       };
 
@@ -179,6 +182,7 @@ const ForumProblemModal = ({ isOpen, onClose, forumId, onProblemCreated }) => {
         description: "",
         subject: "",
         level: "Any Level",
+        competition_level: "",
         year: "",
         tags: "",
       });
@@ -202,6 +206,7 @@ const ForumProblemModal = ({ isOpen, onClose, forumId, onProblemCreated }) => {
         description: "",
         subject: "",
         level: "Any Level",
+        competition_level: "",
         year: "",
         tags: "",
       });
@@ -426,7 +431,7 @@ const ForumProblemModal = ({ isOpen, onClose, forumId, onProblemCreated }) => {
                     name="level"
                     value={formData.level}
                     onChange={handleChange}
-                    placeholder="e.g., High School, Undergraduate"
+                    placeholder="e.g. Grade 12, phase 3, IMO P4"
                     style={{
                       width: "100%",
                       padding: spacing.sm,
@@ -437,6 +442,34 @@ const ForumProblemModal = ({ isOpen, onClose, forumId, onProblemCreated }) => {
                     }}
                   />
                 </div>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="forum-problem-competition"
+                  style={{
+                    display: "block",
+                    fontSize: typography.fontSize.sm,
+                    fontWeight: typography.fontWeight.medium,
+                    color: colors.dark,
+                    marginBottom: spacing.xs,
+                  }}
+                >
+                  Competition level
+                </label>
+                <CompetitionSelect
+                  id="forum-problem-competition"
+                  name="competition_level"
+                  value={formData.competition_level}
+                  onChange={handleChange}
+                  style={{
+                    width: "100%",
+                    padding: spacing.sm,
+                    border: `1px solid ${colors.gray[300]}`,
+                    borderRadius: borderRadius.md,
+                    fontSize: typography.fontSize.base,
+                  }}
+                />
               </div>
 
               {/* Year and Tags */}

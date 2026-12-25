@@ -24,7 +24,7 @@ test('practice explanation toggles and follows the selected language', async () 
   mount();
   fireEvent.click(screen.getByRole('button', {name: /Shiko shpjegimin/}));
   expect(screen.getByText(/48 cm²/)).toBeInTheDocument();
-  fireEvent.click(screen.getByRole('button', {name: /EN/}));
+  fireEvent.click(screen.getByRole('button', {name: /English/}));
   expect(screen.getByRole('heading', {level: 1})).toHaveTextContent('Problems, solutions and discussion.');
   expect(screen.getByText(/BM and MC are equal/)).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', {name: /Hide explanation/}));
@@ -41,7 +41,7 @@ test('saved bilingual CMS copy, images and CTA destination override defaults', a
   expect(document.querySelector('img[src="/hero.jpg"]')).not.toBeNull();
   expect(document.querySelector('img[src="/competition.jpg"]')).not.toBeNull();
   expect(screen.getByRole('link', {name:/Eksploro platformën/})).toHaveAttribute('href','/courses');
-  fireEvent.click(screen.getByRole('button', {name:/EN/}));
+  fireEvent.click(screen.getByRole('button', {name:/English/}));
   expect(screen.getByRole('heading', {level:1})).toHaveTextContent('Saved title');
 });
 test('content service failure leaves usable navigation and default content', async () => {

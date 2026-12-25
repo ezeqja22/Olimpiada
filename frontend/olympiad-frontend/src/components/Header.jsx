@@ -1,14 +1,14 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import axios from "axios";
+import { Menu, X } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { useLanguage, LanguageSwitch } from "../context/LanguageContext";
 import { useSiteSettings } from "../hooks/useSiteSettings";
-import { primaryNavigation, moreNavigation, subjects } from "../navigation";
+import { primaryNavigation, moreNavigation, subjects, subjectLabel, subjectPath } from "../navigation";
 import NotificationBell from "./NotificationBell";
 import ForumsSidebar from "./ForumsSidebar";
 import "./UnifiedNavigation.css";
-import brandMark from "../assets/LOGO_SIPER_ge2sdy.svg";
 const API = process.env.REACT_APP_API_URL || "http://127.0.0.1:8000";
 export default function Header() {
   const { currentUser, logout } = useAuth(),
@@ -94,7 +94,11 @@ export default function Header() {
   };
   const nav = (item) =>
     item.to === "/forums" && !forumsEnabled ? null : (
-      <NavLink key={item.to} to={item.to} onClick={() => setOpen(false)}>
+      <NavLink
+        key={item.to}
+        to={item.to}
+        className={({ isActive }) => isActive || (item.to === "/feed" && /^\/(subject|problem)\//.test(location.pathname)) ? "active" : undefined}
+        onClick={() => setOpen(false)}>
         {item[lang]}
       </NavLink>
     );
@@ -115,12 +119,7 @@ export default function Header() {
         </a>
         <div className="ol-nav-bar">
           <Link className="ol-brand" to="/homepage">
-            <img
-              width="30"
-              height="36"
-              alt=""
-              src={brandMark}
-            />
+            <span className="ol-brand-mark" aria-hidden="true" />
             <span>Olimpiada</span>
           </Link>
           <nav className="ol-primary" aria-label={lang === "sq" ? "Navigimi kryesor" : "Primary navigation"}>
@@ -140,7 +139,8 @@ export default function Header() {
               aria-controls="ol-menu"
               onClick={() => (open ? close() : setOpen(true))}
             >
-              {open ? "×" : "☰"} <span>{lang === "sq" ? "Menu" : "Menu"}</span>
+              {open ? <X size={22} aria-hidden="true" /> : <Menu size={22} aria-hidden="true" />}
+              <span>Menu</span>
             </button>
           </div>
         </div>
@@ -161,9 +161,9 @@ export default function Header() {
               {subjects.map((subject) => (
                 <NavLink
                   key={subject}
-                  to={"/subject/" + subject.toLowerCase().replace(/\s+/g, "-")}
+                  to={subjectPath(subject)}
                 >
-                  {subject}
+                  {subjectLabel(subject, lang)}
                 </NavLink>
               ))}
             </div>

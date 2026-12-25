@@ -36,7 +36,7 @@
   grid-template-columns: 40px 1fr 40px;
   align-items: center;
   flex-shrink: 0;
-  background: #1a4d3a;
+  background: #1f5745;
   color: white;
 }
 
@@ -153,7 +153,7 @@
   padding: 0.25rem 0.5rem;
   border-radius: 999px;
   background: rgba(26, 77, 58, 0.08);
-  color: #1a4d3a;
+  color: #1f5745;
   font-size: 0.72rem;
   font-weight: 700;
 }
@@ -178,7 +178,7 @@
 .forums-drawer-pin:hover,
 .forums-drawer-pin.pinned {
   background: #edf5f0;
-  color: #1a4d3a;
+  color: #1f5745;
 }
 
 @media (max-width: 768px) {

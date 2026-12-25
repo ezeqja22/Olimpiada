@@ -8,6 +8,7 @@ import {
   Route,
   Navigate,
 } from "react-router-dom";
+import "./journey.css";
 import "./theme.css";
 // Removed WebSocket import
 import Header from "./components/Header";

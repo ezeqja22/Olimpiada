@@ -12,6 +12,8 @@ import { getUserInitial, getDisplayName } from "./utils";
 import { InlineMath, BlockMath } from "react-katex";
 import "katex/dist/katex.min.css";
 import { useToast } from "./components/ToastProvider";
+import { competitionLabel } from "./competition";
+import { useLanguage } from "./context/LanguageContext";
 
 const API_BASE = process.env.REACT_APP_API_URL || "http://127.0.0.1:8000";
 
@@ -41,6 +43,7 @@ const renderMathContent = (text) => {
 
 const SearchResults = () => {
   const location = useLocation();
+  const { lang } = useLanguage();
   const navigate = useNavigate();
 
   const searchParams = useMemo(
@@ -52,6 +55,7 @@ const SearchResults = () => {
   const category = searchParams.get("category") || "all";
   const subjects = searchParams.get("subjects") || "";
   const level = searchParams.get("level") || "";
+  const competition = searchParams.get("competition") || "";
   const year = searchParams.get("year") || "";
   const tags = searchParams.get("tags") || "";
 
@@ -82,7 +86,7 @@ const SearchResults = () => {
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [query, category, subjects, level, year, tags]);
+  }, [query, category, subjects, level, competition, year, tags]);
 
   useEffect(() => {
     fetchCurrentUser();
@@ -96,6 +100,7 @@ const SearchResults = () => {
     activeTab,
     subjects,
     level,
+    competition,
     year,
     tags,
     location.search,
@@ -129,6 +134,7 @@ const SearchResults = () => {
       const hasAdvancedParams =
         urlParams.get("subjects") ||
         urlParams.get("level") ||
+        urlParams.get("competition") ||
         urlParams.get("year") ||
         urlParams.get("tags");
 
@@ -146,6 +152,9 @@ const SearchResults = () => {
         }
         if (urlParams.get("level")) {
           params.append("level", urlParams.get("level"));
+        }
+        if (urlParams.get("competition")) {
+          params.append("competition", urlParams.get("competition"));
         }
         if (urlParams.get("year")) {
           params.append("year", urlParams.get("year"));
@@ -472,6 +481,10 @@ const SearchResults = () => {
     level && {
       label: "Level",
       value: level,
+    },
+    competition && {
+      label: "Competition",
+      value: competitionLabel(competition, lang),
     },
     year && {
       label: "Year",

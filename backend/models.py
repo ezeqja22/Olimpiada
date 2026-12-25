@@ -56,6 +56,7 @@ class Problem(Base):
     tags = Column(String)
     subject = Column(String, nullable=False)
     level = Column(String, default="Any Level")
+    competition_level = Column(String(20), nullable=True, index=True)  # school, regional, national, balkan_european, international
     year = Column(Integer, nullable=True)
     view_count = Column(Integer, default=0)
     author_id = Column(Integer, ForeignKey("users.id"))
@@ -266,6 +267,7 @@ class Draft(Base):
     description = Column(Text, nullable=False)
     subject = Column(String, nullable=False)
     level = Column(String, default="Any Level")
+    competition_level = Column(String(20), nullable=True)  # school, regional, national, balkan_european, international
     year = Column(Integer, nullable=True)
     tags = Column(String, nullable=True)
     author_id = Column(Integer, ForeignKey("users.id"), nullable=False)

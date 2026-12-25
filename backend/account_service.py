@@ -143,7 +143,8 @@ def delete_forum_rows(forum, db):
             problem.forum_id = None
             continue
         db.add(Draft(title=problem.title, description=problem.description, subject=problem.subject,
-                     level=problem.level, year=problem.year, tags=problem.tags, author_id=problem.author_id))
+                     level=problem.level, competition_level=problem.competition_level, year=problem.year,
+                     tags=problem.tags, author_id=problem.author_id))
         delete_problem_rows(problem, db)
     db.flush()
     if items:
