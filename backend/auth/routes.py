@@ -25,7 +25,7 @@ from auth.schemas import (
     RegisterRequest, LoginRequest, TokenResponse, UserOut, UserUpdate, FollowUser,
     PasswordVerifyRequest, PasswordChangeRequest, ForgotPasswordRequest,
     ResetPasswordRequest, EmailRequest, VerifyEmailRequest, VerificationCodeRequest,
-    ProblemCreate, ProblemResponse, CommentCreate,
+    ProblemCreate, ProblemResponse, CompetitionLevel, CommentCreate,
     CommentResponse, ThreadedCommentResponse, VoteCreate, VoteResponse,
     VoteStatusResponse, NotificationPreferencesCreate,
     NotificationPreferencesResponse, NotificationResponse,
@@ -170,6 +170,7 @@ def problem_cards(problems: List[Problem], db: Session) -> List[dict]:
             "tags": problem.tags,
             "subject": problem.subject,
             "level": problem.level,
+            "competition_level": problem.competition_level,
             "year": problem.year,
             "view_count": problem.view_count or 0,
             "author_id": problem.author_id,
@@ -629,6 +630,7 @@ def create_problem(
         tags=problem.tags,
         subject=problem.subject,
         level=problem.level,
+        competition_level=problem.competition_level,
         year=problem.year,
         author_id=current_user.id
     )
@@ -716,6 +718,9 @@ def update_problem(
     db_problem.tags = problem.tags
     db_problem.subject = problem.subject
     db_problem.level = problem.level
+    # A page opened before this field existed does not send it, and must not clear it.
+    if "competition_level" in problem.model_fields_set:
+        db_problem.competition_level = problem.competition_level
     db_problem.year = problem.year
     db_problem.updated_at = datetime.utcnow()
     db.commit()
@@ -1470,6 +1475,7 @@ def advanced_search(
     category: str = "problems",
     subjects: str = "",
     level: str = "",
+    competition: Optional[CompetitionLevel] = None,
     year: Optional[int] = None,
     tags: str = "",
     page: int = Query(1, ge=1),
@@ -1484,6 +1490,8 @@ def advanced_search(
         query = query.filter(Problem.subject.in_(subject_list))
     if level:
         query = query.filter(Problem.level.ilike(f"%{level}%"))
+    if competition:
+        query = query.filter(Problem.competition_level == competition)
     if year:
         query = query.filter(Problem.year == year)
     for tag in (tag.strip() for tag in tags.split(",")):
@@ -2473,6 +2481,7 @@ def create_draft(
         description=draft.description,
         subject=draft.subject,
         level=draft.level,
+        competition_level=draft.competition_level,
         year=draft.year,
         tags=draft.tags,
         author_id=current_user.id
@@ -2574,7 +2583,8 @@ def publish_draft(
     if not all((value or "").strip() for value in (draft.title, draft.description, draft.subject)):
         raise HTTPException(status_code=400, detail="Add a title, description and subject before publishing")
     problem = ProblemCreate(title=draft.title, description=draft.description, subject=draft.subject,
-                            level=draft.level, year=draft.year, tags=draft.tags)
+                            level=draft.level, competition_level=draft.competition_level,
+                            year=draft.year, tags=draft.tags)
     validate_problem(problem, db)
 
     # One transaction: the draft disappears only if the problem was really published.

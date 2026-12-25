@@ -11,6 +11,7 @@ import MathRenderer from "./MathRenderer";
 import Layout from "./components/Layout";
 import Card from "./components/Card";
 import { useToast } from "./components/ToastProvider";
+import CompetitionSelect from "./components/CompetitionSelect";
 import {
   colors,
   spacing,
@@ -32,6 +33,7 @@ function CreateProblem() {
     description: "",
     subject: "",
     level: "",
+    competition_level: "",
     year: "",
   });
 
@@ -106,13 +108,14 @@ function CreateProblem() {
 
       const draft = response.data;
       setSavedDraftId(draft.id);
-      savedSnapshot.current=JSON.stringify({formData:{title:draft.title||"",description:draft.description||"",subject:draft.subject||"",level:draft.level||"",year:draft.year?String(draft.year):""},tags:draft.tags?.split(",").map(t=>t.trim()).filter(Boolean)||[""]});
+      savedSnapshot.current=JSON.stringify({formData:{title:draft.title||"",description:draft.description||"",subject:draft.subject||"",level:draft.level||"",competition_level:draft.competition_level||"",year:draft.year?String(draft.year):""},tags:draft.tags?.split(",").map(t=>t.trim()).filter(Boolean)||[""]});
 
       setFormData({
         title: draft.title || "",
         description: draft.description || "",
         subject: draft.subject || "",
         level: draft.level || "",
+        competition_level: draft.competition_level || "",
         year: draft.year ? draft.year.toString() : "",
       });
 
@@ -309,6 +312,7 @@ function CreateProblem() {
         description: formData.description,
         subject: formData.subject,
         level: formData.level || "Any Level",
+        competition_level: formData.competition_level || null,
         year: formData.year ? parseInt(formData.year) : null,
         tags: tags.filter((tag) => tag.trim()).join(", "),
       };
@@ -355,6 +359,7 @@ function CreateProblem() {
       const requestData = {
         ...formData,
         level: formData.level || "Any Level",
+        competition_level: formData.competition_level || null,
         tags: validTags.join(", "),
         year: formData.year ? parseInt(formData.year) : null,
       };
@@ -448,7 +453,8 @@ function CreateProblem() {
        </section>
        <aside className="problem-workspace-details"><span className="problem-workspace-section-label">02 / Details</span><h2>Help others find it</h2>
         <label htmlFor="problem-subject">Subject *</label><select id="problem-subject" name="subject" value={formData.subject} onChange={handleChange} required><option value="">Select Subject</option>{['Mathematics','Physics','Chemistry','Biology','Computer Science','Other'].map(value=><option key={value}>{value}</option>)}</select>
-        <label htmlFor="problem-level">Level</label><input id="problem-level" name="level" value={formData.level} onChange={handleChange} placeholder="e.g. IMO, National..."/>
+        <label htmlFor="problem-level">Level</label><input id="problem-level" name="level" value={formData.level} onChange={handleChange} placeholder="e.g. Grade 12, phase 3, IMO P4"/>
+        <label htmlFor="problem-competition">Competition level</label><CompetitionSelect id="problem-competition" name="competition_level" value={formData.competition_level} onChange={handleChange}/>
         <label htmlFor="problem-year">Year</label><input id="problem-year" name="year" type="number" value={formData.year} onChange={handleChange} placeholder="e.g. 2024" min="1900" max="2099"/>
         <fieldset><legend>Tags (Optional)</legend>{tags.map((tag,index)=><div className="problem-workspace-tag" key={index}><input aria-label={'Tag '+(index+1)} value={tag} onChange={e=>handleTagChange(index,e.target.value)} placeholder="Add tag..."/>{tags.length>1&&<button type="button" onClick={()=>removeTag(index)} aria-label={'Remove tag '+(index+1)}>×</button>}</div>)}{tags.length<5&&<button type="button" onClick={addTag}>+ Add Tag</button>}</fieldset>
         <p className="problem-workspace-note">Drafts stay private. Publishing makes the problem available to the community.</p><button className="problem-workspace-cancel" type="button" onClick={()=>navigate(-1)}>Cancel</button>

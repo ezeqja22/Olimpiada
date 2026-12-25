@@ -1,4 +1,5 @@
 import React from "react";
+import { competitionLevels } from "../competition";
 import "./Landscape.css";
 
 const TREES = [[84, 790, 90], [146, 790, 120], [210, 790, 64], [1318, 800, 100], [1388, 810, 134]];
@@ -43,24 +44,14 @@ export function PeakScene() {
   </svg>;
 }
 
-/**
- * How far a problem's competition reaches: 1 school, 2 national, 3 regional, 4 world.
- * Authors type the level freely, so anything unrecognised returns 0.
- */
-export function competitionReach(level) {
-  const text = String(level || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-  if (/\b(imo|ipho|ioi|icho|ibo|ioai)\b|nderkomb|\binternational/.test(text)) return 4;
-  if (/\b(jbmo|bmo|emo|egmo|boi|jboi|memo)\b|ballkan|balkan|europ/.test(text)) return 3;
-  if (/kombetar|\bnational|olimpiad|olympiad|\btst\b|\bfaza\b|\bphase\b/.test(text)) return 2;
-  if (/klas[ae]|\bgrade\b|\bclass\b|shkoll|school/.test(text)) return 1;
-  return 0;
-}
-
-const PEAK_FILL = ["#c9d3bd", "#8fae84", "#5d9176", "#2f735a", "#123c2f"];
-export function LevelPeak({ level, reach = competitionReach(level) }) {
-  const top = reach ? 60 - reach * 13 : 54;
-  return <svg className="level-peak" data-reach={reach} viewBox="0 0 120 62" aria-hidden="true" focusable="false">
-    <path d={reach ? `M0 62 32 50 62 ${top} 88 47 120 62Z` : "M0 62Q60 44 120 62Z"} fill={PEAK_FILL[reach]} />
-    {reach === 4 && <path d={`M62 ${top}L52 ${top + 14}L61 ${top + 11}L71 ${top + 15}Z`} fill="#f5cf7a" />}
+const PEAK_FILL = ["#c9d3bd", "#a9c097", "#7da583", "#4d8567", "#2f735a", "#123c2f"];
+/** A hill that grows with the competition level. Without a level it stays flat. */
+export function LevelPeak({ level, label }) {
+  const reach = competitionLevels.indexOf(level) + 1;
+  const top = 50 - reach * 9.5;
+  const named = label ? { role: "img", "aria-label": label } : { "aria-hidden": true };
+  return <svg className="level-peak" data-reach={reach} viewBox="0 0 120 62" focusable="false" {...named}>
+    <path d={reach ? `M0 62 32 53 62 ${top} 88 51 120 62Z` : "M0 62Q60 44 120 62Z"} fill={PEAK_FILL[reach]} />
+    {reach === competitionLevels.length && <path d={`M62 ${top}L52 ${top + 14}L61 ${top + 11}L71 ${top + 15}Z`} fill="#f5cf7a" />}
   </svg>;
 }

@@ -7,6 +7,7 @@ import FollowButton from "../FollowButton";
 import { LevelPeak } from "../Landscape";
 import { getDisplayName } from "../../utils";
 import { subjectLabel } from "../../navigation";
+import { competitionLabel } from "../../competition";
 import { useLanguage } from "../../context/LanguageContext";
 import "./ProblemEntry.css";
 
@@ -30,7 +31,7 @@ export default function ProblemCard({problem,activeTab,currentUser,voteData,book
  const vote=voteData[problem.id]||{}, saved=!!bookmarkData[problem.id]?.isBookmarked;
  const tags=(problem.tags||'').split(',').map(tag=>tag.trim()).filter(Boolean);
  return <article className="problem-entry"><div className="problem-entry__row">
-  <div className="problem-entry__peak"><LevelPeak level={problem.level}/></div>
+  <div className="problem-entry__peak"><LevelPeak level={problem.competition_level} label={competitionLabel(problem.competition_level,lang)}/></div>
   <div className="problem-entry__body">
    <h2><Link to={href}>{renderMathContent(problem.title)}</Link></h2>
    <div className="problem-entry__statement">{renderMathContent(problem.description)}</div>
@@ -48,7 +49,7 @@ export default function ProblemCard({problem,activeTab,currentUser,voteData,book
     </div>
    </footer>
   </div>
-  <ul className="problem-entry__facts">{[subjectLabel(problem.subject,lang),problem.level,problem.year].filter(Boolean).map((fact,index)=><li key={index}>{fact}</li>)}</ul>
+  <ul className="problem-entry__facts">{[subjectLabel(problem.subject,lang),problem.level!=='Any Level'&&problem.level,problem.year].filter(Boolean).map((fact,index)=><li key={index}>{fact}</li>)}</ul>
   <button className="problem-entry__save" aria-label={saved?(sq?'Hiq nga të ruajturat':'Remove bookmark'):(sq?'Ruaj problemin':'Bookmark problem')} aria-pressed={saved} onClick={()=>onBookmark(problem.id)}><Bookmark size={21} fill={saved?'currentColor':'none'}/></button>
  </div></article>;
 }

@@ -23,6 +23,9 @@ import CommentComposer from "./components/problem-detail/CommentComposer";
 import CommentThread from "./components/problem-detail/CommentThread";
 import { useToast } from "./components/ToastProvider";
 import { useConfirm } from "./components/ConfirmProvider";
+import CompetitionSelect from "./components/CompetitionSelect";
+import { competitionLabel } from "./competition";
+import { useLanguage } from "./context/LanguageContext";
 
 const API_URL = process.env.REACT_APP_API_URL || "http://127.0.0.1:8000";
 
@@ -278,6 +281,7 @@ function ProblemDetail() {
   const [replyingTo, setReplyingTo] = useState(null);
   const [replyText, setReplyText] = useState("");
   const [replyImages, setReplyImages] = useState([]);
+  const { lang } = useLanguage();
   const [editingProblem, setEditingProblem] = useState(false);
   const [showEditPreview, setShowEditPreview] = useState(false);
   const [editProblemData, setEditProblemData] = useState({
@@ -285,6 +289,7 @@ function ProblemDetail() {
     description: "",
     subject: "",
     level: "",
+    competition_level: "",
     year: "",
   });
   const [editTags, setEditTags] = useState([""]);
@@ -671,6 +676,7 @@ function ProblemDetail() {
       description: problem.description || "",
       subject: problem.subject || "",
       level: problem.level || "Any Level",
+      competition_level: problem.competition_level || "",
       year: problem.year || "",
     });
 
@@ -723,6 +729,7 @@ function ProblemDetail() {
 
       const requestData = {
         ...editProblemData,
+        competition_level: editProblemData.competition_level || null,
         tags: validTags.join(", "),
         year: editProblemData.year ? parseInt(editProblemData.year, 10) : null,
       };
@@ -759,6 +766,7 @@ function ProblemDetail() {
       description: "",
       subject: "",
       level: "",
+      competition_level: "",
       year: "",
     });
     setEditTags([""]);
@@ -1060,6 +1068,7 @@ function ProblemDetail() {
               <aside className="problem-workspace-details"><h2>Problem details</h2>
                 <label htmlFor="edit-problem-subject">Subject</label><input id="edit-problem-subject" value={editProblemData.subject} onChange={e=>setEditProblemData(previous=>({...previous,subject:e.target.value}))} placeholder="Subject"/>
                 <label htmlFor="edit-problem-level">Level</label><input id="edit-problem-level" value={editProblemData.level} onChange={e=>setEditProblemData(previous=>({...previous,level:e.target.value}))} placeholder="Level"/>
+                <label htmlFor="edit-problem-competition">Competition level</label><CompetitionSelect id="edit-problem-competition" value={editProblemData.competition_level} onChange={e=>setEditProblemData(previous=>({...previous,competition_level:e.target.value}))}/>
                 <label htmlFor="edit-problem-year">Year</label><input id="edit-problem-year" type="number" min="1900" max="2030" value={editProblemData.year} onChange={e=>setEditProblemData(previous=>({...previous,year:e.target.value}))} placeholder="Year"/>
                 <fieldset><legend>Tags ({editTags.length}/5)</legend>{editTags.map((tag,index)=><div className="problem-workspace-tag" key={index}><input value={tag} onChange={e=>handleEditTagChange(index,e.target.value)} placeholder={`Tag ${index+1}`} aria-label={`Tag ${index+1}`}/>{editTags.length>1&&<button type="button" onClick={()=>removeEditTag(index)} aria-label={`Remove tag ${index+1}`}>×</button>}</div>)}{editTags.length<5&&<button type="button" onClick={addEditTag}>+ Add Tag</button>}</fieldset>
               </aside>
@@ -1068,7 +1077,7 @@ function ProblemDetail() {
         ) : (
           <article className="problem-reading-layout">
             <div className="problem-reading-main">
-              <div className="problem-reading-kicker">{problem.subject || "Problem"} {problem.level && <span> / {problem.level}</span>}</div>
+              <div className="problem-reading-kicker">{problem.subject || "Problem"} {problem.level && <span> / {problem.level}</span>}{problem.competition_level && <span> / {competitionLabel(problem.competition_level, lang)}</span>}</div>
               <h1>{renderMathContent(problem.title)}</h1>
               <div className="problem-reading-statement">{renderMathContent(problem.description)}</div>
               {problemImages?.length > 0 && <div className="problem-reading-figures">

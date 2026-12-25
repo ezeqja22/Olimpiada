@@ -5,12 +5,12 @@ import SiteFooter from "../SiteFooter";
 import { LevelPeak, PeakScene } from "../Landscape";
 import { useLanguage } from "../../context/LanguageContext";
 import { subjects, subjectLabel, subjectPath } from "../../navigation";
+import { competitionLabel, competitionLevels } from "../../competition";
 import "./ProblemsPage.css";
 
 /** Shared page for the list of all problems and the list of one subject. */
 export default function ProblemsFrame({ title, intro, subject = null, createTo, children }) {
   const { lang } = useLanguage(), sq = lang === "sq";
-  const reaches = sq ? ["Shkollë", "Kombëtare", "Rajonale", "Botërore"] : ["School", "National", "Regional", "World"];
   return <Layout isFullWidth className="problems-page">
     <header className="problems-head">
       <PeakScene />
@@ -28,7 +28,7 @@ export default function ProblemsFrame({ title, intro, subject = null, createTo, 
         <section className="problems-results" aria-label={sq ? "Lista e problemeve" : "Problem list"}>{children}</section>
         <aside className="problems-aside">
           <section><h2>{sq ? "Niveli i garës" : "Competition level"}</h2>
-            <ul className="problems-legend">{reaches.map((label, i) => <li key={label}><LevelPeak reach={i + 1} />{label}</li>)}</ul></section>
+            <ul className="problems-legend">{competitionLevels.map(key => <li key={key}><LevelPeak level={key} />{competitionLabel(key, lang)}</li>)}</ul></section>
           <section><h2>{sq ? "Sfida e javës" : "Weekly challenge"}</h2>
             <p>{sq ? "Një problem i ri çdo javë." : "A new problem every week."}</p>
             <Link className="route-link" to="/weekly">{sq ? "Shiko problemin" : "View the problem"}</Link></section>

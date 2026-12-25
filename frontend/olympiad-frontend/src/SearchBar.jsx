@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { Search, X } from "lucide-react";
 import { useLanguage } from "./context/LanguageContext";
 import { subjects, subjectLabel } from "./navigation";
+import CompetitionSelect from "./components/CompetitionSelect";
 import "./SearchBar.css";
 
 export default function SearchBar({
@@ -38,7 +39,7 @@ export default function SearchBar({
     setAdvancedOpen(false);
     if (onAdvancedSearch) return onAdvancedSearch(filters);
     const params = new URLSearchParams();
-    for (const [name, value] of [["q", filters.query], ["category", filters.category], ["subjects", filters.subjects.join(",")], ["level", filters.level], ["year", filters.year], ["tags", filters.tags]]) {
+    for (const [name, value] of [["q", filters.query], ["category", filters.category], ["subjects", filters.subjects.join(",")], ["level", filters.level], ["competition", filters.competition], ["year", filters.year], ["tags", filters.tags]]) {
       if (value) params.set(name, value);
     }
     navigate(`/search?${params}`);
@@ -66,7 +67,7 @@ function AdvancedSearch({ onClose, onSearch, query, searchMode, lockedSubject })
   const { lang } = useLanguage(), sq = lang === "sq";
   const dialog = useRef(null);
   const forums = searchMode === "forums";
-  const blank = { query: "", category: forums ? "forums" : "problems", subjects: lockedSubject ? [lockedSubject] : [], level: "", year: "", tags: "" };
+  const blank = { query: "", category: forums ? "forums" : "problems", subjects: lockedSubject ? [lockedSubject] : [], level: "", competition: "", year: "", tags: "" };
   const [form, setForm] = useState({ ...blank, query });
   useEffect(() => {
     const element = dialog.current;
@@ -87,6 +88,7 @@ function AdvancedSearch({ onClose, onSearch, query, searchMode, lockedSubject })
         <label>{sq ? "Niveli" : "Level"}<input type="text" name="level" value={form.level} onChange={change} placeholder={sq ? "p.sh. Klasa 12, JBMO" : "e.g. Grade 12, JBMO"} /></label>
         {!forums && <label>{sq ? "Viti" : "Year"}<input type="number" name="year" value={form.year} onChange={change} min="1900" max={new Date().getFullYear() + 1} placeholder={sq ? "p.sh. 2024" : "e.g. 2024"} /></label>}
       </div>
+      {!forums && <label>{sq ? "Niveli i garës" : "Competition level"}<CompetitionSelect name="competition" value={form.competition} onChange={change} emptyLabel={sq ? "Të gjitha" : "All"} /></label>}
       <label>{sq ? "Temat, të ndara me presje" : "Topics, separated by commas"}<input type="text" name="tags" value={form.tags} onChange={change} placeholder={sq ? "p.sh. algjebër, gjeometri" : "e.g. algebra, geometry"} /></label>
       <footer><button type="button" onClick={() => setForm(blank)}>{sq ? "Pastro" : "Clear"}</button><button type="submit" className="route-button">{sq ? "Kërko" : "Search"}</button></footer>
     </form>
