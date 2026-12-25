@@ -1,0 +1,32 @@
+import React from 'react';
+import {test,expect,vi,beforeEach} from 'vitest';
+import {render,screen,fireEvent} from '@testing-library/react';
+import {MemoryRouter} from 'react-router-dom';
+import axios from 'axios';
+import ParentInvitation from './ParentInvitation';
+vi.mock('axios',()=>({default:{post:vi.fn()}}));
+vi.mock('./context/LanguageContext',()=>({useLanguage:()=>({lang:'en'})}));
+vi.mock('./context/AuthContext',()=>({useAuth:()=>({currentUser:null})}));
+vi.mock('./components/Layout',()=>({default:({children})=><main>{children}</main>}));
+const invitation={student:'anna',student_id:2,email:'mum@example.org',status:'pending',expired:false,has_account:false};
+const open=()=>render(<MemoryRouter initialEntries={['/parent-invitation#5.key']}><ParentInvitation/></MemoryRouter>);
+beforeEach(()=>vi.clearAllMocks());
+test('opening the invitation answers nothing; accepting offers an account and a way to stop',async()=>{
+ axios.post.mockResolvedValueOnce({data:invitation}).mockResolvedValueOnce({data:{...invitation,status:'approved'}});
+ open();
+ const accept=await screen.findByRole('button',{name:'Accept the invitation'});
+ expect(axios.post).toHaveBeenCalledTimes(1);
+ expect(axios.post).toHaveBeenCalledWith(expect.stringContaining('/parent-invitations/open'),{token:'5.key'});
+ fireEvent.click(accept);
+ await screen.findByRole('heading',{name:'You now follow anna'});
+ expect(axios.post).toHaveBeenLastCalledWith(expect.stringContaining('/parent-invitations/answer'),{token:'5.key',accept:true});
+ expect(screen.getByRole('link',{name:'Create an account'})).toHaveAttribute('href','/signup');
+ expect(screen.getByRole('button',{name:'Stop the reports'})).toBeEnabled();
+});
+test('a removed invitation and a failed connection are told apart',async()=>{
+ axios.post.mockRejectedValueOnce({response:{status:404}});
+ const {unmount}=open();await screen.findByRole('heading',{name:'This invitation is no longer valid'});unmount();
+ axios.post.mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce({data:{...invitation,expired:true}});
+ open();fireEvent.click(await screen.findByRole('button',{name:'Try again'}));
+ await screen.findByRole('heading',{name:'This invitation has expired'});
+});

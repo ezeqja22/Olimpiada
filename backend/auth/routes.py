@@ -40,6 +40,7 @@ from auth.schemas import (
 from auth.utils import hash_password, verify_password, create_jwt
 from database import get_db
 from email_service import email_service, public_site_url
+from family_service import attach_new_account, deliver_first_invitations, prepare_invitation
 from learning import throttle
 from models import (
     User, Problem, Comment, Vote, Bookmark, Follow, ProblemImage,
@@ -570,6 +571,8 @@ def register(req: RegisterRequest, db: Session = Depends(get_db)):
         in_app_comments=True,
         in_app_follows=True
     ))
+    if req.parent_email:
+        prepare_invitation(db, user, req.parent_email)
     db.commit()
 
     # Send the email after committing, so a slow mail server does not hold the transaction.
@@ -1555,7 +1558,7 @@ def send_verification_email(request: EmailRequest, db: Session = Depends(get_db)
     return message
 
 @router.post("/verify-email")
-def verify_email(request: VerifyEmailRequest, db: Session = Depends(get_db)):
+def verify_email(request: VerifyEmailRequest, background: BackgroundTasks, db: Session = Depends(get_db)):
     """Verify user's email with verification code"""
     user = find_user_by_email(request.email, db)
     if not user:
@@ -1567,7 +1570,9 @@ def verify_email(request: VerifyEmailRequest, db: Session = Depends(get_db)):
     user.is_verified = True
     user.verification_code = None
     user.verification_expires = None
+    attach_new_account(db, user)
     db.commit()
+    background.add_task(deliver_first_invitations, db.get_bind(), user.id)
     return {"message": "Email verified successfully"}
 
 @router.post("/delete-account-request")

@@ -19,6 +19,19 @@ TEMPLATE_DEFAULTS = {
  "parent_progress": ("Raporti i progresit: {{child_name}}","Progress report: {{child_name}}",
                      "Përshëndetje {{name}}, raporti për {{child_name}}: {{result}}.",
                      "Hello {{name}}, progress report for {{child_name}}: {{result}}."),
+ "parent_invitation": ("{{child_name}} të fton të ndjekësh progresin","{{child_name}} invites you to follow their progress",
+                       "Përshëndetje {{name}}, mund të shohësh rezultatet e {{child_name}} dhe të marrësh raporte. Prano ose refuzo ftesën te {{link}}.",
+                       "Hello {{name}}, you can see the results of {{child_name}} and receive reports. Accept or decline at {{link}}."),
+ "parent_connected": ("Tani ndjek progresin e {{child_name}}","You now follow the progress of {{child_name}}",
+                      "Përshëndetje {{name}}, {{child_name}} e miratoi lidhjen. Shiko rezultatet te {{link}}.",
+                      "Hello {{name}}, {{child_name}} approved the connection. See the results at {{link}}."),
+ "parent_waiting": ("{{title}} kërkon të ndjekë progresin tënd","{{title}} asks to follow your progress",
+                    "Përshëndetje {{name}}, {{title}} e pranoi lidhjen si prind. Lejoje ose refuzoje te {{link}}.",
+                    "Hello {{name}}, {{title}} accepted the connection as your parent. Approve or decline it at {{link}}."),
+ "parent_confirmed": ("Prindi e pranoi ftesën","Your parent accepted the invitation",
+                      "{{title}} tani mund të shohë progresin tënd.","{{title}} can now see your progress."),
+ "parent_declined": ("Prindi nuk e ndjek progresin tënd","Your parent does not follow your progress",
+                     "{{title}} e refuzoi ftesën ose i ndaloi raportet.","{{title}} declined the invitation or stopped the reports."),
  "forum_meeting": ("Takimi i forumit {{forum_name}}","Meeting in forum {{forum_name}}",
                   "Përshëndetje {{name}}, takimi i forumit {{forum_name}}: {{title}}. {{link}}",
                   "Hello {{name}}, upcoming meeting in {{forum_name}}: {{title}}. {{link}}"),
@@ -38,9 +51,10 @@ def validate_template(value):
 def render(value, data):
     return TOKEN_RE.sub(lambda m: str(data.get(m.group(1),"")),value)
 
-def enqueue_notice(db, user, template_key, data):
+def enqueue_notice(db, user, template_key, data, email=True):
     """Create an in-app notice, deliver matching user-facing email and log outcome.
     Called only after an authorized event. No email is sent to unverified accounts.
+    With email=False only the notice on the site is created.
     """
     template=db.query(EmailTemplate).filter_by(key=template_key).first()
     defaults=TEMPLATE_DEFAULTS.get(template_key)
@@ -52,8 +66,10 @@ def enqueue_notice(db, user, template_key, data):
     subject=render(subject,data)
     body=render(template_body,data)
     db.add(Notification(user_id=user.id,type=template_key,title=subject[:250],
-                        message=body[:1500],data={"link":str(data.get("link",""))[:300]}))
+                        message=body[:5000],data={"link":str(data.get("link",""))[:300]}))
     db.flush()
+    if not email:
+        return False
     sent=False
     if user.is_active and user.is_verified:
         try:

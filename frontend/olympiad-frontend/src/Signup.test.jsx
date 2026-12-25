@@ -20,3 +20,12 @@ test('registration calls hooks only during render and preserves notification con
  await screen.findByRole('heading',{name:'Verify synthetic@example.org'});
  expect(logout).toHaveBeenCalledTimes(1);expect(axios.post).toHaveBeenCalledWith(expect.stringContaining('/auth/register'),expect.objectContaining({email_notifications:true,marketing_emails:false}));
 });
+test('a parent email is optional and somebody invited as a parent is not asked for one',async()=>{
+ axios.post.mockResolvedValue({data:{}});
+ const page=(state)=><MemoryRouter initialEntries={[{pathname:'/signup',state}]}><Routes><Route path="/signup" element={<Signup/>}/><Route path="/verify-email" element={<Destination/>}/></Routes></MemoryRouter>;
+ const {unmount}=render(page());
+ expect(screen.getByLabelText("Parent's email (optional)")).not.toBeRequired();unmount();
+ render(page({email:'mum@example.org'}));
+ expect(screen.getByLabelText('Email')).toHaveValue('mum@example.org');
+ expect(screen.queryByLabelText("Parent's email (optional)")).not.toBeInTheDocument();
+});

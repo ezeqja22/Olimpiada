@@ -23,6 +23,13 @@ const answers = [
   [/^You cannot change your own role$/, "Nuk mund të ndryshosh rolin tënd."],
   [/^Cannot modify another admin account$/, "Nuk mund të ndryshosh llogarinë e një administratori tjetër."],
   [/^Report is already assigned$/, "Raportimin e ka marrë dikush tjetër."],
+  [/^Enter your parent's email, not your own$/, "Shkruaj emailin e prindit, jo tëndin."],
+  [/^This parent is already connected$/, "Ky prind është i lidhur tashmë."],
+  [/^This parent declined the invitation$/, "Ky prind e refuzoi ftesën. Mund ta pranojë ende nga emaili që mori."],
+  [/^This parent was already invited$/, "Ky prind është ftuar tashmë."],
+  [/^You can invite up to 4 parents$/, "Mund të ftosh deri në 4 prindër."],
+  [/^This invitation has expired$/, "Ftesa ka skaduar. Kërkoji nxënësit të të ftojë përsëri."],
+  [/^Too many requests$/, "Dërgove shumë ftesa sot. Provo përsëri nesër."],
   [/^No target users found for this campaign$/, "Asnjë anëtar nuk e merr dot këtë email."],
 ];
 

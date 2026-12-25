@@ -147,7 +147,7 @@ export default function Settings() {
     return () => { active = false; };
   }, []);
 
-  const sections = [["account", t("Llogaria", "Account")], ["notifications", t("Njoftimet", "Notifications")], ["language", t("Gjuha", "Language")], ["security", t("Siguria", "Security")]];
+  const sections = [["account", t("Llogaria", "Account")], ["parents", t("Prindërit", "Parents")], ["notifications", t("Njoftimet", "Notifications")], ["language", t("Gjuha", "Language")], ["security", t("Siguria", "Security")]];
   const heading = Object.fromEntries(sections);
   return <RoutePage><div className="route-wrap route-body settings-page">
     <h1 className="route-title">{t("Cilësimet", "Settings")}</h1>
@@ -161,6 +161,10 @@ export default function Settings() {
             <div><dt>{t("Anëtar që prej", "Member since")}</dt><dd>{user?.created_at && shortDate(utcMillis(user.created_at), lang)}</dd></div>
           </dl>
           <Link className="route-button route-button--line" to="/profile?edit=1">{t("Ndrysho fotografinë dhe përshkrimin", "Change your picture and text")}</Link>
+        </section>
+        <section id="parents"><h2>{heading.parents}</h2>
+          <div className="settings-row"><p>{t("Fto prindin me email që të shohë progresin tënd dhe të marrë raporte.", "Invite a parent by email to see your progress and receive reports.")}</p>
+            <Link className="route-button route-button--line" to="/family">{t("Emaili i prindit", "Parent's email")}</Link></div>
         </section>
         <section id="notifications"><h2>{heading.notifications}</h2><Notifications /></section>
         <section id="language"><h2>{heading.language}</h2>

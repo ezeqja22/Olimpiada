@@ -64,7 +64,7 @@ export function loginDestination(
   return to;
 }
 /** Pages whose heading is on the sun-coloured landscape, so the navigation has no background of its own there. */
-export const opensOnSun = (pathname) => /^\/(homepage|feed|subject|weekly|olympiads|library|explore|teacher\/apply|profile|user|login|signup|forgot-password|reset-password|verify-email)(\/|$)/.test(pathname);
+export const opensOnSun = (pathname) => /^\/(homepage|feed|subject|weekly|olympiads|library|explore|teacher\/apply|profile|user|login|signup|forgot-password|reset-password|verify-email|parent-invitation)(\/|$)/.test(pathname);
 /** The olympiad guides store the Albanian name of their subject. */
 export const guideSubjectLabel = (subject, lang) => {
   if (lang === "sq") return subject;
