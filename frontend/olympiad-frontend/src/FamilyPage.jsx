@@ -2,24 +2,37 @@ import React, { useEffect, useState } from "react";
 import axios from "axios";
 import { Link } from "react-router-dom";
 import { useLanguage } from "./context/LanguageContext";
+import { useConfirm } from "./components/ConfirmProvider";
 import { API, authHeaders } from "./catalogue";
 import { accountError } from "./accountText";
 import "./routePages.css";
 import "./Help.css";
 
 const states = {
-  pending: { sq: "Pret përgjigjen e prindit", en: "Waiting for the parent" },
-  parent_accepted: { sq: "Pret miratimin e nxënësit", en: "Waiting for the student" },
-  approved: { sq: "Të lidhur", en: "Connected" },
-  rejected: { sq: "Refuzuar", en: "Declined" },
+  parent: {
+    pending: { sq: "Të ka ftuar të ndjekësh progresin", en: "Invited you to follow their progress" },
+    parent_accepted: { sq: "Pret miratimin e nxënësit", en: "Waiting for the student" },
+    approved: { sq: "Të lidhur", en: "Connected" },
+    declined: { sq: "E refuzove", en: "You declined" },
+    rejected: { sq: "Nxënësi e refuzoi", en: "The student declined" },
+  },
+  student: {
+    pending: { sq: "Pret përgjigjen e prindit", en: "Waiting for the parent" },
+    parent_accepted: { sq: "Kërkon të shohë progresin tënd", en: "Asks to see your progress" },
+    approved: { sq: "Sheh progresin tënd dhe merr raporte", en: "Sees your progress and receives reports" },
+    declined: { sq: "E refuzoi", en: "Declined" },
+    rejected: { sq: "E refuzove", en: "You declined" },
+  },
 };
 
 export default function FamilyPage() {
   const { lang } = useLanguage(), t = (sq, en) => (lang === "sq" ? sq : en);
+  const { confirm } = useConfirm();
   const [links, setLinks] = useState(null);
   const [failed, setFailed] = useState(false);
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
+  const [email, setEmail] = useState("");
   const [version, setVersion] = useState(0);
   useEffect(() => {
     let active = true;
@@ -29,27 +42,38 @@ export default function FamilyPage() {
       .catch(() => { if (active) setFailed(true); });
     return () => { active = false; };
   }, [version]);
-  const answer = async (path) => {
+  const send = async (request, done) => {
     setBusy(true); setNotice("");
     try {
-      await axios.post(`${API}/experience/${path}`, {}, { headers: authHeaders() });
-      setNotice(t("Përgjigjja u ruajt.", "Your answer was saved."));
-      setVersion((value) => value + 1);
+      await request();
+      setNotice(done);
+      return true;
     } catch (error) {
       setNotice(accountError(error, lang, "Përgjigjja nuk u ruajt. Provo përsëri.", "Your answer was not saved. Please try again."));
-    } finally { setBusy(false); }
+      return false;
+    } finally { setBusy(false); setVersion((value) => value + 1); }
   };
-  const group = (kind, title, empty) => <section>
-    <h2>{title}</h2>
-    {!links[kind].length ? <p className="route-note">{empty}</p> : <ul className="route-rows">{links[kind].map((link) => <li className="family-link" key={link.id}>
-      <div><strong>{kind === "parent" ? link.student || `${t("Nxënësi", "Student")} ${link.student_id}` : link.parent || `${t("Prindi", "Parent")} ${link.parent_id}`}</strong><span className="route-note">{states[link.status]?.[lang] || link.status}</span></div>
-      {kind === "parent" && link.status === "pending" && <button type="button" className="route-button" disabled={busy} onClick={() => answer(`parent/links/${link.id}/accept`)}>{t("Prano lidhjen", "Accept")}</button>}
-      {kind === "student" && link.status === "parent_accepted" && <div className="route-actions">
-        <button type="button" className="route-button" disabled={busy} onClick={() => answer(`student/parent-links/${link.id}/approve?approve=true`)}>{t("Lejo", "Approve")}</button>
-        <button type="button" className="route-button route-button--line" disabled={busy} onClick={() => answer(`student/parent-links/${link.id}/approve?approve=false`)}>{t("Refuzo", "Decline")}</button>
-      </div>}
-    </li>)}</ul>}
-  </section>;
+  const answer = (path) => send(() => axios.post(`${API}/experience/${path}`, {}, { headers: authHeaders() }), t("Përgjigjja u ruajt.", "Your answer was saved."));
+  const invite = (address) => send(() => axios.post(`${API}/experience/student/parent-invitations`, { email: address }, { headers: authHeaders() }),
+    t(`Ftesa u dërgua te ${address}.`, `The invitation was sent to ${address}.`));
+  const remove = async (link) => {
+    if (await confirm({ title: t("Ta heqim prindin?", "Remove this parent?"), message: t(`${link.parent} nuk do ta shohë më progresin tënd dhe nuk do të marrë raporte.`, `${link.parent} will no longer see your progress or receive reports.`), confirmText: t("Hiq", "Remove") }))
+      send(() => axios.delete(`${API}/experience/student/parent-links/${link.id}`, { headers: authHeaders() }), t("Prindi u hoq.", "The parent was removed."));
+  };
+  const stop = async (link) => {
+    if (await confirm({ title: t("T’i ndalim raportet?", "Stop the reports?"), message: t(`Nuk do ta shohësh më progresin e ${link.student}. Për ta rikthyer mund ta pranosh përsëri këtu.`, `You will no longer see the progress of ${link.student}. You can accept again here later.`), confirmText: t("Ndalo", "Stop") }))
+      answer(`parent/links/${link.id}/decline`);
+  };
+  const submit = async (event) => {
+    event.preventDefault();
+    if (await invite(email.trim())) setEmail("");
+  };
+  const row = (kind, link, name, actions) => <li className="family-link" key={link.id}>
+    <div><strong>{name}</strong><span className="route-note">{kind === "student" && link.status === "pending" && link.expired ? t("Ftesa skadoi", "The invitation expired")
+      : kind === "student" && link.status === "pending" && link.email_sent === false && link.email ? t("Emaili nuk u dërgua ende", "The email has not been sent yet") : states[kind][link.status]?.[lang] || link.status}</span></div>
+    <div className="route-actions">{actions}</div>
+  </li>;
+  const button = (label, onClick, kind = "") => <button type="button" className={kind.startsWith("text") ? `route-text-button ${kind === "text-danger" ? "route-text-button--danger" : ""}`.trim() : `route-button ${kind}`.trim()} disabled={busy} onClick={onClick}>{label}</button>;
 
   return <main className="route-page"><div className="route-wrap route-body">
     <h1 className="route-title">{t("Prindër dhe raporte", "Parents and reports")}</h1>
@@ -58,17 +82,35 @@ export default function FamilyPage() {
         {notice && <p role="status">{notice}</p>}
         {failed ? <p role="alert">{t("Lidhjet nuk u ngarkuan.", "The connections could not be loaded.")} <button type="button" className="route-text-button" onClick={() => setVersion((value) => value + 1)}>{t("Provo përsëri", "Try again")}</button></p>
           : !links ? <p role="status">{t("Duke ngarkuar…", "Loading…")}</p>
-            : <>{group("parent", t("Fëmijët e mi", "My children"), t("Nuk je lidhur me asnjë nxënës.", "You are not connected to a student."))}
-              {group("student", t("Prindërit e mi", "My parents"), t("Nuk je lidhur me asnjë prind.", "You are not connected to a parent."))}</>}
+            : <>
+              {links.parent.length > 0 && <section><h2>{t("Fëmijët e mi", "My children")}</h2>
+                <ul className="route-rows">{links.parent.map((link) => row("parent", link, link.student, <>
+                  {link.status === "approved" && <><Link className="route-button" to={`/progress/${link.student_id}`}>{t("Shiko progresin", "See progress")}</Link>{button(t("Ndalo raportet", "Stop reports"), () => stop(link), "text-danger")}</>}
+                  {["pending", "declined"].includes(link.status) && button(t("Prano", "Accept"), () => answer(`parent/links/${link.id}/accept`), link.status === "declined" ? "route-button--line" : "")}
+                  {link.status === "pending" && button(t("Refuzo", "Decline"), () => answer(`parent/links/${link.id}/decline`), "route-button--line")}
+                </>))}</ul></section>}
+              <section><h2>{t("Prindërit e mi", "My parents")}</h2>
+                {links.student.length > 0 && <ul className="route-rows">{links.student.map((link) => row("student", link, link.parent, <>
+                  {link.status === "parent_accepted" && <>{button(t("Lejo", "Approve"), () => answer(`student/parent-links/${link.id}/approve?approve=true`))}{button(t("Mos lejo", "Do not approve"), () => answer(`student/parent-links/${link.id}/approve?approve=false`), "route-button--line")}</>}
+                  {link.status === "pending" && link.email && button(t("Dërgoje përsëri", "Send again"), () => invite(link.email), "text")}
+                  {["pending", "approved", "rejected"].includes(link.status) && button(t("Hiq", "Remove"), () => remove(link), "text-danger")}
+                </>))}</ul>}
+                <form className="family-invite" onSubmit={submit}>
+                  <label className="route-field">{t("Emaili i prindit", "Parent's email")}<input type="email" autoComplete="off" spellCheck={false} maxLength={254} required disabled={busy} value={email} onChange={(event) => setEmail(event.target.value)} /></label>
+                  <button className="route-button" disabled={busy}>{t("Fto prindin", "Invite parent")}</button>
+                </form>
+              </section>
+            </>}
       </div>
       <aside className="route-aside"><section>
         <h2>{t("Si funksionon", "How it works")}</h2>
         <ol className="family-steps">
-          <li>{t("Administratori krijon ftesën.", "An administrator creates the invitation.")}</li>
-          <li>{t("Prindi e pranon.", "The parent accepts it.")}</li>
-          <li>{t("Nxënësi e miraton. Vetëm pastaj prindi merr raporte.", "The student approves it. Only then does the parent receive reports.")}</li>
+          <li>{t("Shkruan emailin e prindit.", "You enter your parent's email.")}</li>
+          <li>{t("Prindi e pranon ftesën nga emaili, edhe pa llogari.", "Your parent accepts from the email, even without an account.")}</li>
+          <li>{t("Vetëm pastaj merr raporte. Me një llogari sheh edhe pikët e tua.", "Only then do they receive reports. With an account they also see your scores.")}</li>
         </ol>
-        <Link className="route-link" to="/support">{t("Kërko një lidhje", "Ask for a connection")}</Link>
+        <p>{t("Je prind? Kërkoji fëmijës të të ftojë me emailin e llogarisë tënde.", "Are you a parent? Ask your child to invite you with the email of your account.")}</p>
+        <Link className="route-link" to="/progress">{t("Shiko progresin tënd", "See your own progress")}</Link>
       </section></aside>
     </div>
   </div></main>;

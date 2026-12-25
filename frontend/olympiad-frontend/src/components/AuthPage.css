@@ -31,3 +31,4 @@
 }
 .auth-form > p:first-child { margin:0 0 24px; }
 .auth-note { margin:0; }
+.signup-note { display:block; margin-top:6px; font-weight:400; }

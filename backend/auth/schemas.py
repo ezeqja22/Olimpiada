@@ -1,4 +1,4 @@
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, EmailStr, Field, field_validator
 from typing import Literal, Optional, List
 from datetime import datetime
 
@@ -8,6 +8,12 @@ class RegisterRequest(BaseModel):
     password: str
     email_notifications: bool = False  # Default to False, user opts in
     marketing_emails: bool = False    # Default to False, user opts in
+    parent_email: Optional[EmailStr] = None  # Invited once the student's own email is confirmed
+
+    @field_validator("parent_email", mode="before")
+    @classmethod
+    def empty_parent_email(cls, value):
+        return value or None
 
 class LoginRequest(BaseModel):
     email: EmailStr

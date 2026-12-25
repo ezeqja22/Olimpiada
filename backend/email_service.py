@@ -121,6 +121,32 @@ class EmailService:
         return self._send_html(to_email, "Olimpiada - Rivendos fjalëkalimin / Reset your password",
                                self.create_password_reset_email(username, reset_link))
 
+    def create_parent_invitation_email(self, student: str, link: str) -> str:
+        """Bilingual invitation for a parent, who may never have heard of the site"""
+        return self._bilingual(
+            ("Ndiq progresin e fëmijës tënd",
+             f"{student} të ka shtuar si prind në Olimpiada, platformën shqiptare për olimpiadat shkencore.",
+             layout.text("Nëse pranon, do të marrësh raporte me email dhe mund të shohësh rezultatet e detyrave dhe testeve."),
+             layout.button("Shiko ftesën", link),
+             layout.small("Nuk të dërgojmë asnjë raport pa e pranuar. Nëse nuk e njeh këtë nxënës, refuzoje ftesën ose "
+                          "injoroje këtë email. Lidhja vlen 30 ditë.")),
+            ("Follow your child's progress",
+             f"{student} added you as a parent on Olimpiada, the Albanian platform for science olympiads.",
+             layout.text("If you accept, you will receive reports by email and can see homework and test results."),
+             layout.button("See the invitation", link),
+             layout.small("We send no reports unless you accept. If you do not know this student, decline the invitation "
+                          "or ignore this email. The link is valid for 30 days.")))
+
+    def send_parent_invitation_email(self, to_email: str, student: str, link: str) -> bool:
+        return self._send_html(to_email, "Olimpiada - Ftesë për prindin / Parent invitation",
+                               self.create_parent_invitation_email(student, link))
+
+    def send_parent_report_email(self, to_email: str, subject: str, body: str, link: str) -> bool:
+        """A report for a parent without an account. `link` lets them stop the reports or see all results."""
+        return self.send_notification_email(to_email, subject, plain_text_to_html(body), preview=body, blocks=(
+            layout.button("Shiko rezultatet", link),
+            layout.small("Nuk dëshiron më raporte?", ("Ndaloji këtu", link))))
+
     def send_notification_email(self, to_email: str, subject: str, body: str, *, title: str = "",
                                 language: str = "sq", blocks: tuple = (), preview: str = "") -> bool:
         """Send an email in one language. `body` is HTML: escape anything written by people first.

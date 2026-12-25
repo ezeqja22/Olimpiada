@@ -1,13 +1,13 @@
 """Phase 3 teacher, support, FAQ, email-template, notification and branding routes."""
 from datetime import date, datetime
-from fastapi import APIRouter, Depends, Form, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
-from sqlalchemy.orm import Session, aliased
+from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
 from database import get_db
 from auth.dependencies import get_current_user, get_verified_user
 from models import (User, TeacherApplication, TeacherForumAssignment, Forum, TeacherSubject,
-    SiteContentBlock, EmailTemplate, EmailDeliveryLog, ParentStudentLink,
+    SiteContentBlock, EmailTemplate, EmailDeliveryLog,
     CourseItem, CourseAttempt, ContentEventDelivery)
 from phase1_service import require_staff, is_staff
 from phase2_service import can_enter_forum
@@ -45,9 +45,6 @@ class TemplateData(BaseModel):
     body_sq: str = Field(min_length=5,max_length=12000)
     body_en: str = Field(min_length=5,max_length=12000)
     active: bool = True
-class ProgressData(BaseModel):
-    parent_id: int
-    student_id: int
 class EventData(BaseModel):
     title: str = Field(min_length=5,max_length=200)
     forum_id: int
@@ -256,71 +253,6 @@ def announce_meeting(data:EventData,user:User=Depends(get_verified_user),db:Sess
         sent+=1
     db.commit()
     return {"recipients":sent}
-
-@router.post("/admin/parent-links")
-def create_parent_link(data:ProgressData,user:User=Depends(get_verified_user),db:Session=Depends(get_db)):
-    require_admin(user)
-    parent=db.get(User,data.parent_id);student=db.get(User,data.student_id)
-    if not parent or not student or not parent.is_verified or not student.is_verified:
-        raise HTTPException(422,"Verified parent and student accounts required")
-    if parent.id==student.id:raise HTTPException(422,"Accounts must differ")
-    if db.query(ParentStudentLink).filter_by(parent_id=parent.id,student_id=student.id).first():
-        raise HTTPException(409,"Link already exists")
-    db.add(ParentStudentLink(parent_id=parent.id,student_id=student.id,created_at=datetime.utcnow()))
-    db.commit()
-    link=db.query(ParentStudentLink).filter_by(parent_id=parent.id,student_id=student.id).first()
-    return {"id":link.id,"status":"pending_parent_acceptance"}
-
-@router.get("/admin/parent-links")
-def admin_parent_links(user:User=Depends(get_verified_user),db:Session=Depends(get_db)):
-    require_admin(user)
-    parent,student=aliased(User),aliased(User)
-    links=db.query(ParentStudentLink,parent.username,student.username).join(
-        parent,parent.id==ParentStudentLink.parent_id).join(student,student.id==ParentStudentLink.student_id)
-    return [{"id":l.id,"parent_id":l.parent_id,"student_id":l.student_id,"parent":parent_name,"student":student_name,
-             "status":l.status} for l,parent_name,student_name in links.order_by(ParentStudentLink.id.desc()).limit(200).all()]
-
-@router.get("/parent/links")
-def parent_links(user:User=Depends(get_verified_user),db:Session=Depends(get_db)):
-    links=db.query(ParentStudentLink,User.username).join(User,User.id==ParentStudentLink.student_id).filter(
-        ParentStudentLink.parent_id==user.id).order_by(ParentStudentLink.id).all()
-    return [{"id":l.id,"student_id":l.student_id,"student":name,"status":l.status} for l,name in links]
-
-@router.post("/parent/links/{link_id}/accept")
-def accept_parent(link_id:int,user:User=Depends(get_verified_user),db:Session=Depends(get_db)):
-    link=db.query(ParentStudentLink).filter_by(id=link_id,parent_id=user.id).first()
-    if not link:raise HTTPException(404,"Link not found")
-    if link.status!="pending":raise HTTPException(409,"Link already handled")
-    link.status="parent_accepted";db.commit();return {"status":"parent_accepted"}
-
-@router.get("/student/parent-links")
-def student_links(user:User=Depends(get_verified_user),db:Session=Depends(get_db)):
-    links=db.query(ParentStudentLink,User.username).join(User,User.id==ParentStudentLink.parent_id).filter(
-        ParentStudentLink.student_id==user.id).order_by(ParentStudentLink.id).all()
-    return [{"id":l.id,"parent_id":l.parent_id,"parent":name,"status":l.status} for l,name in links]
-
-@router.post("/student/parent-links/{link_id}/approve")
-def approve_parent(link_id:int,approve:bool,user:User=Depends(get_verified_user),
-                   db:Session=Depends(get_db)):
-    link=db.query(ParentStudentLink).filter_by(id=link_id,student_id=user.id).first()
-    if not link:raise HTTPException(404,"Link not found")
-    if link.status!="parent_accepted":raise HTTPException(409,"Parent must accept first")
-    link.status="approved" if approve else "rejected"
-    db.commit();return {"status":link.status}
-
-@router.post("/admin/parent-reports/{link_id}")
-def send_parent_report(link_id:int,report:str=Form(...),user:User=Depends(get_verified_user),
-                       db:Session=Depends(get_db)):
-    require_admin(user)
-    link=db.get(ParentStudentLink,link_id)
-    if not link or link.status!="approved":raise HTTPException(403,"Parent has not accepted this link")
-    parent=db.get(User,link.parent_id);student=db.get(User,link.student_id)
-    if not parent or not parent.is_verified:raise HTTPException(422,"Verified parent required")
-    if not (10<=len(report)<=3500):raise HTTPException(422,"Report must be 10-3500 characters")
-    sent=enqueue_notice(db,parent,"parent_progress",{
-        "name":parent.username,"child_name":student.username,"result":report,"link":"/profile"})
-    db.commit();return {"delivered":sent,"in_app":True}
-
 
 class MeetData(BaseModel):
     forum_id: int

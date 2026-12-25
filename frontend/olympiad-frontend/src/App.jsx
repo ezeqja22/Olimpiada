@@ -49,6 +49,8 @@ const AdminParents = lazy(() => import("./AdminExperience").then(m => ({default:
 const AdminSiteEditor = lazy(() => import("./AdminSiteEditor"));
 const NotFound = lazy(() => import("./NotFound"));
 const FamilyPage = lazy(() => import("./FamilyPage"));
+const ProgressPage = lazy(() => import("./ProgressPage"));
+const ParentInvitation = lazy(() => import("./ParentInvitation"));
 const ProblemDetail = lazy(() => import("./ProblemDetail"));
 const UserProfile = lazy(() => import("./UserProfile"));
 const PublicUserProfile = lazy(() => import("./PublicUserProfile"));
@@ -125,6 +127,8 @@ function App() {
               <Route path="/faq" element={<FAQPage />} />
               <Route path="/support" element={<SupportPage />} />
               <Route path="/family" element={<ProtectedRoute><ConnectedPage><FamilyPage /></ConnectedPage></ProtectedRoute>} />
+              <Route path="/progress/:studentId?" element={<ProtectedRoute><ConnectedPage><ProgressPage /></ConnectedPage></ProtectedRoute>} />
+              <Route path="/parent-invitation" element={<ParentInvitation />} />
               <Route path="/teacher/courses" element={<Navigate to="/learning?tab=publish" replace />} />
               <Route path="/tutoring" element={<Navigate to="/learning?tab=tutoring" replace />} />
               <Route

@@ -3,6 +3,8 @@
 .family-groups p { margin:0; }
 .family-link { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px 24px; }
 .family-link strong, .family-link .route-note { display:block; overflow-wrap:anywhere; }
+.family-invite { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:12px; align-items:end; max-width:620px; margin-top:22px; }
+@media (max-width:600px) { .family-invite { grid-template-columns:minmax(0,1fr); } }
 .family-steps { margin:0 0 16px; padding-left:1.3em; } .family-steps li { padding:4px 0; }
 .faq-list details { border-top:1.5px solid var(--route-line); } .faq-list details:last-child { border-bottom:1.5px solid var(--route-line); }
 .faq-list summary { display:flex; align-items:center; justify-content:space-between; gap:20px; min-height:60px; padding:12px 0; box-sizing:border-box; font-size:1.12rem; font-weight:700; line-height:1.35; list-style:none; cursor:pointer; }

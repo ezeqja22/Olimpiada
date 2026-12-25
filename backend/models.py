@@ -630,9 +630,13 @@ class EmailDeliveryLog(Base):
 
 class ParentStudentLink(Base):
     __tablename__ = "parent_student_links"
-    __table_args__ = (UniqueConstraint("parent_id","student_id",name="uq_parent_student"),)
+    __table_args__ = (UniqueConstraint("parent_id","student_id",name="uq_parent_student"),
+                      UniqueConstraint("student_id","parent_email",name="uq_parent_email_student"),
+                      CheckConstraint("parent_id is not null or parent_email is not null", name="ck_parent_link_parent"))
     id = Column(Integer, primary_key=True)
-    parent_id = Column(Integer, ForeignKey("users.id"), nullable=False)
+    parent_id = Column(Integer, ForeignKey("users.id"), nullable=True)  # empty until the parent has an account
+    parent_email = Column(String(254), nullable=True, index=True)  # lower case; set when the student invited them
+    email_sent_at = Column(DateTime, nullable=True)
     student_id = Column(Integer, ForeignKey("users.id"), nullable=False)
     status = Column(String(20), default="pending", nullable=False)
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)

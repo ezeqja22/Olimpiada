@@ -34,7 +34,7 @@ export default function LearningHub({adminMode=false}){
  if(adminMode&&data&&!admin)return <p role="alert">{t("Kërkohet administrator.","Administrator access required.")}</p>;
  const lessons=(data?.classrooms||[]).flatMap(r=>r.lessons);
  const content=<>
- <nav className="route-tabs" aria-label={t("Navigimi mësimor","Learning navigation")}>{available.map(([key,label])=><Link key={key} aria-current={tab===key?"page":undefined} to={"?tab="+key}>{label}</Link>)}</nav>
+ <nav className="route-tabs" aria-label={t("Navigimi mësimor","Learning navigation")}>{available.map(([key,label])=><Link key={key} aria-current={tab===key?"page":undefined} to={"?tab="+key}>{label}</Link>)}{!adminMode&&<Link to="/progress">{t("Progresi im","My progress")}</Link>}</nav>
  {error&&<p role="alert">{t("Hapësira nuk u ngarkua.","Could not load the workspace.")} <button className="route-text-button" onClick={load}>{t("Riprovo","Retry")}</button></p>}
  {!data&&!error&&<p role="status">{t("Duke ngarkuar…","Loading…")}</p>}
  {data&&<div className="learning-tab">

@@ -19,6 +19,7 @@ PRIVATE_ROWS = (
     (UserSession, UserSession.user_id), (NotificationPreferences, NotificationPreferences.user_id),
     (Notification, Notification.user_id), (PasswordResetToken, PasswordResetToken.user_id),
     (LearningRateBucket, LearningRateBucket.user_id),
+    (ParentStudentLink, ParentStudentLink.parent_id), (ParentStudentLink, ParentStudentLink.student_id),
 )
 PERSONAL_ROWS = PRIVATE_ROWS + (
     (Draft, Draft.author_id), (Bookmark, Bookmark.user_id), (Follow, Follow.follower_id),
@@ -26,7 +27,6 @@ PERSONAL_ROWS = PRIVATE_ROWS + (
     (ForumJoinRequest, ForumJoinRequest.user_id), (ForumInvitation, ForumInvitation.invitee_id),
     (TeacherApplication, TeacherApplication.user_id), (TeacherSubject, TeacherSubject.teacher_id),
     (TeacherForumAssignment, TeacherForumAssignment.teacher_id),
-    (ParentStudentLink, ParentStudentLink.parent_id), (ParentStudentLink, ParentStudentLink.student_id),
 )
 
 

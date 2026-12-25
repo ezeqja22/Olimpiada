@@ -176,6 +176,9 @@ export default function Header({ onSun = false }) {
                   <button ref={forumTrigger} onClick={myForums}>
                     {lang === "sq" ? "Forumet e mia" : "My forums"}
                   </button>
+                  <Link to="/progress">
+                    {lang === "sq" ? "Progresi im" : "My progress"}
+                  </Link>
                   <Link to="/family">{t("family")}</Link>
                   <Link to="/settings">{t("settings")}</Link>
                   {staff && <Link to="/admin">{t("admin")}</Link>}
