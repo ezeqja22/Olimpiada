@@ -14,7 +14,7 @@ export function readSiteSettings() {
 export const useSiteSettings = () => {
   const [siteSettings, setSiteSettings] = useState({
     site_name: 'Olimpiada',
-    site_description: 'Master the art of problem-solving through challenging olympiad problems. Join a community of passionate learners and sharpen your analytical skills.',
+    site_description: 'Probleme olimpiade në matematikë e shkenca, materiale mësimore dhe diskutime për nxënësit shqiptarë.',
     site_logo: 'https://res.cloudinary.com/dqmmgk88b/image/upload/v1760809158/Olimpiada_Logo_hosmuj.png',
     site_favicon: '/favicon.svg?v=20261123',
     site_theme: 'light',
