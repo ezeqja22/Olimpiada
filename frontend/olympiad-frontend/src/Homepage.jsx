@@ -8,28 +8,25 @@ import { useSiteSettings } from "./hooks/useSiteSettings";
 import { SECTION_DEFAULTS } from "./siteContentConfig";
 import SiteFooter from "./components/SiteFooter";
 import { subjects, subjectLabel, subjectPath } from "./navigation";
-import { SummitScene } from "./components/Landscape";
+import { SummitScene, TorchMark } from "./components/Landscape";
 import classroom from "./assets/journey/classroom.webp";
 import departure from "./assets/journey/departure.webp";
 import friends from "./assets/journey/friends.webp";
-import waiting from "./assets/journey/waiting.webp";
 import stage from "./assets/journey/stage.webp";
 import "./HomepageRoute.css";
 
 const API = process.env.REACT_APP_API_URL || "http://127.0.0.1:8000";
-// The dashed trail that links the stops, in the 1440 by 2880 space of the route drawing.
-const ROUTE = "M720 14C730 80 850 40 852 180 854 330 842 420 850 540 862 700 590 720 588 900 586 1050 600 1160 590 1290 580 1430 850 1450 852 1620 854 1760 842 1860 850 1990 860 2130 590 2170 588 2330 586 2480 598 2580 590 2700 586 2790 640 2830 700 2900";
+// The dashed trail that links the stops: between photo and text on wide screens, along the left edge on narrow ones.
+const TRAILS = [
+  { name: "wide", width: 1440, height: 2880, last: 2130, d: "M720 14C730 80 850 40 852 180 854 330 842 420 850 540 862 700 590 720 588 900 586 1050 600 1160 590 1290 580 1430 850 1450 852 1620 854 1760 842 1860 850 1990 860 2130 590 2170 588 2330 586 2480 598 2580 590 2700 586 2790 640 2830 700 2900" },
+  { name: "narrow", width: 40, height: 2400, last: 1830, d: "M20 0C34 100 34 200 20 300S6 500 20 600S34 800 20 900S6 1100 20 1200S34 1400 20 1500S6 1700 20 1800S34 2000 20 2100S6 2300 20 2400" },
+];
 // The stops of the route, in the order a team lives them. An image saved in the site editor replaces the photo.
 const stops = [
-  { key: "home_feature_courses", to: "/courses", action: ["Shiko materialet", "Browse learning materials"], photos: [
-    { src: classroom, width: 1280, height: 840, alt: ["Nxënës në bankat e klasës ndjekin një shpjegim për numrat e thjeshtë", "Students at their desks follow a lesson on prime numbers"], caption: ["Përgatitje për olimpiada, në klasë", "Preparing for olympiads in class"] }] },
-  { key: "home_feature_weekly", to: "/weekly", action: ["Shiko problemin", "View weekly problem"], photos: [
-    { src: departure, width: 1080, height: 780, alt: ["Ekipi me dy flamuj shqiptarë para autobusit", "The team with two Albanian flags in front of the bus"], caption: ["Ekipi para nisjes", "The team before departure"] }] },
-  { key: "community", to: "/forums", action: ["Hap forumet", "Browse forums"], photos: [
-    { src: friends, width: 1280, height: 780, alt: ["Nxënës nga disa vende bëjnë shqiponjën me duar në një fushë", "Students from several countries make the eagle sign on a field"], caption: ["Me shokë nga vende të tjera", "With friends from other countries"] },
-    { src: waiting, width: 720, height: 825, alt: ["Dy nxënës të fjetur në karriget e sallës", "Two students asleep in their auditorium seats"], caption: ["Duke pritur ceremoninë", "Waiting for the ceremony"] }] },
-  { key: "competition", to: "/olympiads", action: ["Shiko olimpiadat", "View olympiads"], photos: [
-    { src: stage, width: 1160, height: 820, alt: ["Ekipi i Shqipërisë me flamuj në skenën e EMO 2026", "The Albanian team with flags on stage at EMO 2026"], caption: ["EMO 2026", "EMO 2026"] }] },
+  { key: "home_feature_courses", to: "/courses", action: ["Shiko materialet", "Browse learning materials"], photo: { src: classroom, width: 1280, height: 840, alt: ["Nxënës në bankat e klasës ndjekin një shpjegim për numrat e thjeshtë", "Students at their desks follow a lesson on prime numbers"], caption: ["Përgatitje për olimpiada, në klasë", "Preparing for olympiads in class"] } },
+  { key: "home_feature_weekly", to: "/weekly", action: ["Shiko problemin", "View weekly problem"], photo: { src: departure, width: 1080, height: 780, alt: ["Ekipi me dy flamuj shqiptarë para autobusit", "The team with two Albanian flags in front of the bus"], caption: ["Ekipi para nisjes", "The team before departure"] } },
+  { key: "community", to: "/forums", action: ["Hap forumet", "Browse forums"], photo: { src: friends, width: 1280, height: 780, alt: ["Nxënës nga disa vende bëjnë shqiponjën me duar në një fushë", "Students from several countries make the eagle sign on a field"] } },
+  { key: "competition", to: "/olympiads", action: ["Shiko olimpiadat", "View olympiads"], photo: { src: stage, width: 1160, height: 820, alt: ["Ekipi i Shqipërisë me flamuj në skenën e EMO 2026", "The Albanian team with flags on stage at EMO 2026"], caption: ["EMO 2026", "EMO 2026"] } },
 ];
 
 function GeometryPractice({ sq }) {
@@ -39,7 +36,7 @@ function GeometryPractice({ sq }) {
       <path d="M200 30 L50 190 L200 190 Z" fill="#b93f20" />
       <path d="M200 30 L200 190 L350 190 Z" fill="#2f735a" />
       <path d="M125 183 V197 M275 183 V197" stroke="#123c2f" strokeWidth="3" />
-      <g fill="#123c2f" fontWeight="800" fontSize="18"><text x="194" y="21">A</text><text x="31" y="207">B</text><text x="351" y="207">C</text><text x="192" y="214">M</text></g><g fill="#fffaf0" fontWeight="800" fontSize="24"><text x="140" y="160">24</text><text x="236" y="160">?</text></g>
+      <g fill="#123c2f" fontWeight="800" fontSize="18"><text x="194" y="21">A</text><text x="31" y="207">B</text><text x="351" y="207">C</text><text x="192" y="214">M</text></g><g fill="#fffaf0" fontWeight="800" fontSize="24"><text x="140" y="160">24</text><text key={answer ? "answer" : "question"} className={answer ? "home-found" : undefined} x={answer ? 226 : 236} y="160">{answer ? 24 : "?"}</text></g>
     </svg>
     <h2 id="practice-title">{sq ? "Dy trekëndësha, një lartësi" : "Two triangles, one height"}</h2>
     <p>{sq ? "M është mesi i BC. Sipërfaqja e trekëndëshit ABM është 24 cm². Sa është sipërfaqja e ABC?" : "M is the midpoint of BC. Triangle ABM has an area of 24 cm². What is the area of ABC?"}</p>
@@ -48,15 +45,26 @@ function GeometryPractice({ sq }) {
   </aside>;
 }
 
+function Trail({ name, width, height, last, d }) {
+  const line = (className) => <g className={className}>
+    <path d={d} stroke="#f5cf7a" /><path d={d} stroke="#b93f20" clipPath={`url(#trail-last-${name})`} />
+  </g>;
+  // The drawn line is complete here; homeMotion.js shortens it to where the visitor is.
+  return <svg className={`route-line route-line--${name}`} viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" aria-hidden="true" focusable="false">
+    <defs><clipPath id={`trail-last-${name}`}><rect x="0" y={last} width={width} height={height} /></clipPath></defs>
+    <g fill="none" strokeWidth={name === "wide" ? 7 : 5} strokeDasharray="20 13" strokeLinecap="round">{line("route-ahead")}{line("route-drawn")}</g>
+  </svg>;
+}
+
 function Stop({ stop, index, sq, title, subtitle, image }) {
-  const photos = image ? [{ src: image, alt: ["", ""] }] : stop.photos;
+  const photo = image ? { src: image, alt: ["", ""] } : stop.photo;
   const at = sq ? 0 : 1;
-  return <section className={`route-stop route-stop--${index + 1}${photos.length > 1 ? " route-stop--pair" : ""}`} aria-labelledby={`stop-${stop.key}`}>
+  return <section className={`route-stop route-stop--${index + 1}`} aria-labelledby={`stop-${stop.key}`}>
     <div className="route-wrap">
-      <div className="route-photos">{photos.map(photo => <figure key={photo.src}>
-        <img src={photo.src} alt={photo.alt[at]} width={photo.width} height={photo.height} loading="lazy" decoding="async" />
+      <figure className="route-photo">
+        <div className="route-frame"><img src={photo.src} alt={photo.alt[at]} width={photo.width} height={photo.height} loading="lazy" decoding="async" /></div>
         {photo.caption && <figcaption>{photo.caption[at]}</figcaption>}
-      </figure>)}</div>
+      </figure>
       <div className="route-copy"><h2 id={`stop-${stop.key}`}>{title}</h2><p>{subtitle}</p><Link className="route-link" to={stop.to}>{stop.action[at]}</Link></div>
     </div>
   </section>;
@@ -79,15 +87,14 @@ export default function Homepage() {
   const saved = key => blocks[key]?.image_url;
   const picture = (key, priority = false) => saved(key) ? <img className="home-cms-image" src={saved(key)} alt="" width="720" height="480" loading={priority ? "eager" : "lazy"} fetchPriority={priority ? "high" : undefined} decoding="async" /> : null;
   const forumsOpen = siteSettings.forums_enabled !== false;
-  const route = useRef(null);
+  const page = useRef(null);
   useEffect(() => {
-    // The route is drawn on scroll only where it is visible and motion is welcome.
-    if (!window.matchMedia?.("(min-width: 1000px) and (prefers-reduced-motion: no-preference)").matches) return undefined;
+    if (!window.matchMedia) return undefined;
     let stop, left = false;
-    import("./homeMotion").then(({ default: drawRoute }) => { if (!left && route.current) stop = drawRoute(route.current); }).catch(() => {});
+    import("./homeMotion").then(({ default: startClimb }) => { if (!left && page.current) stop = startClimb(page.current); }).catch(() => {});
     return () => { left = true; stop?.(); };
   }, []);
-  return <div className="home-route">
+  return <div className="home-route" ref={page}>
     <Header />
     <main id="main-content" tabIndex={-1}>
       <section className="home-hero" aria-labelledby="home-title">
@@ -103,17 +110,9 @@ export default function Homepage() {
         <h2 id="subjects-title">{sq ? "Zgjidh lëndën" : "Choose a subject"}</h2>
         <nav aria-labelledby="subjects-title">{subjects.map(subject => <Link to={subjectPath(subject)} key={subject}>{subjectLabel(subject, lang)}</Link>)}</nav>
       </div></section>
-      <div className="route" ref={route}>
-        <svg className="route-line" viewBox="0 0 1440 2880" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-          <defs>
-            <path id="route-path" d={ROUTE} />
-            <mask id="route-mask" maskUnits="userSpaceOnUse" x="0" y="-60" width="1440" height="3000"><path d={ROUTE} className="route-progress" fill="none" stroke="#fff" strokeWidth="26" pathLength="1" /></mask>
-            <clipPath id="route-last"><rect x="0" y="2130" width="1440" height="750" /></clipPath>
-          </defs>
-          <g mask="url(#route-mask)" fill="none" strokeWidth="7" strokeDasharray="20 13" strokeLinecap="round">
-            <use href="#route-path" stroke="#f5cf7a" /><g clipPath="url(#route-last)"><use href="#route-path" stroke="#b93f20" /></g>
-          </g>
-        </svg>
+      <div className="route">
+        {TRAILS.map(trail => <Trail key={trail.name} {...trail} />)}
+        <span className="route-torch" aria-hidden="true"><svg viewBox="0 0 24 24"><TorchMark /></svg></span>
         {stops.filter(stop => stop.to !== "/forums" || forumsOpen).map(stop => <Stop key={stop.key} stop={stop} index={stops.indexOf(stop)} sq={sq} title={text(stop.key, "title")} subtitle={text(stop.key, "subtitle")} image={saved(stop.key)} />)}
       </div>
       <section className="home-try route-wrap" aria-labelledby="learning-title">
