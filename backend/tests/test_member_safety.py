@@ -1,7 +1,7 @@
 """Member privacy, account safety, moderation and deletion rules, through the real API."""
 import unittest
 import uuid
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from unittest.mock import patch
 
 from fastapi.testclient import TestClient
@@ -311,6 +311,37 @@ class ModerationTests(ApiTest):
             self.assertEqual(details["target_user"]["id"], author.id)
             self.assertEqual(details["content"]["text"], text)
 
+    def test_staff_hear_about_a_new_report(self):
+        author, reporter, moderator, admin = self.user(), self.user(), self.user("moderator"), self.user("admin")
+        problem = self.problem(author)
+        comments = [self.call("POST", f"/auth/problems/{problem}/comments", author, json={"text": text})["id"]
+                    for text in ("Rude", "Ruder")]
+        self.sent.clear()
+        first, again = [self.call("POST", "/auth/reports/comment", reporter,
+                                  json={"comment_id": comments[0], "category": "Spam"})["report_id"] for _ in range(2)]
+        self.assertEqual(first, again)
+
+        def notices(user):
+            return [row for row in self.call("GET", "/auth/notifications", user) if row["type"] == "new_report"]
+        for member in (moderator, admin):
+            notice, = notices(member)
+            self.assertEqual(notice["data"]["link"], f"/admin/reports?open={first}")
+            self.assertIn(reporter.username, notice["message"])
+            self.assertIn(author.username, notice["message"])
+            self.assertEqual([to for to, *_ in self.sent].count(member.email), 1)
+        self.assertEqual(notices(author) + notices(reporter), [])
+        # Several reports from one member in a row: each is in the bell, only the first is emailed.
+        self.call("POST", "/auth/reports/comment", reporter, json={"comment_id": comments[1], "category": "Spam"})
+        self.assertEqual(len(notices(moderator)), 2)
+        self.assertEqual([to for to, *_ in self.sent].count(moderator.email), 1)
+
+    def test_a_reported_moderator_is_not_told(self):
+        reported, admin = self.user("moderator"), self.user("admin")
+        self.report("user", "user_id", reported.id)
+        types = lambda user: [row["type"] for row in self.call("GET", "/auth/notifications", user)]
+        self.assertNotIn("new_report", types(reported))
+        self.assertIn("new_report", types(admin))
+
     def test_temporary_ban_ends_by_itself(self):
         member, moderator = self.user(), self.user("moderator")
         self.call("POST", f"/admin/users/{member.id}/ban", moderator, json={"reason": "Spam", "duration": 1})
@@ -369,6 +400,54 @@ class ModerationTests(ApiTest):
 
 
 class LearningTests(ApiTest):
+    def teacher(self, subject="Mathematics"):
+        user = self.user("teacher")
+        self.db.add(models.TeacherApplication(user_id=user.id, first_name="Ana", last_name="Hoxha",
+                                              birth_date=date(1990, 1, 1), bio="Coach", subject=subject,
+                                              status="approved", id_photo_key="", portrait_key=""))
+        self.db.add(models.TeacherSubject(teacher_id=user.id, subject=subject))
+        self.db.commit()
+        return user
+
+    def test_homework_for_everyone_is_graded_by_its_author(self):
+        author, other, student, admin = self.teacher(), self.teacher(), self.user(), self.user("admin")
+        publish = lambda kind: self.call("POST", "/core/courses/admin/items", author, json={
+            "kind": kind, "title": "Open work", "subject": "Mathematics", "body": "Prove it",
+            "published_at": (datetime.utcnow() - timedelta(minutes=1)).isoformat()})["id"]
+        item, material = publish("homework"), publish("material")
+        self.call("POST", f"/core/courses/items/{item}/submit", student, json={"answers": "Proof"})
+        listed = lambda user: [row["id"] for row in self.call("GET", "/experience/teacher/courses", user)]
+        self.assertIn(item, listed(author))
+        self.assertIn(item, listed(admin))
+        self.assertNotIn(material, listed(author))
+        self.assertNotIn(item, listed(other))
+        path = f"/experience/teacher/courses/{item}/submissions"
+        self.call("GET", path, other, expect=404)
+        self.call("GET", path, student, expect=403)
+        self.assertEqual(len(self.call("GET", path, admin)), 1)
+        attempt, = self.call("GET", path, author)
+        self.assertEqual(attempt["answers"], "Proof")
+        grade = f"/experience/teacher/submissions/{attempt['attempt_id']}/grade"
+        self.call("POST", grade, other, expect=404, json={"score": 1})
+        self.call("POST", grade, author, json={"score": 90, "feedback": "Clear"})
+        mine = next(row for row in self.call("GET", "/core/courses/items", student) if row["id"] == item)
+        self.assertEqual((mine["my_attempt"]["score"], mine["my_attempt"]["feedback"]), (90, "Clear"))
+
+    def test_tutors_are_found_by_the_albanian_subject_name(self):
+        english, albanian, physics = self.teacher(), self.teacher("Matematikë"), self.teacher("Physics")
+        for subject in ("Matematikë", "matematike", "Mathematics"):
+            rows = self.call("GET", "/access/teachers", params={"subject": subject})
+            found = {row["teacher_id"] for row in rows}
+            self.assertLessEqual({english.id, albanian.id}, found)
+            self.assertNotIn(physics.id, found)
+            self.assertEqual({row["subject"] for row in rows}, {"Mathematics"})
+        student = self.user()
+        for teacher in (english, albanian):
+            self.call("POST", "/access/tutoring/requests", student,
+                      json={"teacher_id": teacher.id, "subject": "Matematikë"})
+        self.call("POST", "/access/tutoring/requests", student, expect=422,
+                  json={"teacher_id": physics.id, "subject": "Matematikë"})
+
     def test_forum_problem_cannot_become_the_weekly_challenge(self):
         admin, owner = self.user("admin"), self.user()
         forum = self.forum(owner, is_private=True)

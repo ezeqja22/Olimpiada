@@ -3218,8 +3218,9 @@ def get_reply_count(
 
 
 # Report Endpoints
-def submit_report(report_type: str, target_id: int, data: ReportBase, user: User, db: Session):
-    """Store a report once, even if the member sends it again while it is open."""
+def submit_report(report_type: str, target_id: int, reported_user_id: int, data: ReportBase, user: User,
+                  background: BackgroundTasks, db: Session):
+    """Store a report once, even if the member sends it again while it is open, and tell the staff."""
     if not get_settings_service(db).is_feature_enabled("reports"):
         raise HTTPException(status_code=403, detail="Reports are temporarily disabled")
     report = db.query(SiteReport).filter(
@@ -3240,12 +3241,15 @@ def submit_report(report_type: str, target_id: int, data: ReportBase, user: User
         db.add(report)
         db.commit()
         db.refresh(report)
+        notify_later(background, db, "send_new_report_notifications", report_id=report.id,
+                     reported_user_id=reported_user_id)
     return {"message": "Report submitted successfully", "report_id": report.id}
 
 
 @router.post("/reports/comment")
 def report_comment(
     data: CommentReport,
+    background: BackgroundTasks,
     current_user: User = Depends(get_verified_user),
     db: Session = Depends(get_db)
 ):
@@ -3254,12 +3258,13 @@ def report_comment(
     if not comment:
         raise HTTPException(status_code=404, detail="Comment not found")
     get_visible_problem(comment.problem_id, current_user, db)
-    return submit_report("comment", comment.id, data, current_user, db)
+    return submit_report("comment", comment.id, comment.author_id, data, current_user, background, db)
 
 
 @router.post("/reports/message")
 def report_message(
     data: MessageReport,
+    background: BackgroundTasks,
     current_user: User = Depends(get_verified_user),
     db: Session = Depends(get_db)
 ):
@@ -3268,12 +3273,13 @@ def report_message(
     if not message:
         raise HTTPException(status_code=404, detail="Message not found")
     get_readable_forum(message.forum_id, current_user, db)
-    return submit_report("message", message.id, data, current_user, db)
+    return submit_report("message", message.id, message.author_id, data, current_user, background, db)
 
 
 @router.post("/reports/user")
 def report_user(
     data: UserReport,
+    background: BackgroundTasks,
     current_user: User = Depends(get_verified_user),
     db: Session = Depends(get_db)
 ):
@@ -3282,7 +3288,7 @@ def report_user(
         raise HTTPException(status_code=400, detail="Cannot report yourself")
     if not db.get(User, data.user_id):
         raise HTTPException(status_code=404, detail="User not found")
-    return submit_report("user", data.user_id, data, current_user, db)
+    return submit_report("user", data.user_id, data.user_id, data, current_user, background, db)
 
 
 @router.get("/reports/my-reports")

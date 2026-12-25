@@ -6,6 +6,7 @@ import axios from "axios";
 import SubjectPage from "./SubjectPage";
 
 vi.mock("axios", () => ({ default: { get: vi.fn() } }));
+vi.mock("./context/AuthContext", () => ({ useAuth: () => ({ currentUser: null }) }));
 vi.mock("./context/LanguageContext", () => ({ useLanguage: () => ({ lang: "sq" }) }));
 vi.mock("./components/Layout", () => ({ default: ({ children }) => <main>{children}</main> }));
 vi.mock("./components/ToastProvider", () => ({ useToast: () => ({ showToast: vi.fn() }) }));
@@ -32,6 +33,16 @@ test("moves to the next page and back to the first", async () => {
   await waitFor(() => expect(screen.getByRole("button", { name: "Më parë" })).toBeEnabled());
   fireEvent.click(screen.getByRole("button", { name: "Më parë" }));
   await screen.findByText("Problemi 1");
+});
+
+test("a visitor without an account reads problems but gets no member names or member buttons", async () => {
+  axios.get.mockResolvedValue({ data: { problems: [{ ...problem(1), author: { id: 4, username: "arta" } }], total_pages: 1, total_problems: 1 } });
+  mount();
+  await screen.findByText("Problemi 1");
+  expect(screen.queryByText("arta")).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Pëlqej" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Ruaj problemin" })).not.toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "Krijo llogari" })).toHaveAttribute("href", "/signup");
 });
 
 test("a failed request is not shown as an empty subject", async () => {

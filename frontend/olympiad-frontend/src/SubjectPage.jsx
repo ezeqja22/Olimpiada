@@ -10,6 +10,7 @@ import EmptyState from "./components/feed/EmptyState";
 import PaginationControls from "./components/feed/PaginationControls";
 import SearchBar from "./SearchBar";
 import { subjectLabel } from "./navigation";
+import { useAuth } from "./context/AuthContext";
 import { useLanguage } from "./context/LanguageContext";
 import { useToast } from "./components/ToastProvider";
 
@@ -32,7 +33,8 @@ function SubjectPage() {
   const [voteData, setVoteData] = useState({});
   const [bookmarkData, setBookmarkData] = useState({});
   const [followStatus, setFollowStatus] = useState({});
-  const [currentUser, setCurrentUser] = useState(null);
+  const { currentUser } = useAuth();
+  const guest = !currentUser;
 
   const [searchQuery, setSearchQuery] = useState("");
 
@@ -45,10 +47,6 @@ function SubjectPage() {
     .split("-")
     .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
     .join(" ");
-
-  useEffect(() => {
-    fetchCurrentUser();
-  }, []);
 
   useEffect(() => {
     setSearchQuery("");
@@ -78,7 +76,7 @@ function SubjectPage() {
       setTotalPages(response.data.total_pages || 1);
       setTotalProblems(response.data.total_problems || 0);
 
-      await Promise.allSettled([
+      if (!guest) await Promise.allSettled([
         fetchVoteData(fetchedProblems),
         fetchBookmarkData(fetchedProblems),
         fetchFollowStatus(fetchedProblems),
@@ -224,24 +222,6 @@ function SubjectPage() {
       setFollowStatus(followStatusMap);
     } catch (error) {
       console.error("Error fetching follow status:", error);
-    }
-  };
-
-  const fetchCurrentUser = async () => {
-    try {
-      const token = localStorage.getItem("token");
-
-      if (!token) return;
-
-      const response = await axios.get(`${API_URL}/auth/me`, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
-
-      setCurrentUser(response.data);
-    } catch (error) {
-      console.error("Error fetching current user:", error);
     }
   };
 
@@ -564,6 +544,7 @@ function SubjectPage() {
           <ProblemCard
             key={problem.id}
             problem={problem}
+            guest={guest}
             problemHref={`/problem/${problem.id}?from=subject&subject=${encodeURIComponent(subject)}`}
             currentUser={currentUser}
             voteData={voteData}

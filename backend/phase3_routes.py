@@ -376,7 +376,8 @@ def authorize_course_grading(user,item,db):
             raise HTTPException(403,"Teacher not assigned to this class")
         if not can_enter_forum(user,db.get(Forum,item.forum_id),db):
             raise HTTPException(403,"Teacher not assigned to this class")
-    else:
+    elif not is_admin(user) and item.created_by != user.id:
+        # Published for every member: only its author and administrators see the answers.
         raise HTTPException(404,"Class assignment not found")
 
 @router.get("/teacher/courses/{item_id}/submissions")
@@ -416,9 +417,12 @@ def teacher_course_list(user:User=Depends(get_verified_user),db:Session=Depends(
         assignments=assignments.filter_by(teacher_id=user.id)
         rooms=rooms.filter_by(teacher_id=user.id)
     from phase2_routes import can_access_course
+    open_items = CourseItem.forum_id.is_(None) & CourseItem.classroom_id.is_(None) & CourseItem.kind.in_(("homework","test"))
+    if not is_admin(user):
+        open_items = open_items & (CourseItem.created_by == user.id)
     forum_items = CourseItem.forum_id.is_not(None) if is_admin(user) else (CourseItem.forum_id.in_(assignments) | ((CourseItem.created_by == user.id) & CourseItem.forum_id.is_not(None)))
     return [{"id":i.id,"title":i.title,"kind":i.kind,"forum_id":i.forum_id,"classroom_id":i.classroom_id}
-            for i in db.query(CourseItem).filter(forum_items | CourseItem.classroom_id.in_(rooms)).limit(500).all()
+            for i in db.query(CourseItem).filter(forum_items | open_items | CourseItem.classroom_id.in_(rooms)).order_by(CourseItem.id.desc()).limit(500).all()
             if can_access_course(i,user,db)]
 
 

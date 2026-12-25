@@ -1,16 +1,19 @@
 import React from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import Layout from "../Layout";
 import SiteFooter from "../SiteFooter";
 import { LevelPeak, PeakScene } from "../Landscape";
+import { useAuth } from "../../context/AuthContext";
 import { useLanguage } from "../../context/LanguageContext";
-import { subjects, subjectLabel, subjectPath } from "../../navigation";
+import { loginIntent, subjects, subjectLabel, subjectPath } from "../../navigation";
 import { competitionLabel, competitionLevels } from "../../competition";
 import "./ProblemsPage.css";
 
 /** Shared page for the list of all problems and the list of one subject. */
 export default function ProblemsFrame({ title, intro, subject = null, createTo, children }) {
   const { lang } = useLanguage(), sq = lang === "sq";
+  const { currentUser } = useAuth();
+  const { pathname } = useLocation();
   return <Layout isFullWidth className="problems-page">
     <header className="problems-head">
       <PeakScene />
@@ -32,9 +35,13 @@ export default function ProblemsFrame({ title, intro, subject = null, createTo, 
           <section><h2>{sq ? "Sfida e javës" : "Weekly challenge"}</h2>
             <p>{sq ? "Një problem i ri çdo javë." : "A new problem every week."}</p>
             <Link className="route-link" to="/weekly">{sq ? "Shiko problemin" : "View the problem"}</Link></section>
-          <section><h2>{sq ? "Të tuat" : "Yours"}</h2>
+          {!currentUser ? <section><h2>{sq ? "Merr pjesë" : "Take part"}</h2>
+            <p>{sq ? "Me një llogari lexon zgjidhjet, komenton dhe ruan probleme." : "With an account you can read solutions, comment and save problems."}</p>
+            <Link to="/login" state={loginIntent(pathname)}>{sq ? "Hyr" : "Log in"}</Link>
+            <Link to="/signup" state={loginIntent(pathname)}>{sq ? "Krijo llogari" : "Create an account"}</Link></section>
+          : <section><h2>{sq ? "Të tuat" : "Yours"}</h2>
             <Link to="/profile?tab=drafts">{sq ? "Draftet" : "Drafts"}</Link>
-            <Link to="/profile?tab=bookmarks">{sq ? "Problemet e ruajtura" : "Saved problems"}</Link></section>
+            <Link to="/profile?tab=bookmarks">{sq ? "Problemet e ruajtura" : "Saved problems"}</Link></section>}
         </aside>
       </div>
     </div>

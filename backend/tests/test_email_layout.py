@@ -70,6 +70,7 @@ class EmailLayoutTests(unittest.TestCase):
                                  ("forum_approved", {"forum_id": 2}, "/forum/2"),
                                  ("follow", {"username": "arta b"}, "/user/arta%20b"),
                                  ("forum_invitation", {"forum_id": 2}, ""),
+                                 ("new_report", {"link": "/admin/reports?open=3"}, "/admin/reports?open=3"),
                                  ("like", None, "")):
             with self.subTest(kind=kind):
                 self.assertEqual(email_button(kind, data, True)[1], SITE + path)

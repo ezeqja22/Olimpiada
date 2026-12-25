@@ -18,4 +18,5 @@ test('changing only a score preserves the saved feedback',async()=>{
  fireEvent.change(await screen.findByLabelText('Score out of 100'),{target:{value:'80'}});
  fireEvent.click(screen.getByRole('button',{name:'Save assessment'}));
  await waitFor(()=>expect(axios.post).toHaveBeenCalledWith(expect.stringContaining('/submissions/7/grade'),{score:80,feedback:'Keep this feedback'},expect.anything()));
+ expect(await screen.findByText('Assessment saved.')).toBeInTheDocument();
 });

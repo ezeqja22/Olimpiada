@@ -49,3 +49,18 @@ test('olympiad search filters by subject and opens the participation steps', asy
   expect(await screen.findByText('Kalo testet seleksionuese.')).toBeInTheDocument();
   expect(window.location.pathname).toBe('/olympiads/imo');
 });
+
+test('a signed-out visitor browses the newest problems without logging in', async () => {
+  localStorage.clear();
+  window.scrollTo = vi.fn();
+  window.history.replaceState({}, '', '/feed?tab=following');
+  axios.get.mockImplementation(async url => ({data: url.includes('/auth/problems/?') ? {total:1,total_pages:1,problems:[
+    {id:5,title:'Shuma e kubeve',description:'Vërteto.',subject:'Mathematics',created_at:'2026-05-17T10:00:00',forum_id:null,author:{id:2,username:'arta'}},
+  ]} : {}}));
+  render(<App/>);
+  await act(async () => { await vi.dynamicImportSettled(); });
+  expect(await screen.findByRole('link',{name:'Shuma e kubeve'})).toBeInTheDocument();
+  expect(window.location.pathname).toBe('/feed');
+  expect(screen.queryByText('arta')).not.toBeInTheDocument();
+  expect(screen.queryByRole('button',{name:'Nga të ndjekurit'})).not.toBeInTheDocument();
+});
