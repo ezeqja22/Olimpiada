@@ -5,7 +5,7 @@ import { Menu, X } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { useLanguage, LanguageSwitch } from "../context/LanguageContext";
 import { useSiteSettings } from "../hooks/useSiteSettings";
-import { primaryNavigation, moreNavigation, subjects, subjectLabel, subjectPath } from "../navigation";
+import { primaryNavigation, moreNavigation, subjects, subjectLabel, subjectPath, opensOnSun } from "../navigation";
 import NotificationBell from "./NotificationBell";
 import ForumsSidebar from "./ForumsSidebar";
 import "./UnifiedNavigation.css";
@@ -113,7 +113,7 @@ export default function Header() {
     );
   return (
     <>
-      <header className="ol-nav">
+      <header className={opensOnSun(location.pathname) ? "ol-nav on-sun" : "ol-nav"}>
         <a className="ol-skip" href="#main-content">
           {lang === "sq" ? "Kalo te përmbajtja" : "Skip to content"}
         </a>

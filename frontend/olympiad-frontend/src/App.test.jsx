@@ -25,7 +25,7 @@ test.each(['/library','/library/1'])('library route %s opens the library directl
   axios.get.mockImplementation(async url=>({data:url.endsWith('/public/library')?[]:{}}));
   render(<App/>);
   await act(async () => { await vi.dynamicImportSettled(); });
-  expect(await screen.findByRole('heading',{name:'Biblioteka online'})).toBeInTheDocument();
+  expect(await screen.findByRole('heading',{name:'Biblioteka'})).toBeInTheDocument();
   expect(window.location.pathname).toBe(path);
 });
 
@@ -45,7 +45,7 @@ test('olympiad search filters by subject and opens the participation steps', asy
   const search = await screen.findByRole('searchbox',{name:'Kërko olimpiadat'});
   fireEvent.change(search,{target:{value:'matematikes'}});
   expect(screen.queryByRole('link',{name:/IOI/})).not.toBeInTheDocument();
-  fireEvent.click(screen.getByRole('link',{name:/IMO/}));
+  fireEvent.click(screen.getAllByRole('link',{name:/IMO/})[0]);
   expect(await screen.findByText('Kalo testet seleksionuese.')).toBeInTheDocument();
   expect(window.location.pathname).toBe('/olympiads/imo');
 });

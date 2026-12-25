@@ -103,7 +103,7 @@ export default function AdminSiteEditor() {
   if (authLoading) return <main className="site-editor"><p className="site-editor__status">{tr("Duke verifikuar aksesin...","Checking access...")}</p></main>;
   if (!canEdit) return <main className="site-editor"><h1>{tr("Përmbajtja e Website-it","Website content")}</h1><p role="alert">{tr("Vetëm Admin dhe Super Admin mund të ndryshojnë këtë seksion.","Only administrators and super administrators may edit this section.")}</p></main>;
   return <main className="site-editor publishing-workspace">
-    <PublishingHeader eyebrow={tr("Faqja / CMS", "Website / CMS")} title={tr("Përmbajtja e Website-it","Website content")} description={tr("Zgjidh faqen dhe gjuhën, redakto tekstin ose fotografinë dhe kontrollo pamjen paraprake para ruajtjes.","Choose a page and language, edit its text or image and review the preview before saving.")} to={section.url} linkLabel={tr("Shiko faqen","View page")} />
+    <PublishingHeader title={tr("Përmbajtja e Website-it","Website content")} description={tr("Zgjidh faqen dhe gjuhën, redakto tekstin ose fotografinë dhe kontrollo pamjen paraprake para ruajtjes.","Choose a page and language, edit its text or image and review the preview before saving.")} to={section.url} linkLabel={tr("Shiko faqen","View page")} />
     <div className="site-editor__layout">
       <nav className="site-editor__nav" aria-label={tr("Seksionet e website-it","Website sections")}>
         <label className="site-editor__hint" htmlFor="site-editor-search">{tr("Kërko një seksion","Find a section")}</label>

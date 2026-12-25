@@ -249,7 +249,7 @@ const AdminEmail = () => {
   }
 
   return (
-    <div className="publishing-workspace admin-email-page"><PublishingHeader eyebrow={tr("Website / Communication","Faqja / Komunikimi")} title={tr("Email campaigns","Fushatat e email-it")} description={tr("Prepare campaigns, review recipients and inspect delivery history. Sending an email is a separate action.","Përgatit fushatat, kontrollo marrësit dhe historikun e dërgesave. Dërgimi i email-it është veprim më vete.")}/><details className="publishing-maintenance"><summary>{tr("Notification templates","Modelet e njoftimeve")}</summary><AdminTemplates/></details>
+    <div className="publishing-workspace admin-email-page"><PublishingHeader title={tr("Email campaigns","Fushatat e email-it")} description={tr("Prepare campaigns, review recipients and inspect delivery history. Sending an email is a separate action.","Përgatit fushatat, kontrollo marrësit dhe historikun e dërgesave. Dërgimi i email-it është veprim më vete.")}/><details className="publishing-maintenance"><summary>{tr("Notification templates","Modelet e njoftimeve")}</summary><AdminTemplates/></details>
       {/* Header */}
       <div className="admin-card">
         <div className="admin-card-header admin-card-header-wrap">

@@ -22,7 +22,7 @@ export default function AdminContent(){
      return r.data;
    }catch(e){setMessage(e.response?.data?.detail||t("Operacioni dështoi.", "Operation failed."));return null;}finally{setBusy(false);}
  };
- return <main className="publishing-workspace"><PublishingHeader eyebrow={t("Të nxënit / Burimet", "Learning / Resources")} title={t("Administrimi i përmbajtjes", "Content management")} description={t("Publiko burime mësimore dhe cakto lëndët e mësuesve. Sfidat javore dhe testet kanë mjetet e tyre të publikimit.", "Publish learning resources and assign teachers' subjects. Weekly challenges and tests have dedicated publishing tools.")} to="/learning-resources" linkLabel={t("Shiko burimet", "View resources")}/>
+ return <main className="publishing-workspace"><PublishingHeader title={t("Administrimi i përmbajtjes", "Content management")} description={t("Publiko burime mësimore dhe cakto lëndët e mësuesve. Sfidat javore dhe testet kanë mjetet e tyre të publikimit.", "Publish learning resources and assign teachers' subjects. Weekly challenges and tests have dedicated publishing tools.")} to="/learning-resources" linkLabel={t("Shiko burimet", "View resources")}/>
  {message&&<p className="p1-note" role="status">{typeof message==="string"?message:JSON.stringify(message)}</p>}
  <div className="publishing-columns">
   <section className="publishing-section"><h2>{t("Problema e Javës (publike)", "Problem of the Week (public)")}</h2>

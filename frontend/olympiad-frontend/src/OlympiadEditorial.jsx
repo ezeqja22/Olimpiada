@@ -1,18 +1,18 @@
 import React from "react";
-import {ArrowUp, ArrowDown, Plus, Trash2, ExternalLink, Trophy, CalendarDays} from "lucide-react";
+import {ArrowUp, ArrowDown, Plus, Trash2} from "lucide-react";
 import "./OlympiadEditorial.css";
+import "./Olympiads.css";
 
-export function EditorialCover({row, sq}) {
-  return <div className="oe-cover">{row.editorial?.photo_url ? <img src={row.editorial.photo_url} alt={row.name} loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={e=>e.currentTarget.hidden=true}/> : null}<svg viewBox="0 0 360 150" aria-hidden="true"><g stroke="currentColor" fill="none" opacity=".22"><circle cx="280" cy="75" r="65"/><circle cx="280" cy="75" r="42"/><path d="M215 75H345M280 10V140M224 105 280 10 336 105Z M190 150 360 0"/></g><text x="24" y="106" fontSize="72" opacity=".19" fill="currentColor">∑</text></svg><span>{row.acronym}</span></div>
-}
-
-export function Roadmap({row,sq}) {
- const road=row.editorial?.roadmap?.length?row.editorial.roadmap:row.steps.map((step,i)=>[sq?"Hapi "+(i+1):"Step "+(i+1),"",step]);
- return <><ol className="oe-roadmap">{road.map(([title,period,description],i)=><li key={i}><span className="oe-step">{String(i+1).padStart(2,"0")}</span><div>{period&&<small><CalendarDays size={13}/>{period}</small>}<strong>{title}</strong><p>{description}</p></div></li>)}</ol><p className="oe-note">{sq?"Skemë orientuese; kriteret, datat dhe seleksionimi konfirmohen për çdo edicion.":"Indicative route; dates and selection criteria are confirmed for each edition."}</p></>;
+/** The stages of a competition drawn as a climb. Without edited stages it uses the guide's plain steps. */
+export function Roadmap({row,sq,heading}) {
+ const road=row.editorial?.roadmap?.length?row.editorial.roadmap:row.steps.map(step=>["","",step]);
+ return <div className="route-wrap">{heading&&<h2>{heading}</h2>}
+  <ol className="climb-steps">{road.map(([title,period,description],i)=><li key={i} style={{"--step":i}}><div>{period&&<span>{period}</span>}{title&&<strong>{title}</strong>}<span>{description}</span></div></li>)}</ol>
+  <p className="climb-note">{sq?"Datat dhe kriteret konfirmohen për çdo edicion.":"Dates and selection criteria are confirmed for each edition."}</p></div>;
 }
 export function EditorialFacts({row,sq}) {
  const e=row.editorial||{};
- return <>{e.fact&&<section className="oe-fact"><Trophy size={23}/><div><h3>{sq?"Shqipëria në këtë garë":"Albania in this competition"}</h3><p>{e.fact}</p>{e.fact_url&&<a href={e.fact_url} target="_blank" rel="noreferrer">{sq?"Burimi":"Source"} <ExternalLink size={14}/></a>}</div></section>}{e.organizers?.length>0&&<section className="oe-organizers"><h3>{sq?"Organizatorët dhe institucionet":"Organizers and institutions"}</h3><div className="catalog-links">{e.organizers.map(([name,url],i)=><a key={i} href={url} target="_blank" rel="noreferrer">{name} <ExternalLink size={14}/></a>)}</div></section>}{e.photo_credit&&<p className="oe-note">{sq?"Foto: ":"Photo: "}{e.photo_credit}</p>}</>;
+ return <>{e.fact&&<section><h2>{sq?"Shqipëria në këtë garë":"Albania in this competition"}</h2><p className="guide-fact">{e.fact}</p>{e.fact_url&&<a className="route-link" href={e.fact_url} target="_blank" rel="noreferrer">{sq?"Burimi":"Source"}</a>}</section>}{e.photo_credit&&<p className="route-note">{sq?"Foto: ":"Photo: "}{e.photo_credit}</p>}</>;
 }
 export function EditorialEditor({value,onChange,sq}) {
  const e=value||{}, t=(a,b)=>sq?a:b;

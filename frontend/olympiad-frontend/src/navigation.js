@@ -63,3 +63,5 @@ export function loginDestination(
     return "/homepage";
   return to;
 }
+/** Pages whose heading is on the sun-coloured landscape, so the navigation has no background of its own there. */
+export const opensOnSun = (pathname) => /^\/(homepage|feed|subject|weekly|olympiads|library|explore|faq|support|teacher\/apply|profile|user)(\/|$)/.test(pathname);

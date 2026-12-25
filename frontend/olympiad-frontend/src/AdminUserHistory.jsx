@@ -96,7 +96,7 @@ const AdminUserHistory = () => {
   };
 
   return (
-    <div className="publishing-workspace admin-user-history-page"><PublishingHeader eyebrow={tr("Community / Moderation","Komuniteti / Moderimi")} title={tr("User history","Historiku i përdoruesve")} description={tr("Find a member and review their recorded moderation history.","Gjej një anëtar dhe shqyrto historikun e moderimit.")}/><div className="publishing-settings-columns"><aside className="publishing-section"><h2>{tr("Find a member","Gjej një anëtar")}</h2>
+    <div className="publishing-workspace admin-user-history-page"><PublishingHeader title={tr("User history","Historiku i përdoruesve")} description={tr("Find a member and review their recorded moderation history.","Gjej një anëtar dhe shqyrto historikun e moderimit.")}/><div className="publishing-settings-columns"><aside className="publishing-section"><h2>{tr("Find a member","Gjej një anëtar")}</h2>
         <form onSubmit={handleSearch} className="admin-search-form">
           <input
             type="search" aria-label={tr("Username","Emri i përdoruesit")}

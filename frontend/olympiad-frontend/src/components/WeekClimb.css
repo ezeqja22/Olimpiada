@@ -1,0 +1,7 @@
+.week-climb svg { display:block; width:100%; height:auto; }
+.week-climb text { font:26px var(--route-font); text-anchor:middle; }
+.week-climb__narrow { display:none!important; }
+@media (max-width:760px) {
+  .week-climb__wide { display:none!important; }
+  .week-climb__narrow { display:block!important; }
+}

@@ -9,9 +9,11 @@ import {
   Navigate,
 } from "react-router-dom";
 import "./journey.css";
+import "./routePages.css";
 import "./theme.css";
 // Removed WebSocket import
 import Header from "./components/Header";
+import SiteFooter from "./components/SiteFooter";
 import {useAuth} from "./context/AuthContext";
 import {Link,useLocation} from "react-router-dom";
 import Homepage from "./Homepage";
@@ -32,8 +34,8 @@ const Explore = lazy(() => import("./AccessPages").then(m => ({default:m.Explore
 const Learning = lazy(() => import("./AccessPages").then(m => ({default:m.Learning})));
 const Tutoring = lazy(() => import("./AccessPages").then(m => ({default:m.Tutoring})));
 const AdminTutoring = lazy(() => import("./AdminPhase1").then(m => ({default:m.AdminTutoring})));
-const Olympiads = lazy(() => import("./CompetitionLibrary").then(m => ({default:m.Olympiads})));
-const Library = lazy(() => import("./CompetitionLibrary").then(m => ({default:m.Library})));
+const Olympiads = lazy(() => import("./Olympiads"));
+const Library = lazy(() => import("./Library"));
 const AdminOlympiads = lazy(() => import("./AdminCatalogues").then(m => ({default:m.AdminOlympiads})));
 const AdminLibrary = lazy(() => import("./AdminCatalogues").then(m => ({default:m.AdminLibrary})));
 const AdminContent = lazy(() => import("./AdminContent"));
@@ -76,7 +78,7 @@ const AdminFAQ = lazy(() => import("./AdminHelp").then(m => ({default:m.AdminFAQ
 const AdminSupport = lazy(() => import("./AdminHelp").then(m => ({default:m.AdminSupport})));
 
 function ForumsEntry(){const {currentUser,authLoading}=useAuth();return authLoading?<p role="status">Loading…</p>:currentUser?<Forums/>:<PublicForums/>;}
-function ConnectedPage({children}){return <><Header/>{children}</>;}
+function ConnectedPage({children}){return <div className="connected-page"><Header/>{children}<SiteFooter/></div>;}
 function RouteOrientation(){
  const {pathname}=useLocation();
  useEffect(()=>{

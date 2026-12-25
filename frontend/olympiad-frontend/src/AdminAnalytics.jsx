@@ -69,7 +69,7 @@ const AdminAnalytics = () => {
   }
 
   return (
-    <div className="publishing-workspace admin-analytics-page"><PublishingHeader eyebrow={tr("Administration / Activity","Administrimi / Aktiviteti")} title={tr("Platform activity","Aktiviteti i platformës")} description={tr("Compare community activity over time. These figures describe usage, not service availability.","Krahaso aktivitetin e komunitetit në kohë. Këto shifra tregojnë përdorimin, jo disponueshmërinë e shërbimit.")}/>
+    <div className="publishing-workspace admin-analytics-page"><PublishingHeader title={tr("Platform activity","Aktiviteti i platformës")} description={tr("Compare community activity over time. These figures describe usage, not service availability.","Krahaso aktivitetin e komunitetit në kohë. Këto shifra tregojnë përdorimin, jo disponueshmërinë e shërbimit.")}/>
       {/* Time Range Selector */}
       <div className="admin-card">
         <div className="admin-card-header admin-card-header-wrap">

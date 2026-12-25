@@ -189,7 +189,7 @@ const AdminReports = () => {
   }
 
   return (
-    <div className="publishing-workspace admin-reports-page"><PublishingHeader eyebrow={tr("Community / Moderation","Komuniteti / Moderimi")} title={tr("Content reports","Raportimet e përmbajtjes")} description={tr("Review reports in context, assign responsibility and record moderation decisions.","Shqyrto raportimet në kontekst, cakto përgjegjësinë dhe regjistro vendimet e moderimit.")}/><div className="publishing-settings-columns"><aside className="publishing-section"><h2>{tr("Review queue","Radha e shqyrtimit")}</h2>
+    <div className="publishing-workspace admin-reports-page"><PublishingHeader title={tr("Content reports","Raportimet e përmbajtjes")} description={tr("Review reports in context, assign responsibility and record moderation decisions.","Shqyrto raportimet në kontekst, cakto përgjegjësinë dhe regjistro vendimet e moderimit.")}/><div className="publishing-settings-columns"><aside className="publishing-section"><h2>{tr("Review queue","Radha e shqyrtimit")}</h2>
         <div className="admin-filter-row">
           <div>
             <label htmlFor="report-status">{tr("Status","Statusi")}</label>

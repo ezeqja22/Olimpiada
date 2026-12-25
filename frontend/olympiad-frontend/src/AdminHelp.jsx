@@ -46,7 +46,7 @@ export function AdminFAQ() {
   };
   return (
     <div className="publishing-workspace">
-      <PublishingHeader eyebrow={t("Faqja / Ndihma", "Website / Help")} title={t("Menaxhimi i pyetjeve të shpeshta", "FAQ management")} description={t("Redakto të dyja gjuhët, cakto rendin e shfaqjes dhe kontrollo dukshmërinë para publikimit.", "Edit both languages, choose the display order and review visibility before publishing.")} to="/faq" linkLabel={t("Lexo pyetjet e shpeshta", "Read the FAQ")} />
+      <PublishingHeader title={t("Menaxhimi i pyetjeve të shpeshta", "FAQ management")} description={t("Redakto të dyja gjuhët, cakto rendin e shfaqjes dhe kontrollo dukshmërinë para publikimit.", "Edit both languages, choose the display order and review visibility before publishing.")} to="/faq" linkLabel={t("Lexo pyetjet e shpeshta", "Read the FAQ")} />
       <div className="publishing-columns">
         <form onSubmit={save} className="publishing-section publishing-form">
           <h3>{editing ? t(`Redakto pyetjen #${editing}`, `Edit FAQ #${editing}`) : t("Shto pyetje", "Add a question")}</h3>
@@ -110,7 +110,7 @@ export function AdminSupport() {
   };
   return (
     <div className="publishing-workspace">
-      <PublishingHeader eyebrow={t("Komuniteti / Mbështetja", "Community / Support")} title={t("Kërkesat për mbështetje", "Support tickets")} description={t("Lexo kërkesën, përgatit përgjigjen dhe përditëso statusin. Përgjigjja e re ose e ndryshuar dërgohet me email; ndryshimi vetëm i statusit nuk dërgon email.", "Read the request, prepare a reply and update its status. A new or changed reply sends an email; a status-only change does not.")} to="/support" linkLabel={t("Hap faqen e mbështetjes", "Open support")} />
+      <PublishingHeader title={t("Kërkesat për mbështetje", "Support tickets")} description={t("Lexo kërkesën, përgatit përgjigjen dhe përditëso statusin. Përgjigjja e re ose e ndryshuar dërgohet me email; ndryshimi vetëm i statusit nuk dërgon email.", "Read the request, prepare a reply and update its status. A new or changed reply sends an email; a status-only change does not.")} to="/support" linkLabel={t("Hap faqen e mbështetjes", "Open support")} />
       {loading && <p className="help-info">{t("Duke ngarkuar kërkesat…", "Loading tickets…")}</p>}
       {!loading && !loadError && tickets.length === 0 && <p className="help-info">{t("Nuk ka ende kërkesa për mbështetje.", "No support tickets yet.")}</p>}
       <div className="admin-help-tickets">

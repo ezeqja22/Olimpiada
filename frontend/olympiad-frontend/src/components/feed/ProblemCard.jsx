@@ -7,6 +7,7 @@ import FollowButton from "../FollowButton";
 import { LevelPeak } from "../Landscape";
 import { getDisplayName } from "../../utils";
 import { subjectLabel } from "../../navigation";
+import { shortDate } from "../../dates";
 import { competitionLabel } from "../../competition";
 import { useLanguage } from "../../context/LanguageContext";
 import "./ProblemEntry.css";
@@ -17,13 +18,6 @@ const renderMathContent = (text) => (text || "").split(/(\$\$[\s\S]+?\$\$|\$[\s\
   if (part.length > 2 && part.startsWith("$") && part.endsWith("$")) return <InlineMath key={index} math={part.slice(1, -1)} />;
   return <span key={index}>{part}</span>;
 });
-
-// Browsers without Albanian date data fall back to English month names.
-const sqMonths = ["janar", "shkurt", "mars", "prill", "maj", "qershor", "korrik", "gusht", "shtator", "tetor", "nëntor", "dhjetor"];
-const shortDate = (value, sq) => {
-  const date = new Date(value);
-  return sq ? `${date.getDate()} ${sqMonths[date.getMonth()]} ${date.getFullYear()}` : date.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
-};
 
 export default function ProblemCard({problem,activeTab,currentUser,voteData,bookmarkData,followStatus,onVote,onBookmark,onFollow,onUnfollow,problemHref,showFollow=true}) {
  const {lang}=useLanguage(), sq=lang==='sq';
@@ -44,7 +38,7 @@ export default function ProblemCard({problem,activeTab,currentUser,voteData,book
     </div>
     <div className="problem-entry__credit">
      {problem.author?<Link to={currentUser?.id===problem.author.id?'/profile':`/user/${encodeURIComponent(problem.author.username)}`}>{getDisplayName(problem.author.username)}</Link>:<span>{sq?'Autor i panjohur':'Unknown author'}</span>}
-     <time dateTime={problem.created_at}>{shortDate(problem.created_at,sq)}</time>
+     <time dateTime={problem.created_at}>{shortDate(problem.created_at,lang)}</time>
      {showFollow&&currentUser&&problem.author&&problem.author.id!==currentUser.id&&<FollowButton isFollowing={followStatus[problem.author.id]} onFollow={()=>onFollow(problem.author.id)} onUnfollow={()=>onUnfollow(problem.author.id)} size="sm" isDeletedUser={problem.author.username.startsWith('__deleted_user_')}/>}
     </div>
    </footer>

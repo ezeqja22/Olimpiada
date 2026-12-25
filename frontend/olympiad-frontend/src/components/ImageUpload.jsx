@@ -1,8 +1,10 @@
 import React, { useState, useRef } from 'react';
+import { useLanguage } from '../context/LanguageContext';
+import './ImageUpload.css';
 
-const ImageUpload = ({ onImagesChange, maxImages = 5, disabled = false, resetTrigger, variant = 'default', showHelper = true, images: controlledImages }) => {
+const ImageUpload = ({ onImagesChange, maxImages = 5, disabled = false, resetTrigger, previews = true, images: controlledImages }) => {
     const [internalImages, setInternalImages] = useState([]);
-    const [isHovered, setIsHovered] = useState(false);
+    const { lang } = useLanguage(), sq = lang === 'sq';
     const fileInputRef = useRef(null);
 
     // Use controlled images if provided, otherwise use internal state
@@ -69,154 +71,14 @@ const ImageUpload = ({ onImagesChange, maxImages = 5, disabled = false, resetTri
         onImagesChange(newImagesList);
     };
 
-    const openFileDialog = () => {
-        if (!disabled && currentImages.length < maxImages) {
-            fileInputRef.current?.click();
-        }
-    };
-
-    return (
-        <div style={{ marginBottom: '12px' }}>
-            {/* No thumbnails for compact variant - they're displayed inline in the textarea */}
-
-            {/* Large Preview Grid - Only show for default variant */}
-            {currentImages.length > 0 && variant === 'default' && (
-                <div style={{
-                    display: 'grid',
-                    gridTemplateColumns: 'repeat(auto-fill, minmax(90px, 1fr))',
-                    gap: '10px',
-                    marginBottom: '12px'
-                }}>
-                    {currentImages.map((image) => (
-                        <div key={image.id} style={{
-                            position: 'relative',
-                            width: '90px',
-                            height: '90px',
-                            borderRadius: '10px',
-                            overflow: 'hidden',
-                            border: '1px solid #e5e7eb',
-                            backgroundColor: '#fff',
-                            boxShadow: '0 2px 6px rgba(0,0,0,0.05)'
-                        }}>
-                            <img
-                                src={image.preview}
-                                alt={image.name}
-                                style={{
-                                    width: '100%',
-                                    height: '100%',
-                                    objectFit: 'cover'
-                                }}
-                            />
-                            <button
-                                onClick={() => removeImage(image.id)}
-                                style={{
-                                    position: 'absolute',
-                                    top: '4px',
-                                    right: '4px',
-                                    width: '22px',
-                                    height: '22px',
-                                    borderRadius: '50%',
-                                    backgroundColor: 'rgba(0, 0, 0, 0.65)',
-                                    color: 'white',
-                                    border: 'none',
-                                    cursor: 'pointer',
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    justifyContent: 'center',
-                                    fontSize: '12px',
-                                    fontWeight: 'bold'
-                                }}
-                                onMouseEnter={(e) => {
-                                    e.target.style.backgroundColor = 'rgba(220, 38, 38, 0.9)';
-                                }}
-                                onMouseLeave={(e) => {
-                                    e.target.style.backgroundColor = 'rgba(0, 0, 0, 0.7)';
-                                }}
-                            >
-                                ×
-                            </button>
-                        </div>
-                    ))}
-                </div>
-            )}
-
-            {/* Add Image Button */}
-            {currentImages.length < maxImages && (
-                <div
-                    onClick={openFileDialog}
-                    onMouseEnter={() => setIsHovered(true)}
-                    onMouseLeave={() => setIsHovered(false)}
-                    style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: variant === 'compact' ? '6px' : '10px',
-                        padding: variant === 'compact' ? '4px 6px' : '10px 14px',
-                        backgroundColor: variant === 'compact' ? (isHovered ? 'rgba(118, 75, 162, 0.12)' : 'rgba(118, 75, 162, 0.08)') : (isHovered ? '#eff6ff' : '#f8fafc'),
-                        border: variant === 'compact' ? '1px solid rgba(118, 75, 162, 0.35)' : '1.5px dashed #cbd5e1',
-                        borderRadius: variant === 'compact' ? '9999px' : '10px',
-                        cursor: disabled ? 'not-allowed' : 'pointer',
-                        transition: 'all 0.18s ease',
-                        opacity: disabled ? 0.5 : 1,
-                        boxShadow: isHovered ? '0 6px 20px rgba(0,0,0,0.08)' : '0 2px 10px rgba(0,0,0,0.04)',
-                        overflow: 'hidden',
-                        height: variant === 'compact' ? '20px' : 'auto',
-                        minHeight: variant === 'compact' ? '20px' : 'auto',
-                        transform: variant === 'compact' ? 'translateY(5px)' : 'none',
-                        alignItems: 'center',
-                        justifyContent: 'center'
-                    }}
-                >
-                    <div style={{
-                        width: variant === 'compact' ? '16px' : '26px',
-                        height: variant === 'compact' ? '16px' : '26px',
-                        borderRadius: '50%',
-                        backgroundColor: 'rgba(118, 75, 162)',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        color: 'white',
-                        fontSize: variant === 'compact' ? '12px' : '16px',
-                        fontWeight: 'bold',
-                        transition: 'all 0.18s ease'
-                    }}>
-                        +
-                    </div>
-                    <span style={{
-                        fontSize: variant === 'compact' ? '13px' : '14px',
-                        color: 'rgba(118, 75, 162)',
-                        fontWeight: '600',
-                        whiteSpace: 'nowrap',
-                        marginLeft: variant === 'compact' ? '6px' : '8px'
-                    }}>
-                        {variant === 'compact' ? 'Add Images' : `Add Image (${currentImages.length}/${maxImages})`}
-                    </span>
-                </div>
-            )}
-
-            {/* Hidden File Input */}
-            <input
-                ref={fileInputRef}
-                type="file"
-                accept="image/*"
-                multiple
-                onChange={handleFileSelect}
-                style={{ display: 'none' }}
-                disabled={disabled}
-            />
-
-            {/* Helper Text (optional) */}
-            {showHelper && (
-                <div style={{
-                    fontSize: '12px',
-                    color: '#6b7280',
-                    marginTop: '6px'
-                }}>
-                    {currentImages.length > 0 && `${currentImages.length}/${maxImages} images selected`}
-                    {currentImages.length === 0 && `Upload up to ${maxImages} images (max 5MB each)`}
-                </div>
-            )}
-        </div>
-    );
+    return <div className="image-upload">
+        {previews && currentImages.length > 0 && <ul>{currentImages.map((image, index) => <li key={image.id}>
+            <img src={image.preview} alt={image.name} />
+            <button type="button" onClick={() => removeImage(image.id)} aria-label={`${sq ? 'Hiq figurën' : 'Remove figure'} ${index + 1}`}>{sq ? 'Hiq' : 'Remove'}</button>
+        </li>)}</ul>}
+        <button type="button" className="route-text-button" onClick={() => fileInputRef.current?.click()} disabled={disabled || currentImages.length >= maxImages}>{sq ? 'Shto figura' : 'Add figures'}</button>
+        <input ref={fileInputRef} type="file" accept="image/*" multiple onChange={handleFileSelect} hidden disabled={disabled} />
+    </div>;
 };
 
 export default ImageUpload;
