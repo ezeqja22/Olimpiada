@@ -1,6 +1,7 @@
 """Public olympiad and library catalogues, with staff-managed content."""
 from typing import Annotated, Literal
 from uuid import uuid4
+import file_storage
 from library_limits import cache, pdf_work, pdf_rate, pdf_slot
 from urllib.parse import urlsplit
 
@@ -12,7 +13,7 @@ from sqlalchemy.orm import Session
 
 from auth.dependencies import get_verified_user
 from database import get_db
-from library_documents import MAX_FILE_SIZE, MAX_PAGES, page_count, render_page, watermarked_pdf
+from library_documents import MAX_PAGES, book_limit, page_count, render_page, watermarked_pdf
 from models import LibraryDocument, LibraryFile, OlympiadGuide, User
 from phase1_service import require_feature, require_staff
 
@@ -160,9 +161,10 @@ def admin_library(user: User = Depends(get_verified_user), db: Session = Depends
 
 
 def read_pdf(file):
-    data = file.file.read(MAX_FILE_SIZE + 1)
-    if len(data) > MAX_FILE_SIZE:
-        raise HTTPException(413, "PDF-ja nuk mund të kalojë 25 MB.")
+    limit = book_limit()
+    data = file.file.read(limit + 1)
+    if len(data) > limit:
+        raise HTTPException(413, f"PDF-ja nuk mund të kalojë {limit // (1024 * 1024)} MB.")
     if not data.startswith(b"%PDF-"):
         raise HTTPException(422, "Ngarko një skedar PDF.")
     try:
@@ -197,30 +199,49 @@ def save_document(metadata, file, user, db, document_id=None):
     if document_id is None and file is None:
         raise HTTPException(422, "Ngarko PDF-në e dokumentit.")
     user_id = user.id
-    validated_file = None
+    validated_file = stored_key = None
     if file:
         db.rollback()
         with pdf_work(user_id, "upload"):
             validated_file = read_pdf(file)
+            if file_storage.is_configured():
+                try:
+                    stored_key = file_storage.put("library", validated_file[0], "application/pdf")
+                except file_storage.StorageError as exc:
+                    raise HTTPException(503, "PDF-ja nuk u ruajt. Provo përsëri.") from exc
+    try:
+        return write_document(data, validated_file, stored_key, user_id, db, document_id)
+    except Exception:
+        db.rollback()
+        if stored_key:
+            file_storage.delete(stored_key)
+        raise
+
+
+def write_document(data, validated_file, stored_key, user_id, db, document_id):
     doc = (db.query(LibraryDocument).filter_by(id=document_id).with_for_update().first()
            if document_id is not None
            else LibraryDocument(category=data.kind, storage_key="database", uploaded_by=user_id))
     if not doc:
         raise HTTPException(404, "Dokumenti nuk u gjet.")
-    has_file = doc.id is not None and db.query(LibraryFile.document_id).filter_by(document_id=doc.id).first() is not None
+    old_file = doc.id is not None and db.query(LibraryFile.object_key).filter_by(document_id=doc.id).first()
+    replaced_key = old_file.object_key if old_file and validated_file else None
     for field, value in data.model_dump().items():
         setattr(doc, field, value)
-    if file:
+    if validated_file:
         content, doc.page_count = validated_file
-        doc.storage_key = "database"
+        doc.storage_key = stored_key or "database"
         db.add(doc)
         db.flush()
-        if has_file:
-            db.query(LibraryFile).filter_by(document_id=doc.id).update({LibraryFile.content: content, LibraryFile.version: str(uuid4())})
+        saved = {"content": None if stored_key else content, "object_key": stored_key, "version": str(uuid4())}
+        if old_file:
+            db.query(LibraryFile).filter_by(document_id=doc.id).update(saved)
         else:
-            db.add(LibraryFile(document_id=doc.id, content=content, version=str(uuid4())))
+            db.add(LibraryFile(document_id=doc.id, **saved))
     db.commit()
-    return library_payload(doc, has_file or file is not None)
+    if replaced_key:
+        file_storage.delete(replaced_key)
+    return library_payload(doc, bool(old_file or validated_file))
 
 
 def readable_document(document_id, user, db):
@@ -237,9 +258,18 @@ def source_bytes(document_id, version, db):
     key = (document_id, version, "source")
     source = cache.get(key)
     if source is None:
-        source = db.query(LibraryFile.content).filter_by(document_id=document_id, version=version).scalar()
-        if source is None:
+        row = db.query(LibraryFile.content, LibraryFile.object_key).filter_by(
+            document_id=document_id, version=version).first()
+        if row is None:
             raise HTTPException(409, "Document changed. Please reload.")
+        if row.object_key:
+            # Kept on disk, so that large books do not push the ready pages out of memory.
+            db.rollback()
+            try:
+                return file_storage.disk_cache.read(row.object_key)
+            except file_storage.StorageError as exc:
+                raise HTTPException(503, "The document could not be read") from exc
+        source = row.content
         cache.put(key, source)
     return source
 

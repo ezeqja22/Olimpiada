@@ -90,10 +90,11 @@ async page => {
   await page.goto(base+'/login');await login('admin');await page.waitForURL('**/homepage');
   await page.goto(base+'/admin/courses');
   await page.getByLabel('Titulli',{exact:true}).fill('[UX-TEST] Published algebra material');
+  await page.getByText('Shkruaj tekst ose formula',{exact:true}).click();
   await page.getByRole('textbox',{name:'Editor vizual matematikor'}).fill('Read this mathematical explanation.');
   await page.getByLabel('Publikimi',{exact:true}).fill('2020-01-01T12:00');
   const saved=page.waitForResponse(r=>r.url().endsWith('/core/courses/admin/items')&&r.request().method()==='POST');
-  await page.getByRole('button',{name:'Programo publikimin',exact:true}).click();if(!(await saved).ok())throw Error('Publishing failed');
+  await page.getByRole('button',{name:'Publiko',exact:true}).click();if(!(await saved).ok())throw Error('Publishing failed');
   await page.goto(base+'/courses');await page.getByText('[UX-TEST] Published algebra material',{exact:true}).waitFor();
   await page.getByRole('button',{name:'View material',exact:true}).click();
   await page.getByText('Read this mathematical explanation.',{exact:true}).waitFor();

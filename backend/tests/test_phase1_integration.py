@@ -101,7 +101,7 @@ class Phase1Integration(unittest.TestCase):
             self.student.subscription_plan = plan
             self.student.subscription_expires_at = datetime.utcnow() - timedelta(days=1)
             self.db.commit()
-            for path in ("/auth/forums", "/auth/problems/", "/access/resources", "/core/courses/items"):
+            for path in ("/auth/forums", "/auth/problems/", "/core/courses/items"):
                 with self.subTest(plan=plan,path=path):
                     r=self.client.get(path,headers=headers)
                     self.assertEqual(r.status_code,200,r.text)

@@ -38,7 +38,9 @@ class ItemCreate(BaseModel):
     title: str = Field(min_length=2, max_length=250)
     subject: str = Field(min_length=2, max_length=100)
     instructions: str = Field(default="", max_length=2000)
-    body: str = Field(min_length=2, max_length=100000)
+    body: str = Field(default="", max_length=100000)
+    topic: str = Field(default="", max_length=120)
+    file_ids: list[int] = Field(default_factory=list, max_length=10)
     published_at: datetime
     due_at: datetime | None = None
     duration_minutes: int | None = Field(default=None, ge=1, le=360)
@@ -268,12 +270,12 @@ def can_access_course(item, user, db):
 def serialize_item(item, include_body=True):
     return {"id": item.id, "classroom_id": item.classroom_id, "lesson_id": item.lesson_id, "kind": item.kind, "title": item.title,
             "subject": item.subject, "instructions": item.instructions,
+            "topic": item.topic,
             "body": item.body if include_body else None, "published_at": item.published_at,
             "due_at": item.due_at, "duration_minutes": item.duration_minutes}
 
-@router.post("/courses/admin/items")
-def add_course_item(data: ItemCreate, user: User = Depends(get_verified_user),
-                    db: Session = Depends(get_db)):
+def validate_item(data, user, db):
+    """Check who may publish this, where, and whether it is complete."""
     if user.role not in ("teacher", "admin", "super_admin") and not user.is_superuser:
         raise HTTPException(403, "Only teachers and admins may publish course materials")
     from learning import require_teacher, classroom_owner, validate_subject, throttle
@@ -298,16 +300,82 @@ def add_course_item(data: ItemCreate, user: User = Depends(get_verified_user),
         raise HTTPException(422, "Timed tests require duration_minutes")
     if data.due_at and data.due_at <= data.published_at:
         raise HTTPException(422, "Deadline must follow publication")
-    item = CourseItem(**data.model_dump(), created_by=user.id)
+    if not data.body.strip() and not data.file_ids:
+        raise HTTPException(422, "Add a file or write the content")
+
+def item_values(data):
+    return {**data.model_dump(exclude={"file_ids"}), "topic": " ".join(data.topic.split())}
+
+@router.post("/courses/admin/items")
+def add_course_item(data: ItemCreate, user: User = Depends(get_verified_user),
+                    db: Session = Depends(get_db)):
+    from course_files import attach_files
+    validate_item(data, user, db)
+    item = CourseItem(**item_values(data), created_by=user.id)
     db.add(item)
+    db.flush()
+    attach_files(db, item, data.file_ids, user)
     db.commit()
     return {"id": item.id}
+
+def own_item(item_id, user, db):
+    """The author changes a publication; administrators can change any."""
+    from learning import require_teacher, is_admin
+    require_teacher(user, db)
+    item = db.query(CourseItem).filter_by(id=item_id, archived=False).with_for_update().first()
+    if not item or (item.created_by != user.id and not is_admin(user)):
+        raise HTTPException(404, "Publication not found")
+    return item
+
+@router.put("/courses/admin/items/{item_id}")
+def update_course_item(item_id: int, data: ItemCreate, user: User = Depends(get_verified_user),
+                       db: Session = Depends(get_db)):
+    import file_storage
+    from course_files import attach_files
+    own_item(item_id, user, db)
+    validate_item(data, user, db)
+    item = own_item(item_id, user, db)  # Lock again: the checks above may commit.
+    values = item_values(data)
+    if db.query(CourseAttempt.id).filter_by(item_id=item.id).first():
+        # Students already work on it, so the kind, the audience and the timer stay as they were.
+        if any(values[field] != getattr(item, field) for field in ("kind", "classroom_id", "forum_id", "duration_minutes")):
+            raise HTTPException(409, "Students have already started this")
+    for field, value in values.items():
+        setattr(item, field, value)
+    removed = attach_files(db, item, data.file_ids, user)
+    db.commit()
+    for key in removed:
+        file_storage.delete(key)
+    return {"id": item.id}
+
+@router.delete("/courses/admin/items/{item_id}")
+def delete_course_item(item_id: int, user: User = Depends(get_verified_user), db: Session = Depends(get_db)):
+    """Remove a publication. If students answered it, it is only hidden, so results are never lost."""
+    import file_storage
+    from learning import throttle
+    from models import CourseFile
+    throttle(db, user)
+    item = own_item(item_id, user, db)
+    if db.query(CourseAttempt.id).filter_by(item_id=item.id).first():
+        item.archived = True
+        db.commit()
+        return {"id": item_id, "results_kept": True}
+    files = db.query(CourseFile).filter_by(item_id=item.id).all()
+    keys = [row.object_key for row in files]
+    for row in files:
+        db.delete(row)
+    db.flush()
+    db.delete(item)
+    db.commit()
+    for key in keys:
+        file_storage.delete(key)
+    return {"id": item_id, "results_kept": False}
 
 @router.get("/courses/items")
 def course_items(classroom_id: int | None = None, lesson_id: int | None = None, user: User = Depends(get_verified_user), db: Session = Depends(get_db)):
     require_feature(user, "material")
     now = datetime.utcnow()
-    q = db.query(CourseItem).filter(CourseItem.published_at <= now)
+    q = db.query(CourseItem).filter(CourseItem.published_at <= now, CourseItem.archived.is_(False))
     if classroom_id is not None:
         from learning import can_access_classroom
         if not can_access_classroom(db, classroom_id, user):
@@ -332,23 +400,40 @@ def course_items(classroom_id: int | None = None, lesson_id: int | None = None, 
             "feedback": attempt.feedback, "graded_at": attempt.graded_at} if attempt else None)
         if len(visible) >= 200:
             break
+    from course_files import files_by_item
+    files = files_by_item(db, [row["id"] for row in visible])
+    for row in visible:
+        # As with the text, the files of a test are shown only after the student starts it.
+        row["files"] = files.get(row["id"], []) if row["body"] is not None else []
     return visible
 
 @router.get("/courses/admin/items")
 def admin_course_items(user: User = Depends(get_verified_user), db: Session = Depends(get_db)):
     if not is_teacher_or_staff(user):
         raise HTTPException(403,"Staff access required")
-    q=db.query(CourseItem)
+    q=db.query(CourseItem).filter(CourseItem.archived.is_(False))
     if not is_staff(user):
         # A teacher may manage their own content, not inspect every other
         # teacher's private assignments through the management endpoint.
         q=q.filter(CourseItem.created_by == user.id)
-    return [serialize_item(i) for i in q.order_by(CourseItem.id.desc()).limit(300).all()]
+    from course_files import files_by_item
+    from learning import is_admin
+    items = q.order_by(CourseItem.id.desc()).limit(300).all()
+    ids = [i.id for i in items]
+    files = files_by_item(db, ids)
+    started = dict(db.query(CourseAttempt.item_id, func.count(CourseAttempt.id)).filter(
+        CourseAttempt.item_id.in_(ids)).group_by(CourseAttempt.item_id).all())
+    return [{**serialize_item(i), "forum_id": i.forum_id, "files": files.get(i.id, []), "attempts": started.get(i.id, 0),
+             "can_edit": i.created_by == user.id or is_admin(user)} for i in items]
+
+def attempt_deadline(item, attempt):
+    deadline = attempt.started_at + timedelta(minutes=item.duration_minutes)
+    return min(deadline, item.due_at) if item.due_at else deadline
 
 @router.post("/courses/items/{item_id}/start")
 def start_test(item_id: int, user: User = Depends(get_verified_user), db: Session = Depends(get_db)):
     item = db.get(CourseItem, item_id)
-    if not item or item.kind != "test":
+    if not item or item.archived or item.kind != "test":
         raise HTTPException(404, "Test not found")
     require_feature(user, "test")
     if not can_access_course(item, user, db):
@@ -365,13 +450,14 @@ def start_test(item_id: int, user: User = Depends(get_verified_user), db: Sessio
         except IntegrityError:
             db.rollback()
             attempt = db.query(CourseAttempt).filter_by(item_id=item.id, student_id=user.id).one()
-    deadline = attempt.started_at + timedelta(minutes=item.duration_minutes)
-    if item.due_at:
-        deadline = min(deadline, item.due_at)
+    from course_files import files_by_item
+    deadline = attempt_deadline(item, attempt)
+    running = not attempt.submitted_at and now < deadline
     return {"attempt_id": attempt.id, "started_at": attempt.started_at,
             "deadline": deadline, "server_now": now,
             "submitted": attempt.submitted_at is not None,
-            "body": item.body if not attempt.submitted_at and now < deadline else None}
+            "body": item.body if running else None,
+            "files": files_by_item(db, [item.id]).get(item.id, []) if running else []}
 
 # The page hands in the answer by itself when the time ends; allow for a slow connection.
 SUBMISSION_GRACE = timedelta(seconds=30)
@@ -380,7 +466,7 @@ SUBMISSION_GRACE = timedelta(seconds=30)
 def submit_test(item_id: int, data: ItemSubmit, user: User = Depends(get_verified_user),
                 db: Session = Depends(get_db)):
     item = db.get(CourseItem, item_id)
-    if not item or item.kind not in ("test", "homework"):
+    if not item or item.archived or item.kind not in ("test", "homework"):
         raise HTTPException(404, "Assignment not found")
     require_feature(user, "test" if item.kind == "test" else "material")
     if not can_access_course(item, user, db):
