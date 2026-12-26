@@ -1,14 +1,24 @@
 # Olimpiada.al — production scheduler and uploads
 
-This document supersedes the earlier private-library/S3 setup notes. The
-current release **does not use private S3 storage**. The library was retired,
-weekly answers accept text, teacher applications use profile text (not identity
+This document supersedes the earlier private-library/S3 setup notes. Teacher applications use profile text (not identity
 documents), and the site editor accepts HTTPS image URLs. Legacy user uploads
 (profiles, problems, comments, forums) still use Cloudinary.
 
-Do not add `S3_PRIVATE_BUCKET`, `S3_ACCESS_KEY_ID`, or other S3 credentials to
-Railway to enable features that no longer exist. Previously stored database
-columns and private files are preserved; this release does not delete them.
+## Private files: books and class materials
+
+New library PDFs and the files teachers attach to materials, homework and tests
+are stored, together with the pictures and answers of the weekly problem
+(`backend/weekly_files.py`), in the private Supabase bucket through its S3 endpoint
+(`backend/file_storage.py`). Railway needs all five of `S3_PRIVATE_BUCKET`,
+`S3_ENDPOINT_URL`, `S3_REGION`, `S3_ACCESS_KEY_ID` and `S3_SECRET_ACCESS_KEY`.
+If one is missing, books fall back to the database (25 MB) and class file upload
+is switched off. Books uploaded earlier stay in the database and keep working.
+
+- Limits: 50 MB for a book (the Supabase free plan's maximum per file), 25 MB for
+  a class file. The free plan holds 1 GB in total.
+- The bucket must stay private, allow 50 MB per file, and accept PDF, JPEG, PNG,
+  WebP, DOCX, PPTX and XLSX. The API checks who may read a file and sends it itself.
+- Apply Alembic revision `88f2709` before deploying the code that needs it.
 
 ## Weekly competition and scheduled coursework
 

@@ -115,7 +115,7 @@ def test_classroom_notices_follow_consent_and_publication(actors,monkeypatch):
     assert c.put(url+f"/lessons/{lid}",json=lesson(True),headers=h("teacher")).status_code==200
     db.expire_all()
     send_due_learning_notices(db)
-    assert [row for row in sent if row[1]==title]==[(a["student"]["id"],title,f"/learning?tab=materials&room={rid}&lesson={lid}")]
+    assert [row for row in sent if row[1]==title]==[(a["student"]["id"],title,f"/learning?tab=materials&kind=homework&room={rid}&lesson={lid}")]
     db.query(TeacherSubject).filter_by(teacher_id=a["teacher"]["id"],subject="Mathematics").delete()
     db.commit()
     assert c.get("/learning/overview",headers=h("student")).json()["classrooms"]==[]

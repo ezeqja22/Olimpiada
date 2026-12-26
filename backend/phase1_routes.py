@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session, aliased
 from database import get_db
 from auth.dependencies import get_current_user, get_verified_user
 from models import (User, Forum, Problem, SystemSettings,
-                    LearningResource, TeacherSubject, TutoringRequest, MonthlyExpense)
+                    TeacherSubject, TutoringRequest, MonthlyExpense)
 from subjects import canonical_subject, same_subject
 from phase1_service import LEARNING_FEATURES, has_feature, require_feature, require_staff, is_super_admin
 
@@ -28,13 +28,6 @@ class TutoringCreate(BaseModel):
 class TutoringDecision(BaseModel):
     approve: bool
     note: str = Field(default="", max_length=1000)
-
-class ResourceCreate(BaseModel):
-    kind: str
-    title: str = Field(min_length=2, max_length=250)
-    subject: str = Field(default="", max_length=100)
-    body: str = ""
-    scheduled_at: datetime | None = None
 
 class ExpenseCreate(BaseModel):
     year: int = Field(ge=2020, le=2100)
@@ -143,29 +136,6 @@ def decide_tutoring(request_id: int, data: TutoringDecision, user: User = Depend
     req.reviewed_at = datetime.utcnow()
     db.commit()
     return {"id": req.id, "status": req.status}
-
-@router.get("/access/resources")
-def resources(user: User = Depends(get_verified_user), db: Session = Depends(get_db)):
-    require_feature(user, "material")
-    from sqlalchemy import or_
-    published = db.query(LearningResource).filter(or_(
-        LearningResource.scheduled_at.is_(None),
-        LearningResource.scheduled_at <= datetime.utcnow()
-    )).order_by(LearningResource.id.desc()).all()
-    return [{"id": r.id, "kind": r.kind, "title": r.title, "subject": r.subject,
-             "body": r.body, "scheduled_at": r.scheduled_at} for r in published]
-
-@router.post("/access/admin/resources")
-def add_resource(data: ResourceCreate, user: User = Depends(get_current_user),
-                 db: Session = Depends(get_db)):
-    require_staff(user)
-    if data.kind not in ("meet", "material", "test"):
-        raise HTTPException(422, "Invalid resource type")
-    r = LearningResource(kind=data.kind, title=data.title, subject=data.subject,
-                         body=data.body, scheduled_at=data.scheduled_at)
-    db.add(r)
-    db.commit()
-    return {"id": r.id}
 
 @router.get("/access/admin/expenses")
 def expenses(year: int = 0, user: User = Depends(get_current_user), db: Session = Depends(get_db)):

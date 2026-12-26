@@ -113,3 +113,33 @@ test("an unsent answer is still there after the page is opened again", async () 
   fireEvent.click(await screen.findByRole("button", { name: "View homework" }));
   expect(screen.getByLabelText("Your answer")).toHaveValue("Half a proof");
 });
+
+test("materials are grouped by subject and topic, apart from homework and tests", async () => {
+  const row = (id, values) => ({ id, title: "Item " + id, kind: "material", subject: "Mathematics", topic: "", published_at: "2026-01-01T10:00:00", files: [], ...values });
+  axios.get.mockResolvedValue({ data: [
+    row(1, { topic: "Geometry" }), row(2, { topic: "Algebra" }), row(3, { topic: "algebra" }), row(4),
+    row(5, { subject: "Physics", topic: "Optics" }), row(6, { kind: "homework" }), row(7, { kind: "test", duration_minutes: 20 }),
+  ] });
+  render(<MemoryRouter><CourseHub /></MemoryRouter>);
+  const math = await screen.findByRole("region", { name: "Mathematics" });
+  expect([...math.querySelectorAll("summary")].map((s) => s.textContent)).toEqual(["Algebra 2", "Geometry 1", "General 1"]);
+  expect(screen.getByRole("region", { name: "Physics" })).toBeInTheDocument();
+  expect(screen.queryByText("Item 6")).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Homework 1" }));
+  expect(screen.getByText("Item 6")).toBeInTheDocument();
+  expect(screen.queryByText("Item 1")).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Materials 5" }));
+  fireEvent.change(screen.getByLabelText("Search"), { target: { value: "optics" } });
+  expect(screen.getByText("Item 5")).toBeInTheDocument();
+  expect(screen.queryByText("Item 1")).not.toBeInTheDocument();
+});
+
+test("the files of a test arrive only when it starts", async () => {
+  render(<MemoryRouter><CourseHub /></MemoryRouter>);
+  fireEvent.click(await screen.findByRole("button", { name: "View test" }));
+  axios.post.mockResolvedValue({ data: { server_now: "2020-01-01T12:00:00", deadline: "2020-01-01T12:30:00", body: "",
+    files: [{ id: 3, name: "exam.pdf", type: "application/pdf", size: 2048 }] } });
+  fireEvent.click(screen.getByRole("button", { name: "Start timed test" }));
+  expect(await screen.findByRole("button", { name: "Open exam.pdf" })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Download exam.pdf" })).toBeInTheDocument();
+});

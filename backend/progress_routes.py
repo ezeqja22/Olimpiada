@@ -64,7 +64,7 @@ def coursework(student, db, allowed, now):
     rooms = db.query(Enrollment.classroom_id).filter_by(student_id=student.id, status="accepted")
     reachable = {}
     for item in db.query(CourseItem).filter(
-            CourseItem.classroom_id.in_(rooms), CourseItem.kind.in_(("homework", "test")),
+            CourseItem.classroom_id.in_(rooms), CourseItem.kind.in_(("homework", "test")), CourseItem.archived.is_(False),
             CourseItem.published_at <= now).order_by(CourseItem.published_at.desc()).limit(RESULT_LIMIT).all():
         key = (item.classroom_id, item.lesson_id)
         if key not in reachable:

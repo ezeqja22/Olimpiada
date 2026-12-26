@@ -47,7 +47,11 @@ def _delete_rows(rows, user_id, db):
 
 def anonymize_account(user, db):
     """Erase the person, keep their public contributions as "[deleted user]". Caller commits."""
+    from models import WeeklyFile
+    from weekly_files import delete_weekly_files
     _delete_rows(PERSONAL_ROWS, user.id, db)
+    # Photos of handwriting are personal; the written answers and scores stay without a name.
+    delete_weekly_files(db.query(WeeklyFile).filter_by(uploaded_by=user.id, purpose="answer").all(), db)
     db.query(Enrollment).filter(Enrollment.student_id == user.id).delete(synchronize_session=False)
     db.query(ForumMembership).filter(ForumMembership.user_id == user.id,
                                      ForumMembership.role != "creator").update(

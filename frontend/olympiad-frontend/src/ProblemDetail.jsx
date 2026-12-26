@@ -26,6 +26,7 @@ import { useToast } from "./components/ToastProvider";
 import { useConfirm } from "./components/ConfirmProvider";
 import { competitionLabel } from "./competition";
 import { useLanguage } from "./context/LanguageContext";
+import { pictureUrl } from "./WeeklyFiles";
 
 const API_URL = process.env.REACT_APP_API_URL || "http://127.0.0.1:8000";
 
@@ -69,6 +70,9 @@ function ProblemDetail() {
   });
   const [editTags, setEditTags] = useState([""]);
   const [problemImages, setProblemImages] = useState([]);
+  // Figures added to the weekly problem are managed with the week, not here.
+  const [weeklyImages, setWeeklyImages] = useState([]);
+  const shownImages = [...problemImages, ...weeklyImages];
   const [showMathEditor, setShowMathEditor] = useState(false);
   const [mathEditorTarget, setMathEditorTarget] = useState(null);
   const [cursorIndex, setCursorIndex] = useState(null);
@@ -186,8 +190,10 @@ function ProblemDetail() {
           { headers: { Authorization: `Bearer ${token}` } },
         );
         setProblemImages(imagesResponse.data.images || []);
+        setWeeklyImages((imagesResponse.data.weekly_pictures || []).map(pictureUrl));
       } catch {
         setProblemImages([]);
+        setWeeklyImages([]);
       }
     } catch (error) {
       console.error("Error fetching problem:", error);
@@ -311,7 +317,7 @@ function ProblemDetail() {
       setImageResetKey((previous) => previous + 1);
     } catch (error) {
       console.error("Error adding comment:", error);
-      showToast(`${t("Komenti nuk u shtua: ", "Error adding comment: ")}${error.message}`, "error");
+      showToast(`${t("Komenti nuk u shtua: ", "Error adding comment: ")}${error.response?.data?.detail || error.message}`, "error");
     }
   };
 
@@ -343,6 +349,7 @@ function ProblemDetail() {
       setReplyingTo(null);
     } catch (error) {
       console.error("Error adding reply:", error);
+      showToast(`${t("Përgjigjja nuk u shtua: ", "Error adding reply: ")}${error.response?.data?.detail || error.message}`, "error");
     }
   };
 
@@ -788,15 +795,15 @@ function ProblemDetail() {
           </section>
         ) : <>
           <BackLink to={getSmartFallbackPath()}>{t("Kthehu te problemet", "Back to problems")}</BackLink>
-          <article className={problemImages?.length ? "problem-sheet problem-sheet--figure" : "problem-sheet"}>
+          <article className={shownImages.length ? "problem-sheet problem-sheet--figure" : "problem-sheet"}>
             <div className="problem-sheet__text">
               <h1>{renderMathContent(problem.title)}</h1>
               <p className="problem-sheet__facts">{facts.join(", ")}</p>
               <div className="problem-sheet__statement">{renderMathContent(problem.description)}</div>
               {tagList.length > 0 && <p className="route-note">{t("Temat", "Topics")}: {tagList.join(", ")}</p>}
             </div>
-            {problemImages?.length > 0 && <div className="problem-sheet__figures">
-              {problemImages.map((image, index) => <button type="button" key={`${image}-${index}`} onClick={() => openImageModal(index, problemImages)} aria-label={`${t("Hap figurën", "Open figure")} ${index + 1}`}>
+            {shownImages.length > 0 && <div className="problem-sheet__figures">
+              {shownImages.map((image, index) => <button type="button" key={`${image}-${index}`} onClick={() => openImageModal(index, shownImages)} aria-label={`${t("Hap figurën", "Open figure")} ${index + 1}`}>
                 <img src={image} alt={`${t("Figura", "Figure")} ${index + 1}`} loading="lazy" />
               </button>)}
             </div>}
