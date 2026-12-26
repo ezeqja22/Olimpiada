@@ -1,8 +1,9 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { lazy, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import axios from "axios";
 import Header from "./components/Header";
 import RichInlineText from "./components/RichInlineText";
+import { useAuth } from "./context/AuthContext";
 import { useLanguage } from "./context/LanguageContext";
 import { useSiteSettings } from "./hooks/useSiteSettings";
 import { SECTION_DEFAULTS } from "./siteContentConfig";
@@ -15,6 +16,8 @@ import friends from "./assets/journey/friends.webp";
 import stage from "./assets/journey/stage.webp";
 import "./HomepageRoute.css";
 
+const MemberHome = lazy(() => import("./MemberHome"));
+
 const API = process.env.REACT_APP_API_URL || "http://127.0.0.1:8000";
 // The dashed trail that links the stops: between photo and text on wide screens, along the left edge on narrow ones.
 const TRAILS = [
@@ -23,7 +26,11 @@ const TRAILS = [
 ];
 // The stops of the route, in the order a team lives them. An image saved in the site editor replaces the photo.
 const stops = [
-  { key: "home_feature_courses", to: "/courses", action: ["Shiko materialet", "Browse learning materials"], photo: { src: classroom, width: 1280, height: 840, alt: ["Nxënës në bankat e klasës ndjekin një shpjegim për numrat e thjeshtë", "Students at their desks follow a lesson on prime numbers"], caption: ["Përgatitje për olimpiada, në klasë", "Preparing for olympiads in class"] } },
+  { key: "home_feature_courses", to: "/learning", action: ["Shiko si funksionon Mësimi", "See how Learning works"], points: [
+    ["Grupe me mësues, me orë në kalendar", "Classrooms with a teacher and lessons in a calendar"],
+    ["Materiale të ndara sipas lëndës", "Materials sorted by subject"],
+    ["Detyra dhe teste me kohë, me pikë dhe koment", "Homework and timed tests, with a score and a comment"],
+  ], photo: { src: classroom, width: 1280, height: 840, alt: ["Nxënës në bankat e klasës ndjekin një shpjegim për numrat e thjeshtë", "Students at their desks follow a lesson on prime numbers"], caption: ["Përgatitje për olimpiada, në klasë", "Preparing for olympiads in class"] } },
   { key: "home_feature_weekly", to: "/weekly", action: ["Shiko problemin", "View weekly problem"], photo: { src: departure, width: 1080, height: 780, alt: ["Ekipi me dy flamuj shqiptarë para autobusit", "The team with two Albanian flags in front of the bus"], caption: ["Ekipi para nisjes", "The team before departure"] } },
   { key: "community", to: "/forums", action: ["Hap forumet", "Browse forums"], photo: { src: friends, width: 1280, height: 780, alt: ["Nxënës nga disa vende bëjnë shqiponjën me duar në një fushë", "Students from several countries make the eagle sign on a field"] } },
   { key: "competition", to: "/olympiads", action: ["Shiko olimpiadat", "View olympiads"], photo: { src: stage, width: 1160, height: 820, alt: ["Ekipi i Shqipërisë me flamuj në skenën e EMO 2026", "The Albanian team with flags on stage at EMO 2026"], caption: ["EMO 2026", "EMO 2026"] } },
@@ -49,12 +56,12 @@ function Stop({ stop, index, sq, title, subtitle, image }) {
         <div className="route-frame"><img src={photo.src} alt={photo.alt[at]} width={photo.width} height={photo.height} loading="lazy" decoding="async" /></div>
         {photo.caption && <figcaption>{photo.caption[at]}</figcaption>}
       </figure>
-      <div className="route-copy"><h2 id={`stop-${stop.key}`}>{title}</h2><p>{subtitle}</p><Link className="route-link" to={stop.to}>{stop.action[at]}</Link></div>
+      <div className="route-copy"><h2 id={`stop-${stop.key}`}>{title}</h2><p>{subtitle}</p>{stop.points && <ul>{stop.points.map(point => <li key={point[1]}>{point[at]}</li>)}</ul>}<Link className={stop.points ? "route-button" : "route-link"} to={stop.to}>{stop.action[at]}</Link></div>
     </div>
   </section>;
 }
 
-export default function Homepage() {
+function VisitorHome() {
   const { lang, t } = useLanguage();
   const sq = lang === "sq";
   const { siteSettings } = useSiteSettings();
@@ -86,7 +93,7 @@ export default function Homepage() {
         <div className="route-wrap home-hero-copy">
           <h1 id="home-title">{text("hero", "title")}</h1>
           <p>{text("hero", "subtitle")}</p>
-          <div className="home-actions"><Link className="route-button" to="/feed">{sq ? "Shfleto problemet" : "Browse problems"}</Link><Link className="route-button route-button--line" to="/weekly">{t("weekly")}</Link></div>
+          <div className="home-actions"><Link className="route-button" to="/learning">{sq ? "Fillo mësimin" : "Start learning"}</Link><Link className="route-button route-button--line" to="/feed">{sq ? "Shfleto problemet" : "Browse problems"}</Link></div>
           {picture("hero", true)}
         </div>
       </section>
@@ -99,7 +106,7 @@ export default function Homepage() {
         <span className="route-torch" aria-hidden="true"><svg viewBox="0 0 24 24"><TorchMark /></svg></span>
         {stops.filter(stop => stop.to !== "/forums" || forumsOpen).map(stop => <Stop key={stop.key} stop={stop} index={stops.indexOf(stop)} sq={sq} title={text(stop.key, "title")} subtitle={text(stop.key, "subtitle")} image={saved(stop.key)} />)}
       </div>
-      {teachers.length > 0 && <section className="home-mentors"><div className="route-wrap"><header><h2>{text('home_mentors', 'title')}</h2><p>{text('home_mentors', 'subtitle')}</p>{picture('home_mentors')}<Link className="route-link" to="/tutoring">{sq ? 'Shiko seancat individuale' : 'View tutoring sessions'}</Link></header><div>{teachers.slice(0, 3).map(person => <article key={person.user_id}><h3>{person.first_name} {person.last_name}</h3><p className="home-mentor-subject">{person.subject}</p><p><RichInlineText text={person.bio} /></p></article>)}</div></div></section>}
+      {teachers.length > 0 && <section className="home-mentors"><div className="route-wrap"><header><h2>{text('home_mentors', 'title')}</h2><p>{text('home_mentors', 'subtitle')}</p>{picture('home_mentors')}<Link className="route-link" to="/tutoring">{sq ? 'Shiko seancat individuale' : 'View tutoring sessions'}</Link></header><div>{teachers.slice(0, 3).map(person => <article key={person.user_id}><h3>{person.first_name} {person.last_name}</h3><p className="home-mentor-subject">{subjectLabel(person.subject, lang)}</p><p><RichInlineText text={person.bio} /></p></article>)}</div></div></section>}
       <section className="home-help route-wrap">
         <div>{picture('partner')}<p className="home-partner-label">{t('partner')}</p><h2>{text('partner', 'title')}</h2><p>{text('partner', 'subtitle')}</p></div>
         <div>{picture('home_feature_support')}<h2>{text('home_feature_support', 'title')}</h2><p>{text('home_feature_support', 'subtitle')}</p><Link className="route-link" to="/support">{sq ? 'Kontakto suportin' : 'Contact support'}</Link></div>
@@ -108,4 +115,13 @@ export default function Homepage() {
     </main>
     <SiteFooter siteName={siteSettings.site_name} />
   </div>;
+}
+
+/** Members open on what comes next for them, visitors on what the site is. */
+export default function Homepage() {
+  const { currentUser, authLoading } = useAuth();
+  if (currentUser) return <MemberHome />;
+  // Someone with a session waits a moment instead of seeing the visitors' page flash by.
+  if (authLoading && localStorage.getItem("token")) return <div className="home-route home-opening"><Header /><main id="main-content" tabIndex={-1} /></div>;
+  return <VisitorHome />;
 }

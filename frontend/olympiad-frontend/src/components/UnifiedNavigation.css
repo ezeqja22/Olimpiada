@@ -79,6 +79,28 @@
 .ol-primary a.active {
   border-color: var(--sun);
 }
+/* Learning stays in reach where the bar has no room for the other sections. */
+.ol-quick {
+  display: none;
+  padding: 10px 0 7px;
+  border-bottom: 3px solid var(--sun);
+  color: inherit;
+  text-decoration: none;
+}
+.on-sun .ol-quick {
+  border-color: var(--fire);
+}
+.ol-me {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  text-decoration: none;
+}
+.ol-me:hover .member-avatar {
+  box-shadow: 0 0 0 3px var(--snow);
+}
 .ol-nav-actions {
   display: flex;
   align-items: center;
@@ -204,6 +226,10 @@
   .ol-primary {
     display: none;
   }
+  .ol-quick {
+    display: block;
+    margin-right: 6px;
+  }
   .ol-nav-actions {
     margin-left: auto;
   }
@@ -213,6 +239,9 @@
   }
 }
 @media (max-width: 600px) {
+  .ol-me {
+    display: none;
+  }
   .ol-menu {
     grid-template-columns: 1fr;
     padding: 16px;
@@ -274,4 +303,14 @@
 .ol-menu .language-switch button[aria-pressed="true"] {
   background: var(--pine);
   color: var(--snow);
+}
+/* The smallest phones keep the menu icon; its name stays for screen readers. */
+@media (max-width: 374px) {
+  .ol-nav-actions > button > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
 }

@@ -5,6 +5,7 @@ import { Menu, X } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { useLanguage, LanguageSwitch } from "../context/LanguageContext";
 import { useSiteSettings } from "../hooks/useSiteSettings";
+import { UserAvatar } from "./problem-detail/commentUi";
 import { primaryNavigation, moreNavigation, subjects, subjectLabel, subjectPath, opensOnSun } from "../navigation";
 import NotificationBell from "./NotificationBell";
 import ForumsSidebar from "./ForumsSidebar";
@@ -121,7 +122,13 @@ export default function Header({ onSun = false }) {
             {primaryNavigation.map(nav)}
           </nav>
           <div className="ol-nav-actions">
+            <NavLink className="ol-quick" to="/learning">{lang === "sq" ? "Mësimi" : "Learning"}</NavLink>
             {currentUser && <NotificationBell />}
+            {currentUser && (
+              <Link className="ol-me" to="/profile" aria-label={t("profile")}>
+                <UserAvatar user={currentUser} size={36} />
+              </Link>
+            )}
             {!currentUser && (
               <Link to="/login" state={null} className="ol-login">
                 {t("login")}

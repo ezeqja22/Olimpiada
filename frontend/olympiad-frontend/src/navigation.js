@@ -1,10 +1,10 @@
 export const primaryNavigation = [
   { to: "/homepage", en: "Home", sq: "Kreu" },
+  { to: "/learning", en: "Learning", sq: "Mësimi" },
   { to: "/feed", en: "Problems", sq: "Probleme" },
   { to: "/forums", en: "Forums", sq: "Forumet" },
   { to: "/weekly", en: "Weekly", sq: "Sfida e javës" },
   { to: "/olympiads", en: "Olympiads", sq: "Olimpiadat" },
-  { to: "/learning", en: "Learning", sq: "Mësimi" },
 ];
 export const moreNavigation = [
   { to: "/library", en: "Library", sq: "Biblioteka" },

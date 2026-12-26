@@ -13,6 +13,8 @@ async function json(path,opts){const r=await fetch(api+path,opts);assert.ok(r.ok
    await page.route("https://**",route=>route.abort());
    await page.addInitScript(()=>localStorage.setItem("olimpiada_language","en"));
    await page.goto(ui+"/learning");
+   // Visitors read about Learning first; its login brings them back here as members.
+   await page.locator("main").getByRole("link",{name:"Log in",exact:true}).click();
    await page.getByLabel("Email",{exact:true}).fill(creds.email);
    await page.locator("input[name=password]").fill(creds.password);
    await page.locator("form button[type=submit]").click();
