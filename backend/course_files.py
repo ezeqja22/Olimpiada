@@ -117,7 +117,7 @@ def upload_file(file: Annotated[UploadFile, File()], user: User = Depends(get_ve
     try:
         key = file_storage.put("courses", content, content_type)
     except file_storage.StorageError as exc:
-        raise HTTPException(503, "The file could not be stored") from exc
+        raise HTTPException(503, "File storage could not accept the upload. Contact the administrator if the problem persists.") from exc
     row = CourseFile(uploaded_by=user_id, filename=name, content_type=content_type, size=len(content), object_key=key)
     db.add(row)
     try:

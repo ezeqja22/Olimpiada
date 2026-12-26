@@ -208,7 +208,14 @@ def save_document(metadata, file, user, db, document_id=None):
                 try:
                     stored_key = file_storage.put("library", validated_file[0], "application/pdf")
                 except file_storage.StorageError as exc:
-                    raise HTTPException(503, "PDF-ja nuk u ruajt. Provo përsëri.") from exc
+                    detail = {
+                        "authorization": "Shërbimi i ruajtjes nuk e autorizoi ngarkimin. Kontakto administratorin.",
+                        "bucket": "Hapësira e ruajtjes nuk u gjet. Kontakto administratorin.",
+                        "configuration": "Ruajtja e skedarëve nuk është konfiguruar saktë. Kontakto administratorin.",
+                        "limit": "Shërbimi i ruajtjes nuk e pranoi madhësinë e PDF-së ose ka arritur kufirin e hapësirës.",
+                        "media_type": "Shërbimi i ruajtjes nuk pranon këtë format PDF. Kontakto administratorin.",
+                    }.get(exc.reason, "Shërbimi i ruajtjes nuk është i disponueshëm. Provo përsëri ose kontakto administratorin.")
+                    raise HTTPException(503, "PDF-ja nuk u ruajt. " + detail) from exc
     try:
         return write_document(data, validated_file, stored_key, user_id, db, document_id)
     except Exception:
