@@ -40,6 +40,7 @@ export function FileUpload({ files, onChange, limits, onBusy }) {
     413: t(`është mbi ${megabytes(limits.file_bytes)} MB`, `is over ${megabytes(limits.file_bytes)} MB`),
     415: t("nuk është i një lloji të pranuar", "is not an accepted type"),
     429: t("nuk u ngarkua: shumë ngarkime njëherësh, provo më vonë", "was not uploaded: too many uploads, try later"),
+    503: t("nuk u ngarkua: shërbimi i ruajtjes nuk është i disponueshëm; provo përsëri ose kontakto administratorin", "was not uploaded: file storage is unavailable; try again or contact the administrator"),
   }[status] || t("nuk u ngarkua, provo përsëri", "was not uploaded, try again"));
   const choose = async (event) => {
     const chosen = [...event.target.files];
