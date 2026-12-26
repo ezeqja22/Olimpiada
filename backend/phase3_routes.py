@@ -81,7 +81,7 @@ class TeacherApplicationData(BaseModel):
     qualifications: str = Field(min_length=5, max_length=2000)
     olympiad_experience: str = Field(default="", max_length=3000)
     profile_link: str = Field(default="", max_length=300, pattern=r"^(https?://\S+)?$")
-    # The only answer other members see: it becomes the profile text once approved.
+    # Public once approved, with the name and subject: see public_teacher_directory.
     bio: str = Field(min_length=25, max_length=250)
 
 
