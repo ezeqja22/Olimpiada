@@ -41,7 +41,7 @@ test("a lesson that is running comes first, with open homework beside it", async
   mount();
   expect(await screen.findByText("Ora “Polinomet” ka filluar.")).toBeInTheDocument();
   expect(screen.getByRole("link", { name: "Hap grupin" })).toHaveAttribute("href", "/learning?room=3");
-  expect(screen.getAllByRole("link", { name: "Ushtrimet 1-5" })[0]).toHaveAttribute("href", "/learning?tab=materials&room=3");
+  expect(screen.getAllByRole("link", { name: "Ushtrimet 1-5" })[0]).toHaveAttribute("href", "/learning?tab=materials&kind=homework&room=3");
   expect(screen.getByRole("link", { name: "Përgjigju ftesës" })).toBeInTheDocument();
 });
 

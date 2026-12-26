@@ -35,7 +35,7 @@ test("the way ahead mixes lessons, deadlines and the weekly challenge in order",
   const work = openWork([{ id: 5, kind: "homework" }, { id: 6, kind: "homework", title: "Mbetjet", due_at: utc(40), classroom_id: 9 }], now);
   const weekly = openWeekly({ id: 4, status: "open", closes_at: utc(20), problem: { title: "Java" } }, { weekly: [] });
   expect(waypoints({ lessons, work, weekly }).map((point) => point.title)).toEqual(["Java", "Kongruencat", "Mbetjet"]);
-  expect(workPath(work[0])).toBe("/learning?tab=materials&room=9");
+  expect(workPath(work[0])).toBe("/learning?tab=materials&kind=homework&room=9");
 });
 
 test("a sent weekly solution is no longer open", () => {

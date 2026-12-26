@@ -60,7 +60,7 @@ export function nextCompetition(overview, now) {
 
 /** The materials list that holds this item: its lesson, its classroom or the open materials. */
 export const workPath = (item) => {
-  const params = new URLSearchParams({ tab: "materials" });
+  const params = new URLSearchParams({ tab: "materials", kind: item.kind });
   if (item.classroom_id) params.set("room", item.classroom_id);
   if (item.classroom_id && item.lesson_id) params.set("lesson", item.lesson_id);
   return `/learning?${params}`;
