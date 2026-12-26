@@ -8,10 +8,12 @@ from sqlalchemy.exc import IntegrityError
 from database import get_db
 from auth.dependencies import get_current_user, get_verified_user
 from models import (User, Problem, Forum, WeeklyChallenge, WeeklySubmission,
-                    CourseItem, CourseAttempt, ForumMembership)
+                    CourseItem, CourseAttempt, ForumMembership, ProblemImage, WeeklyFile)
 from phase1_service import require_staff, require_feature, is_staff
 from phase2_service import (weekly_bounds, is_teacher_or_staff,
-                            weekly_status, can_enter_forum)
+                            weekly_status, can_enter_forum, add_weekly_submission)
+from weekly_files import group_files, weekly_pictures
+import file_storage
 
 router = APIRouter(prefix="/core", tags=["phase2"])
 
@@ -25,7 +27,7 @@ class WeeklyAnswer(BaseModel):
 
 class WeeklyReview(BaseModel):
     approve: bool
-    score: int | None = Field(default=None, strict=True, ge=1, le=10)
+    score: int | None = Field(default=None, strict=True, ge=0, le=10)
     note: str = Field(default="", max_length=1000)
 
 class ItemCreate(BaseModel):
@@ -46,6 +48,13 @@ class ItemCreate(BaseModel):
 class ItemSubmit(BaseModel):
     answers: str = Field(min_length=1, max_length=40000)
 
+def shown_problem(problem, challenge, db):
+    """The problem as the weekly page shows it, with its own figures and those added for the week."""
+    return {"id": problem.id, "title": problem.title, "description": problem.description,
+            "figures": [row.filename for row in db.query(ProblemImage).filter_by(
+                problem_id=problem.id).order_by(ProblemImage.id)],
+            "pictures": weekly_pictures(db, challenge.id, "problem")}
+
 def safe_challenge(challenge, db):
     if not challenge:
         return None
@@ -59,15 +68,17 @@ def safe_challenge(challenge, db):
         winners = db.query(WeeklySubmission, User).join(
             User, User.id == WeeklySubmission.student_id).filter(
                 WeeklySubmission.challenge_id == challenge.id,
-                WeeklySubmission.status == "approved").order_by(
+                WeeklySubmission.status == "approved",
+                or_(WeeklySubmission.score.is_(None), WeeklySubmission.score > 0)).order_by(
                     WeeklySubmission.score.desc().nulls_last(),
                     WeeklySubmission.submitted_at.asc(), User.id.asc()).all()
     return {"id": challenge.id, "week_date": challenge.week_date,
             "starts_at": challenge.starts_at, "closes_at": challenge.closes_at,
             "status": status,
-            "problem": {"id": problem.id, "title": problem.title,
-                        "description": problem.description, "subject": problem.subject,
-                        "level": problem.level},
+            "problem": {**shown_problem(problem, challenge, db),
+                        "subject": problem.subject, "level": problem.level},
+            "accepts_files": file_storage.is_configured(),
+            "solution_pictures": weekly_pictures(db, challenge.id, "solution") if published else [],
             "official_solution": challenge.official_solution if published else None,
             "winners": [{"username": u.username} for _, u in winners],
             "rankings": rank_students((u.id, u.username, s.score) for s, u in winners if s.score is not None)}
@@ -94,6 +105,7 @@ def rank_students(rows):
 
 @router.get("/weekly/rankings")
 def weekly_rankings(week: date | None = None, db: Session = Depends(get_db)):
+    """The overall table, or one published week: its five best, its problem and its solution."""
     now = datetime.utcnow()
     visible = (WeeklyChallenge.starts_at <= now,
                WeeklyChallenge.status == "published")
@@ -108,7 +120,16 @@ def weekly_rankings(week: date | None = None, db: Session = Depends(get_db)):
         *visible, WeeklySubmission.status == "approved",
         WeeklySubmission.score.is_not(None))
     if week:
-        rows = rows.filter(WeeklyChallenge.week_date == week.isoformat())
+        challenge = db.query(WeeklyChallenge).filter_by(week_date=week.isoformat()).one()
+        # Equal scores share a rank; whoever answered first is listed first.
+        best = rows.filter(WeeklyChallenge.id == challenge.id, WeeklySubmission.score > 0).group_by(
+            User.id, User.username, WeeklySubmission.submitted_at).order_by(
+            total.desc(), WeeklySubmission.submitted_at.asc(), User.id.asc()).limit(5)
+        problem = db.get(Problem, challenge.problem_id)
+        return {"weeks": published, "rankings": rank_students(best.all()),
+                "problem": shown_problem(problem, challenge, db),
+                "solution_pictures": weekly_pictures(db, challenge.id, "solution"),
+                "official_solution": challenge.official_solution}
     rows = rows.group_by(User.id, User.username).order_by(total.desc(), User.username.asc(), User.id.asc())
     return {"weeks": published, "rankings": rank_students(rows.all())}
 
@@ -145,9 +166,14 @@ def schedule_week(data: WeeklySchedule, user: User = Depends(get_verified_user),
 @router.get("/weekly/admin/queue")
 def weekly_admin_queue(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     require_staff(user)
+    pictures = group_files(db.query(WeeklyFile).filter(WeeklyFile.purpose != "answer").order_by(WeeklyFile.id),
+                           lambda row: (row.challenge_id, row.purpose))
     return [{"id": c.id, "week_date": c.week_date, "status": weekly_status(c, datetime.utcnow()),
              "starts_at": c.starts_at, "closes_at": c.closes_at, "problem_id": c.problem_id,
-             "problem_title": title, "official_solution": c.official_solution}
+             "problem_title": title, "official_solution": c.official_solution,
+             "accepts_files": file_storage.is_configured(),
+             "problem_pictures": pictures.get((c.id, "problem"), []),
+             "solution_pictures": pictures.get((c.id, "solution"), [])}
             for c, title in db.query(WeeklyChallenge, Problem.title).join(Problem, Problem.id == WeeklyChallenge.problem_id)
             .order_by(WeeklyChallenge.starts_at.desc()).limit(60).all()]
 
@@ -155,20 +181,8 @@ def weekly_admin_queue(user: User = Depends(get_current_user), db: Session = Dep
 def submit_weekly(challenge_id: int, data: WeeklyAnswer, user: User = Depends(get_verified_user),
                   db: Session = Depends(get_db)):
     """The Problem of the Week is free; no paid entitlement is required."""
-    challenge = db.query(WeeklyChallenge).filter_by(id=challenge_id).with_for_update().first()
-    now = datetime.utcnow()
-    if not challenge or weekly_status(challenge, now) != "open":
-        raise HTTPException(409, "Weekly submissions are closed")
-    if db.query(WeeklySubmission).filter_by(challenge_id=challenge_id, student_id=user.id).first():
-        raise HTTPException(409, "Only one submission per student is allowed")
-    s = WeeklySubmission(challenge_id=challenge_id, student_id=user.id,
-                         answer_text=data.answer, submitted_at=now, status="pending")
-    db.add(s)
-    try:
-        db.commit()
-    except IntegrityError:
-        db.rollback()
-        raise HTTPException(409, "You already submitted an answer")
+    s = add_weekly_submission(challenge_id, user.id, data.answer, db, datetime.utcnow())
+    db.commit()
     return {"id": s.id, "status": "pending"}
 
 
@@ -176,7 +190,9 @@ def submit_weekly(challenge_id: int, data: WeeklyAnswer, user: User = Depends(ge
 def submissions(challenge_id: int, user: User = Depends(get_verified_user),
                 db: Session = Depends(get_db)):
     require_staff(user)
-    return [{"id": s.id, "student_id": s.student_id, "student": username, "answer": s.answer_text,
+    files = group_files(db.query(WeeklyFile).filter_by(challenge_id=challenge_id, purpose="answer").order_by(
+        WeeklyFile.id), lambda row: row.submission_id)
+    return [{"id": s.id, "files": files.get(s.id, []), "student_id": s.student_id, "student": username, "answer": s.answer_text,
              "status": s.status, "score": s.score, "review_note": s.review_note,
              "submitted_at": s.submitted_at}
             for s, username in db.query(WeeklySubmission, User.username).join(User, User.id == WeeklySubmission.student_id)
@@ -194,7 +210,7 @@ def review_submission(submission_id: int, data: WeeklyReview,
     if weekly_status(challenge, datetime.utcnow()) == "published":
         raise HTTPException(409, "Winner list has already closed")
     if data.approve and data.score is None and s.score is None:
-        raise HTTPException(422, "Vendos pikët nga 1 në 10.")
+        raise HTTPException(422, "Vendos pikët nga 0 në 10.")
     if not data.approve and data.score is not None:
         raise HTTPException(422, "Zgjidhjet e refuzuara nuk marrin pikë.")
     s.status = "approved" if data.approve else "rejected"

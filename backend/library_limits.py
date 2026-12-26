@@ -64,16 +64,19 @@ def pdf_work(user_id,kind):
 class LibraryUploadLimit:
     """Bound multipart input before FastAPI spools it, including chunked requests."""
     limit = 51 * 1024 * 1024  # 50 MiB PDF plus bounded multipart metadata.
-    course_limit = 26 * 1024 * 1024  # 25 MiB file for a class material.
+    other_limits = {
+        "/core/courses/files": 26 * 1024 * 1024,  # 25 MiB file for a class material.
+        "/core/weekly/": 51 * 1024 * 1024,  # Five 10 MiB files with one weekly answer.
+    }
 
     def __init__(self, app):
         self.app = app
 
     async def __call__(self, scope, receive, send):
         if (scope["type"] != "http" or scope.get("method") not in {"POST", "PUT"}
-                or not scope.get("path", "").startswith(("/core/library/admin", "/core/courses/files"))):
+                or not scope.get("path", "").startswith(("/core/library/admin", *self.other_limits))):
             return await self.app(scope, receive, send)
-        limit = self.course_limit if scope["path"].startswith("/core/courses/files") else self.limit
+        limit = next((size for path, size in self.other_limits.items() if scope["path"].startswith(path)), self.limit)
         from starlette.responses import JSONResponse
         headers = dict(scope.get("headers", []))
         try:

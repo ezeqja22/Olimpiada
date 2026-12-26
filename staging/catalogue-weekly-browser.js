@@ -17,7 +17,7 @@ async page => {
     await page.request.put(api+'/experience/language',{headers,data:{language:'en'}});
     await page.evaluate(()=>localStorage.setItem('olimpiada_language','en'));
     await page.goto(site+'/admin/weekly');
-    await page.getByRole('button',{name:/View submissions/}).click();
+    await page.getByRole('button',{name:/Pictures and answers/}).click();
     const publish=page.getByRole('button',{name:'Publish results'});
     await page.getByLabel('Score',{exact:true}).waitFor();
     if (!await publish.isDisabled()) throw Error('Pending submission allowed publication');
@@ -28,7 +28,7 @@ async page => {
       await page.screenshot({animations:'disabled',path:'staging/.local-state/after--admin-weekly-'+width+'.png',fullPage:true});
     }
     await page.getByLabel('Score',{exact:true}).selectOption('8');
-    await page.getByRole('button',{name:'Approve',exact:true}).click();
+    await page.getByRole('button',{name:'Save score',exact:true}).click();
     await publish.click();
     await page.getByText('Results published.',{exact:true}).waitFor();
     await page.goto(site+'/weekly');

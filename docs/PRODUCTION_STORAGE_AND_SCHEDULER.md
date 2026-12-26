@@ -1,14 +1,14 @@
 # Olimpiada.al — production scheduler and uploads
 
-This document supersedes the earlier private-library/S3 setup notes. Weekly
-answers accept text, teacher applications use profile text (not identity
+This document supersedes the earlier private-library/S3 setup notes. Teacher applications use profile text (not identity
 documents), and the site editor accepts HTTPS image URLs. Legacy user uploads
 (profiles, problems, comments, forums) still use Cloudinary.
 
 ## Private files: books and class materials
 
 New library PDFs and the files teachers attach to materials, homework and tests
-are stored in the private Supabase bucket through its S3 endpoint
+are stored, together with the pictures and answers of the weekly problem
+(`backend/weekly_files.py`), in the private Supabase bucket through its S3 endpoint
 (`backend/file_storage.py`). Railway needs all five of `S3_PRIVATE_BUCKET`,
 `S3_ENDPOINT_URL`, `S3_REGION`, `S3_ACCESS_KEY_ID` and `S3_SECRET_ACCESS_KEY`.
 If one is missing, books fall back to the database (25 MB) and class file upload
