@@ -7,7 +7,7 @@ import pypdfium2 as pdfium
 from pypdf import PdfReader, PdfWriter
 from reportlab.pdfgen.canvas import Canvas
 
-MAX_FILE_SIZE = 25 * 1024 * 1024
+MAX_FILE_SIZE = 50 * 1024 * 1024
 MAX_PAGES = 1500
 
 
@@ -67,7 +67,7 @@ def main():
     # Railway uses Linux. Fail closed if resource limits cannot be installed.
     if sys.platform.startswith("linux"):
         import resource
-        resource.setrlimit(resource.RLIMIT_AS, (384 * 1024 * 1024,) * 2)
+        resource.setrlimit(resource.RLIMIT_AS, (512 * 1024 * 1024,) * 2)
         resource.setrlimit(resource.RLIMIT_CPU, (15, 15))
         resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
     content = sys.stdin.buffer.read(MAX_FILE_SIZE + 1)
@@ -82,7 +82,7 @@ def main():
         output = watermarked_pdf(content, int(sys.argv[2]))
     else:
         raise ValueError("Unknown operation")
-    if len(output) > 50 * 1024 * 1024:
+    if len(output) > 60 * 1024 * 1024:
         raise ValueError("Output too large")
     sys.stdout.buffer.write(output)
 

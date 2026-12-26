@@ -15,6 +15,15 @@ def upcoming_weekly_problems():
     return select(WeeklyChallenge.problem_id).where(WeeklyChallenge.starts_at > datetime.utcnow())
 
 
+def require_open_discussion(problem, db):
+    """Answers are scored, so nobody may post one under the problem while its week is open."""
+    now = datetime.utcnow()
+    if db.query(WeeklyChallenge.id).filter(WeeklyChallenge.problem_id == problem.id,
+                                           WeeklyChallenge.starts_at <= now,
+                                           WeeklyChallenge.closes_at > now).first():
+        raise HTTPException(status_code=409, detail="Ky është problemi i javës. Komentet hapen kur mbyllen dërgimet.")
+
+
 def public_problems_filter():
     """Problems for the feed and search: outside forums, not waiting for their challenge week."""
     return and_(Problem.forum_id.is_(None), Problem.id.not_in(upcoming_weekly_problems()))

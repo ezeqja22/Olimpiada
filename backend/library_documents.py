@@ -4,10 +4,17 @@ from pathlib import Path
 import subprocess
 import sys
 
-MAX_FILE_SIZE = 25 * 1024 * 1024
+from file_storage import is_configured
+
+MAX_FILE_SIZE = 50 * 1024 * 1024  # The most one stored file can have on the current storage plan.
+DATABASE_FILE_SIZE = 25 * 1024 * 1024  # Without file storage, books still go into the database.
 MAX_PAGES = 1500
 PDF_TIMEOUT_SECONDS = 20
 WORKER = Path(__file__).with_name("library_pdf_worker.py")
+
+
+def book_limit():
+    return MAX_FILE_SIZE if is_configured() else DATABASE_FILE_SIZE
 
 
 def _process(operation, content, argument=0):
@@ -25,7 +32,7 @@ def _process(operation, content, argument=0):
         )
     except subprocess.TimeoutExpired as exc:
         raise ValueError("PDF processing time limit exceeded") from exc
-    if result.returncode or not result.stdout or len(result.stdout) > 50 * 1024 * 1024:
+    if result.returncode or not result.stdout or len(result.stdout) > 60 * 1024 * 1024:
         raise ValueError("PDF could not be processed within resource limits")
     return result.stdout
 

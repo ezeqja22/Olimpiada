@@ -42,7 +42,7 @@ const AdminWeekly = lazy(() => import("./WeeklyPage").then(m => ({default:m.Admi
 const CourseHub = lazy(() => import("./CourseHub"));
 const LearningIntro = lazy(() => import("./LearningIntro"));
 const AcademicLearning = lazy(() => import("./LearningHub"));
-const AdminCourses = lazy(() => import("./CourseHub").then(m => ({default:m.AdminCourses})));
+const AdminCourses = lazy(() => import("./AdminCourses"));
 const TeacherApplicationPage = lazy(() => import("./ExperiencePages").then(m => ({default:m.TeacherApplicationPage})));
 const TeacherWorkspace = lazy(() => import("./ExperiencePages").then(m => ({default:m.TeacherWorkspace})));
 const AdminTeachers = lazy(() => import("./AdminExperience").then(m => ({default:m.AdminTeachers})));
@@ -274,7 +274,7 @@ function App() {
                 <Route path="support" element={<AdminSupport />} />
                 <Route path="parents" element={<AdminParents />} />
               </Route>
-            <Route path="/learning-resources" element={<Navigate to="/learning?tab=resources" replace />}/><Route path="*" element={<NotFound />}/>
+            <Route path="/learning-resources" element={<Navigate to="/learning?tab=materials" replace />}/><Route path="*" element={<NotFound />}/>
             </Routes></RouteLoadBoundary></PlatformSurface>
           </ConfirmProvider>
         </ToastProvider>

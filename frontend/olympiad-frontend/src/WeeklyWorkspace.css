@@ -10,7 +10,8 @@
 .weekly-section > p, .weekly-awaiting p { max-width:36em; margin:8px 0 18px; }
 .weekly-section textarea { display:block; box-sizing:border-box; width:100%; padding:14px; border:1.5px solid #6f8a7c; border-radius:6px; background:#fff; color:var(--pine); font:400 1rem/1.6 var(--route-font); resize:vertical; }
 .weekly-notice { margin:24px 0 0; padding:16px 18px; border-radius:6px; background:var(--mist); }
-.weekly-ranking-tabs { margin-bottom:12px; }
+.weekly-section h3 { margin:28px 0 0; font-size:1.25rem; font-weight:700; }
+.weekly-week { margin-bottom:12px; }
 .weekly-ranking { max-height:460px; overflow:auto; }
 .weekly-ranking table { width:100%; border-collapse:collapse; }
 .weekly-ranking th { font-size:.95rem; font-weight:600; }
@@ -19,3 +20,23 @@
 .weekly-ranking td:nth-child(2) { font-weight:600; }
 .weekly-ranking :is(th,td):last-child { text-align:right; }
 .weekly-ranking tr[data-me] { background:var(--sun); }
+.weekly-import details { margin-bottom:16px; }
+.weekly-import summary { min-height:44px; display:flex; align-items:center; font-weight:600; cursor:pointer; text-decoration:underline; text-decoration-color:var(--fire); text-decoration-thickness:2px; text-underline-offset:5px; }
+.weekly-import pre { margin:8px 0 12px; padding:14px; border-radius:6px; background:var(--mist); font-size:.9rem; line-height:1.5; white-space:pre-wrap; overflow-wrap:anywhere; }
+.weekly-import-plan { margin-top:24px; }
+.weekly-import-plan h3 { margin:0 0 10px; font-size:1.15rem; font-weight:700; }
+.weekly-import-plan small { display:block; margin-top:4px; color:#3f5c50; font-size:.95rem; }
+.weekly-import-plan .publishing-actions { margin-top:18px; }
+.weekly-import .weekly-import-notice { margin:18px 0 0; white-space:pre-line; }
+.weekly-figures { display:flex; flex-wrap:wrap; align-items:start; gap:16px; margin:20px 0; }
+.weekly-figures :is(a,figure) { min-width:0; max-width:100%; margin:0; }
+.weekly-figures img { display:block; max-width:100%; max-height:420px; border:1.5px solid var(--route-line); border-radius:6px; background:#fff; }
+.publishing-workspace .weekly-figures img { max-height:260px; }
+.weekly-answer-files { margin-top:4px; }
+.weekly-answer-files .route-note { margin:8px 0 12px; }
+.weekly-answer-files li { display:flex; justify-content:space-between; align-items:center; gap:16px; padding-block:6px; overflow-wrap:anywhere; }
+.weekly-pictures { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr)); gap:24px 40px; margin:8px 0 28px; }
+.weekly-picture-group h3 { margin:0; font-size:1.15rem; font-weight:700; }
+.weekly-picture-group .route-note { margin:4px 0 12px; }
+.publishing-history > h3 { margin:0 0 12px; font-size:1.15rem; font-weight:700; }
+.publishing-history > .route-button { align-self:start; margin-bottom:16px; }

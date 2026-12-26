@@ -59,42 +59,6 @@ export function Explore() {
     </div>
   </main>;
 }
-export function Learning() {
-  const {lang}=useLanguage(),t=(sq,en)=>lang==="en"?en:sq;
-  const [rows, setRows] = useState([]);
-  const [error, setError] = useState("");
-  const [loading, setLoading] = useState(true),
-    [retry, setRetry] = useState(0);
-  useEffect(() => {
-    let live = true;
-    setLoading(true);
-    setError("");
-    axios
-      .get(API + "/access/resources", { headers: authHeaders() })
-      .then((r) => {
-        if (live) setRows(r.data);
-      })
-      .catch(() => {
-        if (live) setError(t("Materialet nuk u ngarkuan.","Materials could not load."));
-      })
-      .finally(() => {
-        if (live) setLoading(false);
-      });
-    return () => {
-      live = false;
-    };
-  }, [retry]);
-  const meeting = (row) => row.kind === "meet" && /^https:\/\/meet\.google\.com\//.test(row.body.trim());
-  return <section>
-    <SectionIntro contentKey="page_materials" title={t("Burime mësimore","Learning resources")} subtitle={t("Materiale për përdoruesit e regjistruar.","Resources for registered learners.")}/>
-    {loading&&<p role="status">{t("Duke ngarkuar…","Loading…")}</p>}
-    {error&&<p role="alert">{error} <button className="route-text-button" onClick={()=>setRetry(x=>x+1)}>{t("Riprovo","Retry")}</button></p>}
-    <div className="route-rows">{rows.map(r=><details className="resource" key={r.id} open={rows.length===1?true:undefined}><summary><strong>{r.title}</strong><span className="route-note">{[subjectLabel(r.subject,lang),r.scheduled_at&&dateTime(r.scheduled_at,lang)].filter(Boolean).join(", ")}</span></summary>
-      {meeting(r)?<a href={r.body.trim()} target="_blank" rel="noopener noreferrer" className="route-button">{t("Bashkohu në Google Meet","Join Google Meet")}</a>:<p>{r.body}</p>}</details>)}</div>
-    {rows.length===0&&!error&&!loading&&<><p>{t("Ende nuk ka burime të publikuara.","No resources published yet.")}</p><Link className="route-link" to="/learning?tab=materials">{t("Shiko materialet dhe testet","See materials and tests")}</Link></>}
-  </section>;
-}
-
 export function Tutoring() {
   const {lang}=useLanguage(),t=(sq,en)=>lang==="en"?en:sq;
   const [subject, setSubject] = useState("");

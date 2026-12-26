@@ -1,0 +1,7 @@
+.application-answers { margin:0; }
+.application-answers > div { display:grid; grid-template-columns:minmax(0,190px) minmax(0,1fr); gap:4px 24px; padding:10px 0; border-top:1.5px solid var(--route-line); }
+.application-answers dt { color:#3f5c50; }
+.application-answers dd { margin:0; white-space:pre-line; overflow-wrap:anywhere; }
+.application-answers a { color:inherit; text-decoration-color:var(--fire); text-decoration-thickness:2px; text-underline-offset:5px; }
+@media (max-width:560px) { .application-answers > div { grid-template-columns:minmax(0,1fr); } }
+.application-note { margin:0; }
