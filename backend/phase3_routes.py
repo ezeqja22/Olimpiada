@@ -1,6 +1,7 @@
 """Phase 3 teacher, support, FAQ, email-template, notification and branding routes."""
 from datetime import date, datetime
-from fastapi import APIRouter, Depends, HTTPException
+from typing import Literal
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
@@ -9,6 +10,7 @@ from auth.dependencies import get_current_user, get_verified_user
 from models import (User, TeacherApplication, TeacherForumAssignment, Forum, TeacherSubject,
     SiteContentBlock, EmailTemplate, EmailDeliveryLog,
     CourseItem, CourseAttempt, ContentEventDelivery)
+from notification_service import notify_later
 from phase1_service import require_staff, is_staff
 from phase2_service import can_enter_forum
 from phase3_service import (
@@ -66,57 +68,73 @@ def set_language(data:LanguageChoice,user:User=Depends(get_current_user),
     return {"language":user.preferred_language}
 
 class TeacherApplicationData(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
     first_name: str = Field(min_length=2, max_length=90)
     last_name: str = Field(min_length=2, max_length=90)
     birth_date: date
-    bio: str = Field(min_length=25, max_length=6000)
+    phone: str = Field(max_length=30, pattern=r"^\+?[0-9 ()/.-]{6,29}$")
+    city: str = Field(min_length=2, max_length=90)
     subject: str = Field(min_length=2, max_length=100)
+    levels: list[Literal["lower_secondary", "upper_secondary", "university"]] = Field(min_length=1, max_length=3)
+    school: str = Field(default="", max_length=160)
+    years_teaching: int = Field(ge=0, le=60)
+    qualifications: str = Field(min_length=5, max_length=2000)
+    olympiad_experience: str = Field(default="", max_length=3000)
+    profile_link: str = Field(default="", max_length=300, pattern=r"^(https?://\S+)?$")
+    # The only answer other members see: it becomes the profile text once approved.
+    bio: str = Field(min_length=25, max_length=250)
+
+
+APPLICATION_FIELDS = tuple(TeacherApplicationData.model_fields)
+
+
+def application_answers(application):
+    return {name: getattr(application, name) for name in APPLICATION_FIELDS}
+
 
 @router.post("/teacher/apply")
-def teacher_apply(data: TeacherApplicationData,
+def teacher_apply(data: TeacherApplicationData, background: BackgroundTasks,
                   user: User = Depends(get_verified_user), db: Session = Depends(get_db)):
-    first_name, last_name, birth_date, bio, subject = (
-        data.first_name, data.last_name, data.birth_date, data.bio, data.subject)
     if user.role not in ("student","user"):
         raise HTTPException(403,"Only student accounts can apply")
-    if birth_date >= date.today() or len(bio.strip())<25:
-        raise HTTPException(422,"Enter a valid birth date and experience description (25+ characters)")
-    if min(len(first_name.strip()),len(last_name.strip()),len(subject.strip()))<2:
-        raise HTTPException(422,"Name, surname and subject are required")
+    if data.birth_date >= date.today():
+        raise HTTPException(422,"Enter a valid birth date")
     existing=db.query(TeacherApplication).filter_by(user_id=user.id).first()
     if existing and existing.status!="rejected":
         raise HTTPException(409,"Teacher application already submitted")
     # A rejected applicant may correct the details and apply again.
     request=existing or TeacherApplication(user_id=user.id,id_photo_key="",portrait_key="")
-    request.first_name=first_name.strip()[:90]
-    request.last_name=last_name.strip()[:90]
-    request.birth_date=birth_date
-    request.bio=bio.strip()[:6000]
-    request.subject=subject.strip()[:100]
+    for name in APPLICATION_FIELDS:
+        setattr(request,name,getattr(data,name))
+    request.levels=sorted(set(data.levels))
     request.status="pending"
     request.submitted_at=datetime.utcnow()
     request.reviewed_at=None
     request.reviewed_by=None
     request.review_note=""
     db.add(request);db.commit()
-    return {"id":request.id,"status":"pending"}
+    notify_later(background, db, "send_new_teacher_application_notifications", application_id=request.id)
+    return my_teacher_request(user, db)
 
 @router.get("/teacher/me")
 def my_teacher_request(user: User = Depends(get_current_user),db: Session = Depends(get_db)):
     a=db.query(TeacherApplication).filter_by(user_id=user.id).first()
-    return {"status":a.status if a else "not_applied","review_note":a.review_note if a else ""}
+    if not a:
+        return {"status":"not_applied","review_note":""}
+    return {"id":a.id,"status":a.status,"review_note":a.review_note or "","submitted_at":a.submitted_at,
+            "answers":application_answers(a)}
 
 @router.get("/admin/teachers")
 def teacher_queue(user: User = Depends(get_verified_user),db: Session = Depends(get_db)):
     require_admin(user)
-    return [{"id":a.id,"user_id":a.user_id,"first_name":a.first_name,
-             "last_name":a.last_name,"birth_date":a.birth_date,"bio":a.bio,
-             "subject":a.subject,"status":a.status,"submitted_at":a.submitted_at,
-             "review_note":a.review_note}
-             for a in db.query(TeacherApplication).order_by(TeacherApplication.submitted_at.desc()).limit(150).all()]
+    rows=db.query(TeacherApplication,User).join(User,User.id==TeacherApplication.user_id).order_by(
+        TeacherApplication.submitted_at.desc()).limit(150).all()
+    return [{"id":a.id,"user_id":a.user_id,"username":account.username,"email":account.email,
+             "status":a.status,"submitted_at":a.submitted_at,"review_note":a.review_note,
+             **application_answers(a)} for a,account in rows]
 
 @router.post("/admin/teachers/{app_id}/review")
-def review_teacher(app_id:int,data:Decision,user:User=Depends(get_verified_user),
+def review_teacher(app_id:int,data:Decision,background:BackgroundTasks,user:User=Depends(get_verified_user),
                    db:Session=Depends(get_db)):
     require_admin(user)
     a=db.query(TeacherApplication).filter_by(id=app_id).with_for_update().first()
@@ -124,13 +142,14 @@ def review_teacher(app_id:int,data:Decision,user:User=Depends(get_verified_user)
     if a.status!="pending":raise HTTPException(409,"Already reviewed")
     account=db.query(User).filter_by(id=a.user_id).with_for_update().one()
     a.status="approved" if data.approve else "rejected"
-    a.reviewed_at=datetime.utcnow();a.reviewed_by=user.id;a.review_note=data.note
+    a.reviewed_at=datetime.utcnow();a.reviewed_by=user.id;a.review_note=data.note.strip()
     if data.approve:
         account.role="teacher"
-        account.bio=a.bio[:250]
+        account.bio=a.bio[:250]  # Older applications can be longer.
         if not db.query(TeacherSubject).filter_by(teacher_id=account.id,subject=a.subject).first():
             db.add(TeacherSubject(teacher_id=account.id,subject=a.subject))
     db.commit()
+    notify_later(background,db,"send_teacher_decision_notification",user_id=a.user_id,approved=data.approve)
     return {"id":a.id,"status":a.status}
 
 @router.post("/admin/teacher-assignments")

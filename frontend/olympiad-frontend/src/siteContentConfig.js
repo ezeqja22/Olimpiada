@@ -38,6 +38,6 @@ export const SECTION_DEFAULTS = {
  page_tutoring:{title_sq:"Seanca individuale",title_en:"One-to-one sessions",subtitle_sq:"Zgjidh lëndën dhe mësuesin. Administratori e konfirmon seancën.",subtitle_en:"Request an individual session with a teacher for administrator approval."},
  page_faq:{title_sq:"Pyetje të shpeshta",title_en:"Frequently asked questions",subtitle_sq:"Përgjigje për llogarinë, problemat dhe forumet.",subtitle_en:"Answers about accounts, problems and the forums."},
  page_support:{title_sq:"Jemi këtu për të ndihmuar",title_en:"How can we help?",subtitle_sq:"Na shkruaj për probleme teknike ose materialet.",subtitle_en:"Contact us about technical issues or learning resources."},
- page_teacher_application:{title_sq:"Apliko si mësues",title_en:"Apply as a teacher",subtitle_sq:"Aplikimet shqyrtohen nga administratori. Deri në miratim, nuk ke akses mësuesi.",subtitle_en:"Applications are manually reviewed before teacher access is granted."},
+ page_teacher_application:{title_sq:"Apliko si mësues",title_en:"Apply as a teacher",subtitle_sq:"Ndihmo nxënësit që përgatiten për olimpiada. Të duhen një llogari falas dhe një aplikim.",subtitle_en:"Help students who are preparing for olympiads. You need a free account and an application."},
 };
 export const SITE_CONTENT_KEYS = SITE_SECTIONS.map(section=>section.key);

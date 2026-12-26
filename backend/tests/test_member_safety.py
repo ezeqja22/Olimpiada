@@ -458,24 +458,58 @@ class LearningTests(ApiTest):
         self.assertEqual(response.status_code, 422, response.text)
         self.assertIn("forum problem", response.text)
 
-    def test_rejected_teacher_can_apply_again(self):
+    APPLICATION = {"first_name": "Ana", "last_name": "Hoxha", "birth_date": "1990-01-01", "phone": "+355 69 123 4567",
+                   "city": "Tirana", "subject": "Mathematics", "levels": ["upper_secondary", "lower_secondary"],
+                   "school": "", "years_teaching": 10, "qualifications": "MSc in Mathematics",
+                   "olympiad_experience": "JBMO team leader", "profile_link": "https://example.org/ana",
+                   "bio": "Ten years of olympiad coaching"}
+
+    def test_rejected_teacher_can_correct_the_application(self):
+        user, admin = self.user(), self.user("admin")
+        apply = lambda expect=200, **changes: self.call("POST", "/experience/teacher/apply", user, expect,
+                                                        json={**self.APPLICATION, **changes})
+        sent = apply()
+        self.assertEqual((sent["status"], sent["answers"]["city"]), ("pending", "Tirana"))
+        apply(409)
+        review = f"/experience/admin/teachers/{sent['id']}/review"
+        self.call("POST", review, admin, json={"approve": False, "note": "Add your school"})
+        mine = self.call("GET", "/experience/teacher/me", user)
+        self.assertEqual((mine["status"], mine["review_note"], mine["answers"]["phone"]),
+                         ("rejected", "Add your school", "+355 69 123 4567"))
+        again = apply(school="Gjimnazi Sami Frashëri")
+        self.assertEqual((again["status"], again["review_note"], again["answers"]["school"]),
+                         ("pending", "", "Gjimnazi Sami Frashëri"))
+        self.call("POST", review, admin, json={"approve": True})
+        kinds = [row.type for row in self.db.query(models.Notification).filter_by(user_id=user.id).order_by(
+            models.Notification.id)]
+        self.assertEqual(kinds, ["teacher_rejected", "teacher_approved"])
+        self.assertEqual(sum(to == user.email for to, *_ in self.sent), 2)
+
+    def test_application_details_reach_only_administrators_and_the_applicant(self):
+        user, admin = self.user(), self.user("admin")
+        others = [self.user(role) for role in ("student", "teacher", "reviewer", "moderator")]
+        application = self.call("POST", "/experience/teacher/apply", user, json=self.APPLICATION)
+        for other in others:
+            self.call("GET", "/experience/admin/teachers", other, expect=403)
+            self.assertEqual(self.call("GET", "/experience/teacher/me", other)["status"], "not_applied")
+            self.assertFalse(self.db.query(models.Notification).filter_by(user_id=other.id).count())
+        row = next(row for row in self.call("GET", "/experience/admin/teachers", admin) if row["user_id"] == user.id)
+        self.assertEqual((row["email"], row["phone"], row["years_teaching"]), (user.email, "+355 69 123 4567", 10))
+        alert = self.db.query(models.Notification).filter_by(user_id=admin.id, type="new_teacher_application").one()
+        self.assertEqual(alert.data, {"link": "/admin/teachers"})
+        self.call("POST", f"/experience/admin/teachers/{application['id']}/review", admin, json={"approve": True})
+        for path in (f"/auth/user/{user.username}", "/access/teachers"):
+            response = self.client.get(path, headers=others[0].headers)
+            self.assertNotIn("+355 69 123 4567", response.text)
+            self.assertNotIn("MSc in Mathematics", response.text)
+
+    def test_application_needs_complete_and_safe_answers(self):
         user = self.user()
-        form = {"first_name": "Ana", "last_name": "Hoxha", "birth_date": "1990-01-01", "subject": "Mathematics",
-                "bio": "Ten years of olympiad coaching"}
-        send = lambda: self.client.post("/experience/teacher/apply", headers=user.headers, data=form)
-        first = send()
-        if first.status_code == 422:
-            send = lambda: self.client.post("/experience/teacher/apply", headers=user.headers, json=form)
-            first = send()
-        self.assertEqual(first.status_code, 200, first.text)
-        self.assertEqual(send().status_code, 409)
-        row = self.db.query(models.TeacherApplication).filter_by(user_id=user.id).one()
-        row.status, row.review_note = "rejected", "Add details"
-        self.db.commit()
-        self.assertEqual(send().status_code, 200)
-        self.db.expire_all()
-        row = self.db.query(models.TeacherApplication).filter_by(user_id=user.id).one()
-        self.assertEqual((row.status, row.review_note), ("pending", ""))
+        for changes in ({"phone": "call me"}, {"city": " "}, {"levels": []}, {"levels": ["kindergarten"]},
+                        {"years_teaching": -1}, {"qualifications": ""}, {"bio": "Short"},
+                        {"birth_date": "2999-01-01"}, {"profile_link": "javascript:alert(1)"}):
+            with self.subTest(changes=changes):
+                self.call("POST", "/experience/teacher/apply", user, 422, json={**self.APPLICATION, **changes})
 
 
 if __name__ == "__main__":

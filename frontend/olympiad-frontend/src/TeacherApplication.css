@@ -1,0 +1,32 @@
+.teacher-steps { max-width:640px; margin:0; padding:0; list-style:none; counter-reset:step; }
+.teacher-steps li { position:relative; padding:0 0 26px 60px; counter-increment:step; }
+.teacher-steps li::before { content:counter(step); position:absolute; left:0; top:0; display:grid; place-items:center; width:38px; height:38px; box-sizing:border-box; border:2px solid var(--pine); border-radius:50%; font-weight:700; line-height:1; }
+.teacher-steps li:not(:last-child)::after { content:""; position:absolute; left:18px; top:44px; bottom:6px; border-left:2px dashed var(--leaf); }
+.teacher-steps li:last-child { padding-bottom:0; }
+.teacher-steps strong { display:block; padding-top:5px; font-size:1.15rem; font-weight:700; line-height:1.4; }
+.teacher-steps p { margin:4px 0 0; }
+.teacher-steps .is-done::before { content:"✓"; background:var(--leaf); border-color:var(--leaf); color:#fff; }
+.teacher-steps [aria-current]::before { background:var(--fire); border-color:var(--fire); color:#fff; }
+.route-aside .teacher-steps li { padding:0 0 26px 46px; }
+.route-aside .teacher-steps li::before { width:32px; height:32px; font-size:.95rem; }
+.route-aside .teacher-steps li:not(:last-child)::after { left:15px; top:37px; bottom:5px; }
+.route-aside .teacher-steps li:last-child { padding-bottom:0; }
+.route-aside .teacher-steps strong { padding-top:3px; font-size:1rem; }
+.platform-surface .teacher-apply > div h2 { margin:0 0 22px; font-size:1.7rem; font-weight:800; letter-spacing:-.025em; }
+.teacher-start { margin-top:36px; }
+.teacher-start .route-actions { align-items:center; gap:12px 24px; }
+.teacher-form { max-width:700px; gap:44px; }
+.teacher-form fieldset { display:grid; gap:20px; min-width:0; margin:0; padding:0; border:0; }
+.teacher-form legend { margin-bottom:18px; padding:0; font-size:1.35rem; font-weight:800; letter-spacing:-.02em; }
+.teacher-form small { display:block; margin-top:6px; color:#3f5c50; font-size:.95rem; font-weight:400; }
+.teacher-form__end { display:grid; gap:18px; }
+.teacher-form__end p { margin:0; }
+.teacher-levels > span { font-weight:600; }
+.teacher-levels > div { display:flex; flex-wrap:wrap; gap:4px 28px; margin-top:6px; }
+.teacher-levels .route-check { align-items:center; }
+.teacher-levels .route-check input { margin:0; }
+.teacher-answer { margin-bottom:36px; padding:20px 24px; border-radius:6px; background:var(--sun); }
+.platform-surface .teacher-apply > div .teacher-answer h2 { margin-bottom:8px; }
+.teacher-answer p { margin:0; white-space:pre-line; overflow-wrap:anywhere; }
+.teacher-answer p + p, .teacher-answer .route-link { margin-top:10px; }
+.teacher-sent > h3 { margin:0 0 12px; font-size:1.2rem; font-weight:800; }

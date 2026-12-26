@@ -6,6 +6,7 @@ import {Link} from "react-router-dom";
 import AdminUserSelect from "./components/AdminUserSelect";
 import {shortDate,utcMillis} from "./dates";
 import {subjectLabel} from "./navigation";
+import ApplicationAnswers from "./components/ApplicationAnswers";
 const API=process.env.REACT_APP_API_URL||"http://127.0.0.1:8000";
 const headers=()=>({Authorization:"Bearer "+localStorage.getItem("token")});
 const api=(path)=>API+"/experience"+path;
@@ -13,21 +14,24 @@ export function AdminTeachers(){
  const {lang}=useLanguage();
  const tr=(sq,en)=>lang==="en"?en:sq;
  const [loading,setLoading]=useState(true),[loadError,setLoadError]=useState(false);
- const [rows,setRows]=useState([]),[forms,setForms]=useState({}),[forums,setForums]=useState([]),[notice,setNotice]=useState("");
+ const [rows,setRows]=useState([]),[forms,setForms]=useState({}),[forums,setForums]=useState([]),[notice,setNotice]=useState(""),[notes,setNotes]=useState({});
  const load=()=>{setLoading(true);setLoadError(false);return axios.get(api("/admin/teachers"),{headers:headers()}).then(r=>setRows(r.data)).catch(()=>{setLoadError(true);setNotice(tr("Aplikimet nuk u ngarkuan.","Applications could not load."));}).finally(()=>setLoading(false));};
  useEffect(()=>{load();axios.get(API+"/core/forums/catalog",{headers:headers()}).then(r=>setForums(r.data)).catch(()=>setNotice(tr("Klasat nuk u ngarkuan. Ringarko faqen për të caktuar një klasë.","Classes could not load. Reload the page before assigning a class.")));},[]);
- const review=async(id,approve)=>{try{await axios.post(api("/admin/teachers/"+id+"/review"),{approve,note:""},{headers:headers()});load();}catch(e){setNotice(e.response?.data?.detail||tr("Nuk u ruajt vendimi.","Could not save the decision."));}};
+ const review=async(id,approve)=>{try{await axios.post(api("/admin/teachers/"+id+"/review"),{approve,note:notes[id]||""},{headers:headers()});setNotice(approve?tr("Aplikimi u miratua dhe aplikanti u njoftua.","Application approved. The applicant has been told."):tr("Aplikimi u refuzua dhe aplikanti u njoftua.","Application rejected. The applicant has been told."));load();}catch(e){setNotice(e.response?.data?.detail||tr("Nuk u ruajt vendimi.","Could not save the decision."));}};
  const assign=async(e,id)=>{e.preventDefault();try{await axios.post(api("/admin/teacher-assignments"),{teacher_id:Number(forms[id]?.teacher_id||id),forum_id:Number(forms[id]?.forum_id)},{headers:headers()});setNotice(tr("Mësuesi u caktua në forum.","Teacher assigned to forum."));}catch(e){setNotice(e.response?.data?.detail||tr("Caktimi dështoi.","Assignment failed."));}};
  return <div className="publishing-workspace"><PublishingHeader title={tr("Aplikimet e mësuesve","Teacher applications")} description={tr("Shqyrto përvojën dhe lëndën e çdo aplikanti. Mësuesit e miratuar mund të caktohen në një klasë.","Review each applicant's experience and subject. Approved teachers may be assigned to a class.")} to="/teacher/apply" linkLabel={tr("Shiko aplikimin","View application")}/>
- <div className="publishing-history">{rows.map(r=><section className="publishing-ticket" key={r.id}><div><div className="publishing-actions"><div><h2>{r.first_name} {r.last_name}</h2><p>{subjectLabel(r.subject,lang)}, {({pending:tr("Në pritje","Pending"),approved:tr("Miratuar","Approved"),rejected:tr("Refuzuar","Rejected")})[r.status]||r.status}. {tr("Lindur më","Born on")} {shortDate(r.birth_date,lang)}</p></div></div>
- <p className="publishing-submission">{r.bio}</p></div><div className="publishing-review">
- {r.status==="pending"&&<div className="publishing-actions"><button className="route-button" onClick={()=>review(r.id,true)}>{tr("Mirato","Approve")}</button><button className="route-button route-button--line" onClick={()=>review(r.id,false)}>{tr("Refuzo","Reject")}</button></div>}
+ {notice&&<p className="publishing-notice" role="status">{notice}</p>}
+ <div className="publishing-history">{rows.map(r=><section className="publishing-ticket" key={r.id}><div><div className="publishing-actions"><div><h2>{r.first_name} {r.last_name}</h2><p>{subjectLabel(r.subject,lang)}, {({pending:tr("Në pritje","Pending"),approved:tr("Miratuar","Approved"),rejected:tr("Refuzuar","Rejected")})[r.status]||r.status}. {tr("Dërguar më","Sent on")} {shortDate(utcMillis(r.submitted_at),lang)}. <Link to={"/user/"+encodeURIComponent(r.username)}>@{r.username}</Link></p></div></div>
+ <ApplicationAnswers answers={r} email={r.email}/></div><div className="publishing-review">
+ {r.status!=="pending"&&r.review_note&&<p className="publishing-submission application-note">{tr("Mesazhi për aplikantin:","Message to the applicant:")} {r.review_note}</p>}
+ {r.status==="pending"&&<div className="publishing-form"><label>{tr("Mesazh për aplikantin (jo i detyrueshëm)","Message to the applicant (optional)")}<textarea rows={3} maxLength={1000} value={notes[r.id]||""} onChange={e=>setNotes({...notes,[r.id]:e.target.value})}/></label>
+ <div className="publishing-actions"><button className="route-button" onClick={()=>review(r.id,true)}>{tr("Mirato","Approve")}</button><button className="route-button route-button--line" onClick={()=>review(r.id,false)}>{tr("Refuzo","Reject")}</button></div></div>}
  {r.status==="approved"&&<form className="publishing-actions" onSubmit={e=>assign(e,r.user_id)}>
  <label>{tr("Klasa / Forumi","Class / forum")}<select required value={forms[r.user_id]?.forum_id||""} onChange={e=>setForms({...forms,[r.user_id]:{forum_id:e.target.value}})}>
  <option value="">{tr("Zgjidh forumin","Choose forum")}</option>{forums.map(f=><option key={f.id} value={f.id}>{f.title}{f.subject&&`, ${subjectLabel(f.subject,lang)}`}</option>)}
  </select></label>
  <button className="route-button">{tr("Cakto në klasë","Assign to class")}</button></form>}</div></section>)}</div>
- {loading&&<p role="status">{tr("Duke ngarkuar…","Loading…")}</p>}{loadError&&<button className="route-button route-button--line" onClick={load}>{tr("Provo përsëri","Retry")}</button>}{!loading&&!loadError&&rows.length===0&&<p className="publishing-notice">{tr("Nuk ka ende aplikime.","No applications yet.")}</p>}{notice&&<p className="publishing-notice" role="status">{notice}</p>}</div>;
+ {loading&&<p role="status">{tr("Duke ngarkuar…","Loading…")}</p>}{loadError&&<button className="route-button route-button--line" onClick={load}>{tr("Provo përsëri","Retry")}</button>}{!loading&&!loadError&&rows.length===0&&<p className="publishing-notice">{tr("Nuk ka ende aplikime.","No applications yet.")}</p>}</div>;
 }
 export function AdminTemplates(){
  const {lang}=useLanguage();

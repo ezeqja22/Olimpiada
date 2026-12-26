@@ -10,7 +10,7 @@ from starlette.concurrency import run_in_threadpool
 
 import email_layout as layout
 from email_service import email_service, plain_text_to_html, public_site_url, site_link
-from models import Notification, NotificationPreferences, SiteReport, User
+from models import Notification, NotificationPreferences, SiteReport, TeacherApplication, User
 from phase1_service import STAFF_ROLES
 from settings_service import get_settings_service
 
@@ -34,6 +34,9 @@ EMAIL_PREFERENCES = {
     "forum_rejected": None,
     "moderation_warning": None,
     "new_report": None,
+    "new_teacher_application": None,
+    "teacher_approved": None,
+    "teacher_rejected": None,
 }
 IN_APP_PREFERENCES = {
     "like": "in_app_likes",
@@ -80,6 +83,14 @@ TEXTS = {
                            "Arsyeja: {title}", "Reason: {title}"),
     "new_report": ("Raportim i ri", "New report",
                    "{actor} dërgoi një raportim për {title}.", "{actor} sent a report about {title}."),
+    "new_teacher_application": ("Aplikim i ri si mësues", "New teacher application",
+                                "{actor} aplikoi për t'u bërë mësues.", "{actor} applied to become a teacher."),
+    "teacher_approved": ("Tani je mësues në Olimpiada", "You are now a teacher on Olimpiada",
+                         "Aplikimi yt u miratua. Mund të krijosh klasa dhe të shtosh materiale.",
+                         "Your application was approved. You can create classes and add materials."),
+    "teacher_rejected": ("Aplikimi yt si mësues nuk u miratua", "Your teacher application was not approved",
+                         "Shiko përgjigjen e administratorit. Mund ta korrigjosh aplikimin dhe ta dërgosh përsëri.",
+                         "Read the administrator's answer. You can correct your application and send it again."),
 }
 
 
@@ -91,6 +102,10 @@ def email_button(notification_type: str, data: Optional[dict], english: bool) ->
         pass  # No page to open: an invitation is answered from the bell on the site.
     elif notification_type == "new_report" and data.get("link"):
         path, albanian, label = data["link"], "Shqyrto raportimin", "Review the report"
+    elif notification_type == "new_teacher_application":
+        path, albanian, label = data.get("link", ""), "Shqyrto aplikimin", "Review the application"
+    elif notification_type in ("teacher_approved", "teacher_rejected"):
+        path, albanian, label = data.get("link", ""), "Shiko përgjigjen", "See the answer"
     elif data.get("problem_id"):
         path, albanian, label = f"/problem/{data['problem_id']}", "Shiko problemin", "View the problem"
     elif data.get("forum_id") and data.get("message_id"):
@@ -268,3 +283,20 @@ class NotificationService:
             User.id.not_in([reporter.id, reported.id])).order_by(User.id).all()
         for user_id, in staff:
             await self._notify(user_id, "new_report", **arguments)
+
+    async def send_new_teacher_application_notifications(self, application_id: int):
+        """Tell the administrators, the only ones who may read and decide on an application."""
+        application = self.db.get(TeacherApplication, application_id)
+        applicant = self.db.get(User, application.user_id) if application else None
+        if not applicant:
+            return
+        username = applicant.username
+        administrators = self.db.query(User.id).filter(
+            User.role.in_(("admin", "super_admin")) | User.is_superuser.is_(True), User.is_active.is_(True),
+            User.is_verified.is_(True), User.is_banned.is_not(True), User.id != applicant.id).order_by(User.id).all()
+        for user_id, in administrators:
+            await self._notify(user_id, "new_teacher_application", username, data={"link": "/admin/teachers"})
+
+    async def send_teacher_decision_notification(self, user_id: int, approved: bool):
+        return await self._notify(user_id, "teacher_approved" if approved else "teacher_rejected",
+                                  data={"link": "/teacher/apply"})
