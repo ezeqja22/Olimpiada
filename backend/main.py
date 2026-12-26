@@ -100,6 +100,8 @@ from phase2_routes import router as phase2_router
 app.include_router(phase2_router)
 from phase3_routes import router as phase3_router
 app.include_router(phase3_router)
+from course_files import router as course_files_router
+app.include_router(course_files_router)
 from family_routes import router as family_router
 app.include_router(family_router)
 from progress_routes import router as progress_router
