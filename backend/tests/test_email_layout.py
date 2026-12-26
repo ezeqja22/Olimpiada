@@ -57,7 +57,9 @@ class EmailLayoutTests(unittest.TestCase):
                 with self.subTest(kind=kind, language=language):
                     subject, html = self.notification(kind, language)
                     self.assertNotIn(f'lang="{other}"', html)
-                    self.assertIn("Shuma e këndeve" if kind != "follow" else "besa", html)
+                    text = TEXTS[kind][2]
+                    if "{title}" in text or "{actor}" in text:
+                        self.assertIn("Shuma e këndeve" if "{title}" in text else "besa", html)
                     self.assertIn(TEXTS[kind][1 if language == "en" else 0], html)
 
     def test_settings_link_only_where_the_email_can_be_switched_off(self):
@@ -71,6 +73,8 @@ class EmailLayoutTests(unittest.TestCase):
                                  ("follow", {"username": "arta b"}, "/user/arta%20b"),
                                  ("forum_invitation", {"forum_id": 2}, ""),
                                  ("new_report", {"link": "/admin/reports?open=3"}, "/admin/reports?open=3"),
+                                 ("new_teacher_application", {"link": "/admin/teachers"}, "/admin/teachers"),
+                                 ("teacher_rejected", {"link": "/teacher/apply"}, "/teacher/apply"),
                                  ("like", None, "")):
             with self.subTest(kind=kind):
                 self.assertEqual(email_button(kind, data, True)[1], SITE + path)

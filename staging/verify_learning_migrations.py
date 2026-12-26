@@ -4,7 +4,7 @@ from database import engine
 
 with engine.connect() as conn:
     assert engine.url.host == "127.0.0.1" and engine.url.database == "learning_ci", "Disposable CI database only"
-    assert conn.execute(text("select version_num from alembic_version")).scalar_one() == "88f2710"
+    assert conn.execute(text("select version_num from alembic_version")).scalar_one() == "88f2711"
     inspector=inspect(conn)
     tables={"learning_classrooms","learning_enrollments","learning_lessons","learning_calendar_events","learning_rate_buckets","course_files"}
     assert tables <= set(inspector.get_table_names())
@@ -15,6 +15,7 @@ with engine.connect() as conn:
     for table in ("problems", "drafts"):
         assert "competition_level" in {c["name"] for c in inspector.get_columns(table)}
     assert {"parent_email", "email_sent_at"} <= {c["name"] for c in inspector.get_columns("parent_student_links")}
+    assert {"phone", "levels", "qualifications", "profile_link"} <= {c["name"] for c in inspector.get_columns("teacher_applications")}
     assert {"topic", "archived"} <= {c["name"] for c in inspector.get_columns("course_items")}
     assert "object_key" in {c["name"] for c in inspector.get_columns("library_files")}
     assert "from_file" in {c["name"] for c in inspector.get_columns("weekly_challenges")}

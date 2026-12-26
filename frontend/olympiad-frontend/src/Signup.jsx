@@ -19,6 +19,7 @@ export default function Signup() {
   const [error, setError] = useState("");
   const navigate = useNavigate();
   const redirectTo = loginDestination(state);
+  const teaching = redirectTo === "/teacher/apply";
   const text = (name) => ({ value: form[name], disabled: busy, required: true, onChange: (event) => setForm({ ...form, [name]: event.target.value }) });
   const check = (name) => ({ type: "checkbox", checked: form[name], disabled: busy, onChange: (event) => setForm({ ...form, [name]: event.target.checked }) });
 
@@ -36,12 +37,12 @@ export default function Signup() {
     } finally { setBusy(false); }
   };
 
-  return <AuthPage title={t("Krijo llogarinë tënde", "Create your account")} intro={t("Ruaj probleme, merr pjesë në diskutime dhe përdor materialet me një llogari.", "Save problems, join discussions and use the materials with one account.")}>
+  return <AuthPage title={t("Krijo llogarinë tënde", "Create your account")} intro={teaching ? t("Ky është hapi i parë për t'u bërë mësues. Pas verifikimit të emailit vazhdon me aplikimin.", "This is the first step to becoming a teacher. After you verify your email, you continue with the application.") : t("Ruaj probleme, merr pjesë në diskutime dhe përdor materialet me një llogari.", "Save problems, join discussions and use the materials with one account.")}>
     <form className="route-form" onSubmit={submit}>
       <label className="route-field">{t("Emri i përdoruesit", "Username")}<input autoComplete="username" {...text("username")} /></label>
       <label className="route-field">Email<input type="email" autoComplete="email" spellCheck={false} {...text("email")} /></label>
       <PasswordField id="signup-password" label={t("Fjalëkalimi", "Password")} autoComplete="new-password" {...text("password")} />
-      {!invited && <div><label className="route-field">{t("Emaili i prindit (jo i detyrueshëm)", "Parent's email (optional)")}<input type="email" autoComplete="off" spellCheck={false} maxLength={254} aria-describedby="parent-email-note" {...text("parent_email")} required={false} /></label>
+      {!invited && !teaching && <div><label className="route-field">{t("Emaili i prindit (jo i detyrueshëm)", "Parent's email (optional)")}<input type="email" autoComplete="off" spellCheck={false} maxLength={254} aria-describedby="parent-email-note" {...text("parent_email")} required={false} /></label>
         <small id="parent-email-note" className="route-note signup-note">{t("Për nxënësit. Prindi merr një ftesë dhe sheh progresin tënd vetëm nëse e pranon.", "For students. Your parent gets an invitation and sees your progress only if they accept it.")}</small></div>}
       <div>
         <label className="route-check"><input {...check("email_notifications")} />{t("Email për pëlqime, komente dhe ndjekës", "Email about likes, comments and follows")}</label>

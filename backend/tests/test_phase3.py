@@ -37,7 +37,9 @@ class Phase3Tests(unittest.TestCase):
     def h(self,user):return {"Authorization":"Bearer "+self.tokens[user.id]}
     def apply(self):
         data={"first_name":"Math","last_name":"Teacher","birth_date":"1994-05-07",
-              "subject":"Mathematics","bio":"I have taught olympiad mathematics to pupils for many years."}
+              "subject":"Mathematics","phone":"+355 69 000 0000","city":"Tirana",
+              "levels":["upper_secondary"],"years_teaching":6,"qualifications":"MSc in Mathematics",
+              "bio":"I have taught olympiad mathematics to pupils for many years."}
         return self.client.post("/experience/teacher/apply",json=data,headers=self.h(self.teacher))
 
     def test_application_pending_then_admin_approval_preserves_regular_access(self):
