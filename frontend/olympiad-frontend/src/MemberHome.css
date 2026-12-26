@@ -1,0 +1,56 @@
+/* The signed-in homepage below the trail. */
+.home-route.member-home main h2 { font-size:clamp(1.9rem,3vw,2.7rem); }
+.member-home main h3 { font-size:1.25rem; line-height:1.25; letter-spacing:-.015em; }
+.member-home .home-actions .route-button { margin-top:2px; }
+
+.member-learning { background:var(--pine); color:var(--snow); padding:44px 0 72px; }
+.member-learning > .route-wrap > header { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:14px 24px; margin-bottom:28px; }
+.member-learning header .route-button { background:var(--sun); color:var(--pine); }
+.member-learning header .route-button:hover { background:#ffe09a; }
+.member-learning__columns { display:grid; grid-template-columns:minmax(0,7fr) minmax(0,5fr); gap:clamp(32px,5vw,72px); align-items:start; }
+.member-learning .chalkboard { min-height:260px; border-bottom:12px solid var(--sand); background:var(--deep); }
+.member-home .chalkboard h3 { margin:6px 0 10px; font-size:clamp(1.6rem,2.6vw,2.2rem); }
+.member-home .chalkboard p { max-width:34em; }
+.member-home .chalkboard .member-board__name { margin:12px 0; color:var(--sun); font-size:1.5rem; font-weight:700; overflow-wrap:anywhere; user-select:all; }
+.member-learning .chalkboard__text { margin-top:12px; }
+.member-learning :focus-visible { outline-color:var(--sun)!important; }
+.member-work { display:grid; gap:34px; }
+.member-work .route-link { border-color:var(--sun); }
+.member-work section > h3 { margin-bottom:8px; }
+.member-teach { gap:12px 28px; margin-top:14px; }
+.member-invitation { margin-bottom:28px; padding:16px 22px; border-radius:6px; background:var(--sun); color:var(--pine); }
+.member-invitation a { color:inherit; font-weight:600; text-decoration-color:var(--fire); text-decoration-thickness:2px; text-underline-offset:5px; }
+.member-invitation :focus-visible { outline-color:var(--fire)!important; }
+
+.member-rows { margin:0; padding:0; list-style:none; }
+.member-rows li { display:grid; gap:2px; padding-block:12px; border-top:1.5px solid #fffaf033; }
+.member-rows a { justify-self:start; color:inherit; font-weight:600; text-decoration-color:var(--sun); text-decoration-thickness:2px; text-underline-offset:5px; overflow-wrap:anywhere; }
+.member-rows a:hover { text-decoration-thickness:4px; }
+.member-rows a + span { font-size:.95rem; }
+.member-standing .member-rows { margin-block:16px; }
+.member-standing .member-rows li { border-color:var(--route-line); }
+.member-standing .member-rows a { text-decoration-color:var(--fire); }
+.member-standing .member-scores li { grid-template-columns:minmax(0,1fr) auto; gap:20px; align-items:baseline; }
+.member-scores strong { font-size:1.35rem; font-weight:800; font-variant-numeric:tabular-nums; }
+
+.member-standing { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:48px clamp(36px,7vw,100px); padding-block:64px 72px; }
+.member-standing h2 { margin-bottom:14px!important; }
+.member-standing section > h3 { margin-bottom:6px; }
+.member-standing section > p { max-width:32em; margin-bottom:8px; }
+.member-home .member-children { margin-top:30px; }
+
+.member-problems { background:var(--mist); padding-block:56px 64px; }
+.member-problems ul { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 clamp(36px,7vw,100px); margin:20px 0 26px; padding:0; list-style:none; }
+.member-problems li { display:grid; grid-template-columns:84px minmax(0,1fr); gap:18px; align-items:center; padding-block:16px; border-top:1.5px solid var(--route-line); }
+.member-problems li svg { width:100%; height:auto; }
+.member-problems h3 a { color:inherit; text-decoration:none; }
+.member-problems h3 a:hover { text-decoration:underline; text-decoration-color:var(--fire); text-decoration-thickness:3px; text-underline-offset:5px; }
+.member-problems p { font-size:.95rem; }
+.member-problems nav { display:flex; flex-wrap:wrap; gap:4px 28px; }
+.member-problems nav a { padding:9px 0 5px; color:inherit; font-weight:600; text-decoration:none; border-bottom:3px solid transparent; }
+.member-problems nav a:hover { border-color:var(--fire); }
+
+@media (max-width:900px) {
+  .member-learning__columns, .member-standing, .member-problems ul { grid-template-columns:minmax(0,1fr); }
+  .member-learning .chalkboard { min-height:0; padding:20px; }
+}

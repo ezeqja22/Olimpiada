@@ -23,7 +23,7 @@ export const SITE_SECTIONS = [
 export const SECTION_DEFAULTS = {
  hero:{"title_sq": "Probleme, zgjidhje dhe diskutime.", "title_en": "Problems, solutions and discussion.", "subtitle_sq": "Ushtro matematikën dhe shkencat me probleme olimpike, materiale mësimore dhe diskutime me nxënës të tjerë.", "subtitle_en": "Practise mathematics and science with olympiad problems, learning materials and discussions with other students."},
  home_feature_weekly:{title_sq:"Nisja",title_en:"Setting off",subtitle_sq:"Një problem i ri çdo javë, me zgjidhje të publikuar pas afatit.",subtitle_en:"A new problem every week, with a solution published after the deadline."},
- home_feature_courses:{title_sq:"Klasa",title_en:"The classroom",subtitle_sq:"Materiale sipas lëndës dhe teste me orar.",subtitle_en:"Materials by subject and scheduled tests."},
+ home_feature_courses:{title_sq:"Mësimi",title_en:"Learning",subtitle_sq:"Këtu nis rruga: mëso me një mësues dhe shiko si përparon.",subtitle_en:"The route starts here: learn with a teacher and see how you improve."},
  home_feature_support:{title_sq:"Suport",title_en:"Support",subtitle_sq:"Ndihmë e shpejtë kur të duhet.",subtitle_en:"Help when you need it."},
  competition:{title_sq:"Skena",title_en:"The stage",subtitle_sq:"Shiko si zhvillohet çdo olimpiadë dhe si kualifikohesh.",subtitle_en:"See how each olympiad works and how to qualify."},
  community:{title_sq:"Pyet dhe diskuto",title_en:"Ask and discuss",subtitle_sq:"Në forume mund të pyesësh, të shpjegosh dhe të krahasosh zgjidhje.",subtitle_en:"Ask, explain and compare solutions in the forums."},

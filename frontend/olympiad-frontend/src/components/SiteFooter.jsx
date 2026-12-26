@@ -7,6 +7,7 @@ export default function SiteFooter({ siteName }) {
   return <footer className="site-footer"><div className="route-wrap">
     <Link className="site-footer-brand" to="/homepage">{siteName || "Olimpiada"}</Link>
     <nav aria-label={sq ? "Lidhje ndihmëse" : "Helpful links"}>
+      <Link to="/learning">{sq ? "Mësimi" : "Learning"}</Link>
       <Link to="/library">{sq ? "Biblioteka online" : "Online library"}</Link>
       <Link to="/faq">{sq ? "Pyetje të shpeshta" : "FAQ"}</Link>
       <Link to="/support">{sq ? "Suport" : "Support"}</Link>

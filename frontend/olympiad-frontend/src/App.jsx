@@ -40,6 +40,7 @@ const AdminContent = lazy(() => import("./AdminContent"));
 const WeeklyPage = lazy(() => import("./WeeklyPage"));
 const AdminWeekly = lazy(() => import("./WeeklyPage").then(m => ({default:m.AdminWeekly})));
 const CourseHub = lazy(() => import("./CourseHub"));
+const LearningIntro = lazy(() => import("./LearningIntro"));
 const AcademicLearning = lazy(() => import("./LearningHub"));
 const AdminCourses = lazy(() => import("./CourseHub").then(m => ({default:m.AdminCourses})));
 const TeacherApplicationPage = lazy(() => import("./ExperiencePages").then(m => ({default:m.TeacherApplicationPage})));
@@ -79,6 +80,8 @@ const AdminFAQ = lazy(() => import("./AdminHelp").then(m => ({default:m.AdminFAQ
 const AdminSupport = lazy(() => import("./AdminHelp").then(m => ({default:m.AdminSupport})));
 
 function ForumsEntry(){const {currentUser,authLoading}=useAuth();return authLoading?null:currentUser?<Forums/>:<PublicForums/>;}
+/** Visitors read how Learning works. A link to one of its tabs still asks them to log in first. */
+function LearningEntry(){const {currentUser,authLoading}=useAuth(),{search}=useLocation();return !currentUser&&!authLoading&&!search?<LearningIntro/>:<ProtectedRoute><AcademicLearning/></ProtectedRoute>;}
 function ConnectedPage({children}){return <div className="connected-page"><Header/>{children}<SiteFooter/></div>;}
 function RouteOrientation(){
  const {pathname}=useLocation();
@@ -117,7 +120,7 @@ function App() {
               <Route path="/explore" element={<ConnectedPage><Explore /></ConnectedPage>} />
               <Route path="/library/:id?" element={<ConnectedPage><Library /></ConnectedPage>} />
               <Route path="/olympiads/:slug?" element={<ConnectedPage><Olympiads /></ConnectedPage>} />
-              <Route path="/learning" element={<ProtectedRoute><AcademicLearning /></ProtectedRoute>} />
+              <Route path="/learning" element={<LearningEntry />} />
               <Route path="/calendar" element={<Navigate to="/learning?tab=calendar" replace />} />
               <Route path="/courses" element={<Navigate to="/learning?tab=materials" replace />} />
               <Route path="/weekly" element={<ConnectedPage><WeeklyPage /></ConnectedPage>} />

@@ -53,6 +53,12 @@
 .route-frame img { display:block; width:100%; height:auto; }
 .route-photo figcaption { margin-top:10px; font-size:.94rem; }
 .route-copy p { max-width:25em; margin:16px 0 20px; }
+.route-copy ul { margin:0 0 26px; padding:0; list-style:none; }
+.route-copy li { padding-block:11px; border-top:1.5px solid #fffaf033; font-weight:600; }
+.route-copy li:last-child { border-bottom:1.5px solid #fffaf033; }
+.route-stop--1 .route-button { background:var(--sun); color:var(--pine); }
+.route-stop--1 .route-button:hover { background:#ffe09a; }
+.home-opening { min-height:100dvh; background:var(--sun); }
 
 .home-mentors { background:var(--mist); padding-block:clamp(48px,7vw,90px); }
 .home-mentors .route-wrap { display:grid; grid-template-columns:5fr 7fr; gap:clamp(32px,6vw,80px); }
