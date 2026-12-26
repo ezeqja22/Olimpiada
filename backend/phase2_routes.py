@@ -25,7 +25,7 @@ class WeeklyAnswer(BaseModel):
 
 class WeeklyReview(BaseModel):
     approve: bool
-    score: int | None = Field(default=None, strict=True, ge=1, le=10)
+    score: int | None = Field(default=None, strict=True, ge=0, le=10)
     note: str = Field(default="", max_length=1000)
 
 class ItemCreate(BaseModel):
@@ -57,7 +57,8 @@ def safe_challenge(challenge, db):
         winners = db.query(WeeklySubmission, User).join(
             User, User.id == WeeklySubmission.student_id).filter(
                 WeeklySubmission.challenge_id == challenge.id,
-                WeeklySubmission.status == "approved").order_by(
+                WeeklySubmission.status == "approved",
+                or_(WeeklySubmission.score.is_(None), WeeklySubmission.score > 0)).order_by(
                     WeeklySubmission.score.desc().nulls_last(),
                     WeeklySubmission.submitted_at.asc(), User.id.asc()).all()
     return {"id": challenge.id, "week_date": challenge.week_date,
@@ -92,6 +93,7 @@ def rank_students(rows):
 
 @router.get("/weekly/rankings")
 def weekly_rankings(week: date | None = None, db: Session = Depends(get_db)):
+    """The overall table, or one published week: its five best, its problem and its solution."""
     now = datetime.utcnow()
     visible = (WeeklyChallenge.starts_at <= now,
                WeeklyChallenge.status == "published")
@@ -106,7 +108,15 @@ def weekly_rankings(week: date | None = None, db: Session = Depends(get_db)):
         *visible, WeeklySubmission.status == "approved",
         WeeklySubmission.score.is_not(None))
     if week:
-        rows = rows.filter(WeeklyChallenge.week_date == week.isoformat())
+        challenge = db.query(WeeklyChallenge).filter_by(week_date=week.isoformat()).one()
+        # Equal scores share a rank; whoever answered first is listed first.
+        best = rows.filter(WeeklyChallenge.id == challenge.id, WeeklySubmission.score > 0).group_by(
+            User.id, User.username, WeeklySubmission.submitted_at).order_by(
+            total.desc(), WeeklySubmission.submitted_at.asc(), User.id.asc()).limit(5)
+        problem = db.get(Problem, challenge.problem_id)
+        return {"weeks": published, "rankings": rank_students(best.all()),
+                "problem": {"id": problem.id, "title": problem.title, "description": problem.description},
+                "official_solution": challenge.official_solution}
     rows = rows.group_by(User.id, User.username).order_by(total.desc(), User.username.asc(), User.id.asc())
     return {"weeks": published, "rankings": rank_students(rows.all())}
 
@@ -192,7 +202,7 @@ def review_submission(submission_id: int, data: WeeklyReview,
     if weekly_status(challenge, datetime.utcnow()) == "published":
         raise HTTPException(409, "Winner list has already closed")
     if data.approve and data.score is None and s.score is None:
-        raise HTTPException(422, "Vendos pikët nga 1 në 10.")
+        raise HTTPException(422, "Vendos pikët nga 0 në 10.")
     if not data.approve and data.score is not None:
         raise HTTPException(422, "Zgjidhjet e refuzuara nuk marrin pikë.")
     s.status = "approved" if data.approve else "rejected"

@@ -12,7 +12,7 @@ from sqlalchemy import and_, case, func, or_
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, contains_eager, joinedload, selectinload
 
-from access_control import get_visible_problem, public_problems_filter, visible_problems_filter
+from access_control import get_visible_problem, public_problems_filter, require_open_discussion, visible_problems_filter
 from account_service import (
     anonymize_account, delete_forum_rows, delete_problem_rows, purge_unverified,
     signup_is_stale, used_in_weekly_challenge
@@ -794,6 +794,7 @@ def create_comment(
         raise HTTPException(status_code=403, detail="Comments are temporarily disabled")
 
     problem = get_visible_problem(problem_id, current_user, db)
+    require_open_discussion(problem, db)
     validate_comment(comment, db)
     parent = None
     if comment.parent_comment_id is not None:

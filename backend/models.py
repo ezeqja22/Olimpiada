@@ -489,12 +489,14 @@ class WeeklyChallenge(Base):
     status = Column(String(20), nullable=False, default="scheduled")
     published_at = Column(DateTime, nullable=True)
     created_by = Column(Integer, ForeignKey("users.id"), nullable=False)
+    # The problem was created from the prepared file, so it leaves together with an unopened week.
+    from_file = Column(Boolean, nullable=False, default=False, server_default=false())
 
 class WeeklySubmission(Base):
     __tablename__ = "weekly_submissions"
     __table_args__ = (
         UniqueConstraint("challenge_id", "student_id", name="uq_weekly_student"),
-        CheckConstraint("score BETWEEN 1 AND 10", name="ck_weekly_submission_score"),
+        CheckConstraint("score BETWEEN 0 AND 10", name="ck_weekly_submission_score"),
     )
     id = Column(Integer, primary_key=True)
     challenge_id = Column(Integer, ForeignKey("weekly_challenges.id"), nullable=False)

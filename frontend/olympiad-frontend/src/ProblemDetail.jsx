@@ -311,7 +311,7 @@ function ProblemDetail() {
       setImageResetKey((previous) => previous + 1);
     } catch (error) {
       console.error("Error adding comment:", error);
-      showToast(`${t("Komenti nuk u shtua: ", "Error adding comment: ")}${error.message}`, "error");
+      showToast(`${t("Komenti nuk u shtua: ", "Error adding comment: ")}${error.response?.data?.detail || error.message}`, "error");
     }
   };
 
@@ -343,6 +343,7 @@ function ProblemDetail() {
       setReplyingTo(null);
     } catch (error) {
       console.error("Error adding reply:", error);
+      showToast(`${t("Përgjigjja nuk u shtua: ", "Error adding reply: ")}${error.response?.data?.detail || error.message}`, "error");
     }
   };
 
