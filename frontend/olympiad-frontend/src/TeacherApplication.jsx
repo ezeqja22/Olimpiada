@@ -102,10 +102,10 @@ function ApplicationForm({ user, sent, onSent }) {
     <fieldset>
       <legend>{t("Prezantimi për nxënësit", "Introduction for students")}</legend>
       <label className="route-field">{t("Disa fjali për veten", "A few sentences about yourself")}<textarea rows={4} minLength={25} maxLength={BIO_LENGTH} {...field("bio")} />
-        <small>{t("Ky tekst shfaqet në profilin tënd pas miratimit.", "This text appears on your profile once you are approved.")} {form.bio.length}/{BIO_LENGTH}</small></label>
+        <small>{t("Ky tekst shfaqet në faqe dhe në profilin tënd pas miratimit.", "This text appears on the site and on your profile once you are approved.")} {form.bio.length}/{BIO_LENGTH}</small></label>
     </fieldset>
     <div className="teacher-form__end">
-      <p className="route-note">{t("Vetëm administratorët i shohin përgjigjet e tjera. Do të të përgjigjemi te", "Only administrators see your other answers. We will reply to")} {user.email}.</p>
+      <p className="route-note">{t("Pas miratimit, në faqe shfaqen edhe emri, mbiemri dhe lënda. Përgjigjet e tjera i shohin vetëm administratorët. Do të të përgjigjemi te", "Once you are approved, the site also shows your name and subject. Only administrators see your other answers. We will reply to")} {user.email}.</p>
       {error && <p role="alert" className="route-error">{error}</p>}
       <div className="route-actions"><button className="route-button" disabled={busy}>{busy ? t("Duke dërguar…", "Sending…") : t("Dërgo aplikimin", "Send application")}</button></div>
     </div>
@@ -183,7 +183,7 @@ export default function TeacherApplicationPage() {
           : <section><h2>{t("Çfarë do të të pyesim", "What we will ask you")}</h2>
             <p>{t("Të dhënat dhe telefonin, lëndën dhe nivelin, kualifikimet, vitet e mësimdhënies dhe përvojën me olimpiadat. Mund të shtosh edhe një lidhje te CV-ja.", "Your details and phone, subject and level, qualifications, years of teaching and olympiad experience. You can also add a link to your CV.")}</p></section>}
         <section><h2>{t("Kush i sheh të dhënat", "Who sees your details")}</h2>
-          <p>{t("Vetëm ti dhe administratorët. Nxënësit shohin vetëm prezantimin që shkruan për profilin.", "Only you and the administrators. Students see only the introduction you write for your profile.")}</p></section>
+          <p>{t("Pas miratimit, faqja shfaq emrin, mbiemrin, lëndën dhe prezantimin tënd. Të tjerat i shihni vetëm ti dhe administratorët.", "Once you are approved, the site shows your first and last name, subject and introduction. Only you and the administrators see the rest.")}</p></section>
         <section><h2>{t("Ke një pyetje?", "Have a question?")}</h2><Link className="route-link" to="/support">{t("Na pyet", "Ask us")}</Link></section>
       </aside>
     </div>
