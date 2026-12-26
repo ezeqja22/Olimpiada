@@ -510,6 +510,21 @@ class WeeklySubmission(Base):
     reviewed_at = Column(DateTime, nullable=True)
     submitted_at = Column(DateTime, default=datetime.utcnow, nullable=False)
 
+class WeeklyFile(Base):
+    """A picture of a weekly problem or solution, or a photo or PDF that a student answered with."""
+    __tablename__ = "weekly_files"
+    __table_args__ = (CheckConstraint("(purpose = 'answer') = (submission_id is not null)", name="ck_weekly_file_owner"),)
+    id = Column(Integer, primary_key=True)
+    challenge_id = Column(Integer, ForeignKey("weekly_challenges.id"), nullable=False, index=True)
+    submission_id = Column(Integer, ForeignKey("weekly_submissions.id"), nullable=True, index=True)
+    purpose = Column(String(20), nullable=False)  # problem, solution, answer
+    uploaded_by = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
+    filename = Column(String(180), nullable=False)
+    content_type = Column(String(100), nullable=False)
+    size = Column(Integer, nullable=False)
+    object_key = Column(String(250), nullable=False, unique=True)
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+
 class CourseItem(Base):
     __tablename__ = "course_items"
     id = Column(Integer, primary_key=True)

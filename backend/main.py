@@ -100,6 +100,8 @@ from phase2_routes import router as phase2_router
 app.include_router(phase2_router)
 from weekly_queue import router as weekly_queue_router
 app.include_router(weekly_queue_router)
+from weekly_files import router as weekly_files_router
+app.include_router(weekly_files_router)
 from phase3_routes import router as phase3_router
 app.include_router(phase3_router)
 from family_routes import router as family_router

@@ -24,7 +24,7 @@ test('changing weekly review never shows submissions from an earlier request',as
  let resolveOld;
  axios.get.mockImplementation(url=>url.endsWith('/queue')?Promise.resolve({data:[{id:1,week_date:'Week 1'},{id:2,week_date:'Week 2'}]}):url.includes('/1/submissions')?new Promise(r=>{resolveOld=r}):Promise.resolve({data:[{id:22,answer:'Second week',status:'pending'}]}));
  render(<MemoryRouter><AdminWeekly/></MemoryRouter>);
- const buttons=await screen.findAllByRole('button',{name:/Shiko zgjidhjet/});
+ const buttons=await screen.findAllByRole('button',{name:/Figurat dhe zgjidhjet/});
  fireEvent.click(buttons[0]);fireEvent.click(buttons[1]);await screen.findByText('Second week');
  await act(async()=>resolveOld({data:[{id:11,answer:'Old week',status:'pending'}]}));
  expect(screen.queryByText('Old week')).not.toBeInTheDocument();expect(screen.getByText('Second week')).toBeInTheDocument();
@@ -48,7 +48,7 @@ test('an unscored answer is not saved as 0, while a chosen 0 is', async () => {
  axios.get.mockImplementation(url=>Promise.resolve({data:url.endsWith('/queue')?[{id:1,week_date:'2026-10-05',status:'closed'}]:[{id:5,answer:'Answer',status:'pending',score:null}]}));
  axios.post.mockResolvedValue({data:{}});
  render(<MemoryRouter><AdminWeekly/></MemoryRouter>);
- fireEvent.click(await screen.findByRole('button',{name:/Shiko zgjidhjet/}));
+ fireEvent.click(await screen.findByRole('button',{name:/Figurat dhe zgjidhjet/}));
  fireEvent.click(await screen.findByRole('button',{name:'Ruaj pikët'}));
  expect(axios.post).not.toHaveBeenCalled();
  fireEvent.change(screen.getByLabelText('Pikët'),{target:{value:'0'}});
@@ -68,4 +68,22 @@ test('a problem file is previewed before it is scheduled', async () => {
  fireEvent.click(await screen.findByRole('button',{name:'Programo 1 javë'}));
  await screen.findByText('U programuan 1 javë.');
  expect(axios.post.mock.calls.map(call=>call[1])).toEqual([{problems,preview:true},{problems,preview:false}]);
+});
+
+test('a photographed solution is sent without text, and an oversized file is refused before sending', async () => {
+ axios.get.mockResolvedValue({data:{challenge:{id:3,status:'open',accepts_files:true,problem:{title:'Test',description:'Question',pictures:[{id:9,name:'drawing.png'}]}}}});
+ axios.post.mockResolvedValue({data:{status:'pending'}});
+ render(<MemoryRouter><WeeklyPage/></MemoryRouter>);
+ const input=await screen.findByLabelText('Foto ose PDF e zgjidhjes');
+ expect(screen.getByAltText('Figura 1').src).toContain('/core/weekly/files/9');
+ const photo=new File(['x'],'page.jpg',{type:'image/jpeg'}),large=new File(['x'],'large.pdf',{type:'application/pdf'});
+ Object.defineProperty(large,'size',{value:11*1024*1024});
+ fireEvent.change(input,{target:{files:[photo,large]}});
+ expect(screen.getByText('large.pdf është mbi 10 MB.')).toBeInTheDocument();
+ fireEvent.submit(screen.getByLabelText('Zgjidhja jote').closest('form'));
+ await screen.findByText('Zgjidhja u dërgua për shqyrtim.');
+ const [url,form]=axios.post.mock.calls[0];
+ expect(url).toContain('/core/weekly/3/submit-with-files');
+ expect(form.getAll('files').map(file=>file.name)).toEqual(['page.jpg']);
+ expect(screen.queryByText('page.jpg')).not.toBeInTheDocument();
 });

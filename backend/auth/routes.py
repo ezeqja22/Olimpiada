@@ -46,7 +46,7 @@ from models import (
     User, Problem, Comment, Vote, Bookmark, Follow, ProblemImage,
     Notification, NotificationPreferences, Forum, ForumMembership,
     ForumMessage, ForumInvitation, ForumJoinRequest, Draft,
-    UserOnlineStatus, ForumReply, SiteReport, PasswordResetToken
+    UserOnlineStatus, ForumReply, SiteReport, PasswordResetToken, WeeklyChallenge, WeeklyFile
 )
 from notification_service import notify_later
 from phase1_service import is_staff, is_super_admin
@@ -702,7 +702,11 @@ def get_problem_images(
     """Get all images for a problem"""
     get_visible_problem(problem_id, current_user, db)
     images = db.query(ProblemImage).filter(ProblemImage.problem_id == problem_id).order_by(ProblemImage.id).all()
-    return {"images": [image.filename for image in images]}
+    # The figures of a weekly problem stay with it after its week, for as long as they are public.
+    opened = db.query(WeeklyFile.id).join(WeeklyChallenge, WeeklyChallenge.id == WeeklyFile.challenge_id).filter(
+        WeeklyChallenge.problem_id == problem_id, WeeklyChallenge.starts_at <= datetime.utcnow(),
+        WeeklyFile.purpose == "problem").order_by(WeeklyFile.id)
+    return {"images": [image.filename for image in images], "weekly_pictures": [row.id for row in opened]}
 
 @router.get("/problems/by-subject/{subject}")
 def get_problems_by_subject(

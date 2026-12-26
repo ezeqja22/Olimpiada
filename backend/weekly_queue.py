@@ -15,9 +15,10 @@ from account_service import delete_problem_rows
 from auth.dependencies import get_verified_user
 from auth.schemas import CompetitionLevel
 from database import get_db
-from models import Problem, User, WeeklyChallenge, WeeklySubmission
+from models import Problem, User, WeeklyChallenge, WeeklyFile, WeeklySubmission
 from phase1_service import require_staff
 from phase2_service import current_week_date, weekly_bounds
+from weekly_files import delete_weekly_files
 
 router = APIRouter(prefix="/core/weekly/admin", tags=["weekly"])
 
@@ -127,6 +128,8 @@ def unschedule_week(challenge_id: int, user: User = Depends(get_verified_user), 
             challenge_id=challenge.id).first():
         raise HTTPException(409, "Kjo javë është hapur dhe nuk hiqet më.")
     problem = db.get(Problem, challenge.problem_id) if challenge.from_file else None
+    delete_weekly_files(db.query(WeeklyFile).filter_by(challenge_id=challenge.id).all(), db)
+    db.flush()
     db.delete(challenge)
     db.flush()
     if problem and not db.query(WeeklyChallenge.id).filter_by(problem_id=problem.id).first():

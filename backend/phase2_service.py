@@ -2,7 +2,8 @@
 from datetime import datetime, time, timedelta, timezone
 from zoneinfo import ZoneInfo
 from fastapi import HTTPException
-from models import ForumMembership, WeeklyChallenge
+from sqlalchemy.exc import IntegrityError
+from models import ForumMembership, WeeklyChallenge, WeeklySubmission
 from phase1_service import is_staff
 
 TIRANA = ZoneInfo("Europe/Tirane")
@@ -59,6 +60,29 @@ def weekly_status(challenge, now):
     if now >= challenge.starts_at:
         return "open"
     return "scheduled"
+
+
+def require_open_week(challenge_id, student_id, db, now):
+    """Lock the week and refuse late or repeated answers."""
+    challenge = db.query(WeeklyChallenge).filter_by(id=challenge_id).with_for_update().first()
+    if not challenge or weekly_status(challenge, now) != "open":
+        raise HTTPException(409, "Weekly submissions are closed")
+    if db.query(WeeklySubmission.id).filter_by(challenge_id=challenge_id, student_id=student_id).first():
+        raise HTTPException(409, "Only one submission per student is allowed")
+
+
+def add_weekly_submission(challenge_id, student_id, answer, db, now):
+    """Record a student's only answer for the week. Caller commits."""
+    require_open_week(challenge_id, student_id, db, now)
+    submission = WeeklySubmission(challenge_id=challenge_id, student_id=student_id, answer_text=answer,
+                                  submitted_at=now, status="pending")
+    db.add(submission)
+    try:
+        db.flush()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(409, "You already submitted an answer")
+    return submission
 
 
 def run_weekly_transitions(db, now=None):

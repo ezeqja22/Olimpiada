@@ -17,7 +17,7 @@ async page => {
     await page.request.put(api+'/experience/language',{headers,data:{language:'en'}});
     await page.evaluate(()=>localStorage.setItem('olimpiada_language','en'));
     await page.goto(site+'/admin/weekly');
-    await page.getByRole('button',{name:/View submissions/}).click();
+    await page.getByRole('button',{name:/Pictures and answers/}).click();
     const publish=page.getByRole('button',{name:'Publish results'});
     await page.getByLabel('Score',{exact:true}).waitFor();
     if (!await publish.isDisabled()) throw Error('Pending submission allowed publication');

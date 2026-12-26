@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import axios from "axios";
 import MathRenderer from "./MathRenderer";
+import { WeeklyFigures } from "./WeeklyFiles";
 import { shortDate } from "./dates";
 
 const API = process.env.REACT_APP_API_URL || "http://127.0.0.1:8000";
@@ -72,7 +73,9 @@ export function PastWeek({ rankings, current, lang }) {
     <p className="route-note">{sq ? "Java e" : "Week of"} {shortDate(week, lang)}</p>
     <h2 id="weekly-past-title"><MathRenderer text={best.data.problem.title} /></h2>
     <div className="weekly-text"><MathRenderer text={best.data.problem.description} /></div>
+    <WeeklyFigures figures={best.data.problem.figures} pictures={best.data.problem.pictures} sq={sq} />
     <h3>{sq ? "Zgjidhja zyrtare" : "Official solution"}</h3>
     <div className="weekly-text"><MathRenderer text={best.data.official_solution} /></div>
+    <WeeklyFigures pictures={best.data.solution_pictures} sq={sq} />
   </section>;
 }

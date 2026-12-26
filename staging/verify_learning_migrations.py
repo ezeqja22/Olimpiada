@@ -16,6 +16,6 @@ with engine.connect() as conn:
         assert "competition_level" in {c["name"] for c in inspector.get_columns(table)}
     assert {"parent_email", "email_sent_at"} <= {c["name"] for c in inspector.get_columns("parent_student_links")}
     assert "from_file" in {c["name"] for c in inspector.get_columns("weekly_challenges")}
-    for name in tables:
+    for name in tables | {"weekly_files"}:
         assert conn.execute(text("select relrowsecurity from pg_class where oid = to_regclass(:name)"),{"name":name}).scalar_one()
     print("Verified learning schema, migration head and RLS on disposable PostgreSQL")

@@ -15,7 +15,7 @@ numbers = itertools.count(1)
 STATEMENT, SOLUTION = "HIDDEN_STATEMENT", "HIDDEN_SOLUTION"
 
 
-class WeeklyQueueTests(unittest.TestCase):
+class WeeklyCase(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         models.Base.metadata.create_all(bind=engine)
@@ -57,6 +57,8 @@ class WeeklyQueueTests(unittest.TestCase):
         self.db.commit()
         return week
 
+
+class WeeklyQueueTests(WeeklyCase):
     def test_only_staff_load_and_preview_saves_nothing(self):
         self.assertEqual(self.load(self.prepared("A"), user=self.student).status_code, 403)
         preview = self.load(self.prepared("A"), preview=True)
