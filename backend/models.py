@@ -522,7 +522,22 @@ class CourseItem(Base):
     published_at = Column(DateTime, nullable=False)
     due_at = Column(DateTime, nullable=True)
     duration_minutes = Column(Integer, nullable=True)
+    topic = Column(String(120), nullable=False, default="", server_default="")
+    # Removed by the teacher after students answered; their results stay.
+    archived = Column(Boolean, nullable=False, default=False, server_default=false())
     created_by = Column(Integer, ForeignKey("users.id"), nullable=False)
+
+class CourseFile(Base):
+    __tablename__ = "course_files"
+    id = Column(Integer, primary_key=True)
+    # Empty until the material is saved, and again if the material is deleted.
+    item_id = Column(Integer, ForeignKey("course_items.id", ondelete="SET NULL"), nullable=True, index=True)
+    uploaded_by = Column(Integer, ForeignKey("users.id"), nullable=False)
+    filename = Column(String(180), nullable=False)
+    content_type = Column(String(100), nullable=False)
+    size = Column(Integer, nullable=False)
+    object_key = Column(String(250), nullable=False, unique=True)
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
 
 class CourseAttempt(Base):
     __tablename__ = "course_attempts"
@@ -559,8 +574,11 @@ class LibraryDocument(Base):
 
 class LibraryFile(Base):
     __tablename__ = "library_files"
+    __table_args__ = (CheckConstraint("content is not null or object_key is not null", name="ck_library_file_source"),)
     document_id = Column(Integer, ForeignKey("library_documents.id", ondelete="CASCADE"), primary_key=True)
-    content = Column(LargeBinary, nullable=False)
+    # Older books are inside the database; new ones are in the file storage under object_key.
+    content = Column(LargeBinary, nullable=True)
+    object_key = Column(String(250), nullable=True)
     version = Column(String(36), nullable=False, default="legacy", server_default="legacy")
 
 

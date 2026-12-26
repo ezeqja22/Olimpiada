@@ -10,7 +10,6 @@ export default function AdminContent(){
  const {lang} = useLanguage();
  const t = (sq,en) => lang === "en" ? en : sq;
  const [teacher,setTeacher]=useState({teacher_id:"",subject:"Mathematics"});
- const [resource,setResource]=useState({kind:"material",title:"",subject:"Mathematics",body:"",scheduled_at:""});
  const [message,setMessage]=useState("");
  const [busy,setBusy]=useState(false);
  const call=async(path,payload)=>{
@@ -21,7 +20,7 @@ export default function AdminContent(){
      return r.data;
    }catch(e){setMessage(e.response?.data?.detail||t("Operacioni dështoi.", "Operation failed."));return null;}finally{setBusy(false);}
  };
- return <div className="publishing-workspace"><PublishingHeader title={t("Menaxhimi i përmbajtjes", "Content management")} description={t("Publiko burime mësimore dhe cakto lëndët e mësuesve. Sfidat javore dhe testet kanë mjetet e tyre të publikimit.", "Publish learning resources and assign teachers' subjects. Weekly challenges and tests have dedicated publishing tools.")} to="/learning-resources" linkLabel={t("Shiko burimet", "View resources")}/>
+ return <div className="publishing-workspace"><PublishingHeader title={t("Menaxhimi i përmbajtjes", "Content management")} description={t("Cakto lëndët e mësuesve dhe hap mjetet e publikimit.", "Assign teachers' subjects and open the publishing tools.")} to="/learning?tab=materials" linkLabel={t("Shiko materialet", "View materials")}/>
  {message&&<p className="publishing-notice" role="status">{typeof message==="string"?message:JSON.stringify(message)}</p>}
  <div className="publishing-columns">
   <section className="publishing-section"><h2>{t("Problema e javës", "Problem of the week")}</h2>
@@ -36,15 +35,7 @@ export default function AdminContent(){
    </form>
   </section>
  </div>
- <section className="publishing-section"><h2>{t("Materiale dhe takime", "Materials and meetings")}</h2><p className="admin-actions"><Link to="/learning-resources">{t("Shiko materialet e publikuara", "View published resources")}</Link> <Link to="/admin/courses">{t("Krijo detyra dhe teste me kohë", "Create assignments and timed tests")}</Link></p>
-   <p className="route-note">{t("Përdoruesit e regjistruar shohin tekstin dhe lidhjet e kësaj përmbajtjeje.", "Registered users can see the text and links in this content.")}</p>
-   <form className="publishing-form" onSubmit={e=>{e.preventDefault();call("/access/admin/resources",{...resource,scheduled_at:resource.scheduled_at||null});}}>
-    <label>{t("Lloji", "Type")}<select value={resource.kind} onChange={e=>setResource({...resource,kind:e.target.value})}><option value="material">{t("Material", "Material")}</option><option value="test">{t("Ushtrim (pa kohëmatës)", "Exercise (untimed)")}</option><option value="meet">Google Meet</option></select></label>
-    <label>{t("Titulli", "Title")}<input value={resource.title} required onChange={e=>setResource({...resource,title:e.target.value})}/></label>
-    <label>{t("Lënda", "Subject")}<input value={resource.subject} onChange={e=>setResource({...resource,subject:e.target.value})}/></label>
-    <label>{t("Data/orari (opsional)", "Date/time (optional)")}<input  type="datetime-local" value={resource.scheduled_at} onChange={e=>setResource({...resource,scheduled_at:e.target.value})}/></label>
-    <label>{t("Teksti, materiali ose lidhja Google Meet", "Text, material or Google Meet link")}<textarea rows="6" value={resource.body} onChange={e=>setResource({...resource,body:e.target.value})}/></label>
-    <button className="route-button" type="submit" disabled={busy}>{t("Publiko", "Publish")}</button>
-   </form>
+ <section className="publishing-section"><h2>{t("Materiale dhe teste", "Materials and tests")}</h2>
+<p>{t("Ngarko skedarë, ose shkruaj detyra dhe teste me kohë.", "Upload files, or write assignments and timed tests.")}</p><Link className="route-button" to="/admin/courses">{t("Publiko materiale", "Publish materials")}</Link>
  </section></div>;
 }

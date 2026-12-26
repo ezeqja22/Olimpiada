@@ -6,9 +6,10 @@ import MathRenderer from "./MathRenderer";
 import {dateTime} from "./dates";
 import {useLanguage} from "./context/LanguageContext";
 import Learning from "./Learning";
-import CourseHub,{AdminCourses} from "./CourseHub";
+import CourseHub from "./CourseHub";
+import AdminCourses from "./AdminCourses";
 import TeacherWorkspace from "./TeacherWorkspace";
-import {Learning as Resources,Tutoring} from "./AccessPages";
+import {Tutoring} from "./AccessPages";
 import "./Learning.css";
 
 /** The next lesson, written on the classroom board. */
@@ -25,7 +26,7 @@ export default function LearningHub({adminMode=false}){
  const load=useCallback(async()=>{try{const response=await api.get("/overview",{params:{offset}});setData(response.data);setError(false);}catch(e){setError(true);setData(null);}},[offset]);
  useEffect(()=>{load()},[load]);
  const teacher=data?.can_teach===true,admin=data?.is_admin===true;
- const tabs=[["classrooms",t("Grupet","Classrooms")],["calendar",t("Kalendari","Calendar")],["materials",t("Materiale dhe teste","Materials & tests")],["resources",t("Biblioteka mësimore","Learning resources")],["tutoring",t("Mentorimi","Tutoring")],...(teacher?[["publish",t("Publikimi","Publishing")],["assessment",t("Vlerësimi","Assessment")]]:[])];
+ const tabs=[["classrooms",t("Grupet","Classrooms")],["calendar",t("Kalendari","Calendar")],["materials",t("Materiale dhe teste","Materials & tests")],["tutoring",t("Mentorimi","Tutoring")],...(teacher?[["publish",t("Publikimi","Publishing")],["assessment",t("Vlerësimi","Assessment")]]:[])];
  const available=adminMode?tabs.filter(([key])=>["classrooms","calendar","publish"].includes(key)):tabs;
  const requested=params.get("tab")||"classrooms";
  const tab=available.some(([key])=>key===requested)?requested:"classrooms";
@@ -39,8 +40,7 @@ export default function LearningHub({adminMode=false}){
  {!data&&!error&&<p role="status">{t("Duke ngarkuar…","Loading…")}</p>}
  {data&&<div className="learning-tab">
  {["classrooms","calendar"].includes(tab)&&<Learning data={data} reload={load} calendarOnly={tab==="calendar"} onNavigate={switchTab} initialRoom={roomId} onPage={setOffset} offset={offset}/>}
- {tab==="materials"&&<>{roomId&&<button className="route-text-button" onClick={()=>switchTab("materials")}>{t("Të gjitha materialet","All materials")}</button>}<CourseHub key={(roomId||"all")+":"+(lessonId||"all")} classroomId={roomId} lessonId={lessonId}/></>}
- {tab==="resources"&&<Resources/>}
+ {tab==="materials"&&<>{roomId&&<button className="route-text-button" onClick={()=>switchTab("materials")}>{t("Të gjitha materialet","All materials")}</button>}<CourseHub key={(roomId||"all")+":"+(lessonId||"all")+":"+params.get("kind")} classroomId={roomId} lessonId={lessonId} initialKind={params.get("kind")}/></>}
  {tab==="tutoring"&&<Tutoring/>}
  {tab==="publish"&&teacher&&<AdminCourses key={(roomId||"all")+":"+(lessonId||"all")} embedded rooms={data.classrooms.filter(r=>r.manage)} initialRoom={roomId} initialLesson={lessonId} approvedSubjects={admin?null:data.approved_subjects}/>}
  {tab==="assessment"&&teacher&&<TeacherWorkspace/>}

@@ -63,31 +63,33 @@ def pdf_work(user_id,kind):
 
 class LibraryUploadLimit:
     """Bound multipart input before FastAPI spools it, including chunked requests."""
-    limit = 26 * 1024 * 1024  # 25 MiB PDF plus bounded multipart metadata.
+    limit = 51 * 1024 * 1024  # 50 MiB PDF plus bounded multipart metadata.
+    course_limit = 26 * 1024 * 1024  # 25 MiB file for a class material.
 
     def __init__(self, app):
         self.app = app
 
     async def __call__(self, scope, receive, send):
         if (scope["type"] != "http" or scope.get("method") not in {"POST", "PUT"}
-                or not scope.get("path", "").startswith("/core/library/admin")):
+                or not scope.get("path", "").startswith(("/core/library/admin", "/core/courses/files"))):
             return await self.app(scope, receive, send)
+        limit = self.course_limit if scope["path"].startswith("/core/courses/files") else self.limit
         from starlette.responses import JSONResponse
         headers = dict(scope.get("headers", []))
         try:
             length = int(headers.get(b"content-length", b"0"))
         except ValueError:
             return await JSONResponse({"detail": "Invalid Content-Length"}, status_code=400)(scope, receive, send)
-        if length > self.limit:
-            return await JSONResponse({"detail": "PDF upload is too large"}, status_code=413)(scope, receive, send)
+        if length > limit:
+            return await JSONResponse({"detail": "The file is too large"}, status_code=413)(scope, receive, send)
         received = 0
 
         async def bounded_receive():
             nonlocal received
             message = await receive()
             received += len(message.get("body", b""))
-            if received > self.limit:
-                raise HTTPException(413, "PDF upload is too large")
+            if received > limit:
+                raise HTTPException(413, "The file is too large")
             return message
 
         await self.app(scope, bounded_receive, send)

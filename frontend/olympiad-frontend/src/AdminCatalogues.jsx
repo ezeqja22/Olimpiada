@@ -1,6 +1,7 @@
 import React, {useEffect, useState} from "react";
 import axios from "axios";
 import {API, authHeaders} from "./catalogue";
+import {megabytes, uploadLimits} from "./courseFiles";
 import {subjectLabel} from "./navigation";
 import {PublishingHeader} from "./components/PublishingWorkspace";
 import {EditorialEditor} from "./OlympiadEditorial";
@@ -38,6 +39,12 @@ function CatalogueEditor({guides}) {
   const [fileKey, setFileKey] = useState(0);
   const [feedback, setFeedback] = useState(null);
   const [saving, setSaving] = useState(false);
+  const [progress, setProgress] = useState(null);
+  const [bookBytes, setBookBytes] = useState(null);
+
+  useEffect(() => {
+    if (!guides) uploadLimits().then(limits => setBookBytes(limits.book_bytes)).catch(() => {});
+  }, [guides]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -72,10 +79,15 @@ function CatalogueEditor({guides}) {
 
   async function save(event) {
     event.preventDefault();
+    if (file && bookBytes && file.size > bookBytes) {
+      setFeedback({error: true, text: t(`PDF-ja është ${megabytes(file.size)} MB. Kufiri është ${megabytes(bookBytes)} MB.`, `The PDF is ${megabytes(file.size)} MB. The limit is ${megabytes(bookBytes)} MB.`)});
+      return;
+    }
     setSaving(true);
     setFeedback(null);
     const url = API + route + (selected ? "/" + selected : guides ? "" : "/upload");
     const config = {headers: authHeaders()};
+    if (file) config.onUploadProgress = event => event.total && setProgress(Math.round(event.loaded / event.total * 100));
     let data = {...form};
     if (guides) {
       data.steps = data.steps.split("\n").map(line => line.trim()).filter(Boolean);
@@ -97,6 +109,7 @@ function CatalogueEditor({guides}) {
       const detail = error.response?.data?.detail;
       setFeedback({error: true, text: typeof detail === "string" ? detail : t("Ruajtja dështoi. Kontrollo fushat dhe provo përsëri.", "Could not save. Check the fields and try again.")});
     } finally {
+      setProgress(null);
       setSaving(false);
     }
   }
@@ -129,10 +142,10 @@ function CatalogueEditor({guides}) {
               <label>{t("Lloji", "Kind")}<select value={form.kind} onChange={e => input("kind",e.target.value)}>
                 <option value="book">{t("Libër", "Book")}</option><option value="magazine">{t("Revistë", "Magazine")}</option><option value="booklet">{t("Broshurë", "Booklet")}</option><option value="training">{t("Material trajnimi", "Training material")}</option>
               </select></label>
-              <label>{selected ? t("Zëvendëso PDF-në (opsionale)", "Replace PDF (optional)") : t("Skedari PDF", "PDF file")}<input key={fileKey} type="file" accept="application/pdf,.pdf" required={!selected} onChange={e => setFile(e.target.files[0] || null)}/></label>
+              <label>{selected ? t("Zëvendëso PDF-në (opsionale)", "Replace PDF (optional)") : t("Skedari PDF", "PDF file")}<input key={fileKey} type="file" accept="application/pdf,.pdf" required={!selected} onChange={e => setFile(e.target.files[0] || null)}/>{bookBytes && <span className="route-note">{t(`Deri në ${megabytes(bookBytes)} MB.`, `Up to ${megabytes(bookBytes)} MB.`)}</span>}</label>
             </>}
             <label><input type="checkbox" checked={form[visibleField]} onChange={e => input(visibleField,e.target.checked)}/> {t("Shfaqe në katalog", "Show in catalogue")}</label>
-            <div className="publishing-actions"><button className="route-button" type="submit">{saving ? t("Duke ruajtur…", "Saving…") : t("Ruaj", "Save")}</button>
+            <div className="publishing-actions"><button className="route-button" type="submit">{progress !== null && progress < 100 ? t("Duke ngarkuar", "Uploading") + ` ${progress}%` : saving ? t("Duke ruajtur…", "Saving…") : t("Ruaj", "Save")}</button>
               {selected && <button className="route-button route-button--line" type="button" onClick={() => edit(null)}>{t("Shto të re", "Add new")}</button>}</div>
           </fieldset>
         </form>

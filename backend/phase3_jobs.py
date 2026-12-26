@@ -10,7 +10,7 @@ from phase3_service import enqueue_notice
 
 def send_due_learning_notices(db:Session,now=None):
     now=now or datetime.utcnow()
-    items=db.query(CourseItem).filter(CourseItem.published_at<=now,
+    items=db.query(CourseItem).filter(CourseItem.published_at<=now, CourseItem.archived.is_(False),
                                         CourseItem.published_at>=now-timedelta(days=3),
                                         CourseItem.kind.in_(("homework","test"))).all()
     created=0
@@ -37,7 +37,7 @@ def send_due_learning_notices(db:Session,now=None):
                 continue
             # UniqueConstraint guarantees that a repeated scheduled execution doesn't duplicate notices.
             db.add(ContentEventDelivery(event_key=event,recipient_user_id=u.id,created_at=now))
-            link="/learning?tab=materials"
+            link=f"/learning?tab=materials&kind={item.kind}"
             if item.classroom_id is not None:
                 link+=f"&room={item.classroom_id}"
                 if item.lesson_id is not None:

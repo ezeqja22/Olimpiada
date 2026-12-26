@@ -14,14 +14,16 @@ vi.mock('axios', () => ({default:{get:vi.fn(),post:vi.fn(),put:vi.fn()}}));
 beforeEach(() => {vi.clearAllMocks();language.lang='en';});
 
 test('English admin form retries a failed catalogue load without losing edits', async () => {
- axios.get.mockRejectedValueOnce(new Error('offline')).mockResolvedValue({data:[]});
+ const lists=()=>axios.get.mock.calls.filter(([url])=>url.endsWith('/library/admin')).length;
+ axios.get.mockImplementation(url=>url.endsWith('/limits')?Promise.resolve({data:{book_bytes:50*1024*1024}}):lists()===1?Promise.reject(new Error('offline')):Promise.resolve({data:[]}));
  render(<MemoryRouter><AdminLibrary/></MemoryRouter>);
  expect(await screen.findByRole('alert')).toHaveTextContent('The list could not be loaded.');
  fireEvent.change(screen.getByLabelText('Title'),{target:{value:'Keep this draft'}});
  fireEvent.click(screen.getByRole('button',{name:'Reload list'}));
- await waitFor(()=>expect(axios.get).toHaveBeenCalledTimes(2));
+ await waitFor(()=>expect(lists()).toBe(2));
  expect(screen.getByLabelText('Title')).toHaveValue('Keep this draft');
- expect(screen.getByLabelText('PDF file')).toBeRequired();
+ expect(screen.getByLabelText(/^PDF file/)).toBeRequired();
+ expect(screen.getByText('Up to 50 MB.')).toBeInTheDocument();
 });
 
 test('Albanian catalogue editor retains existing field labels', async () => {
