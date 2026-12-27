@@ -9,7 +9,7 @@ export const primaryNavigation = [
 export const moreNavigation = [
   { to: "/library", en: "Library", sq: "Biblioteka" },
   { to: "/faq", en: "FAQ", sq: "Pyetje të shpeshta" },
-  { to: "/support", en: "Support", sq: "Suport" },
+  { to: "/support", en: "Support", sq: "Ndihmë" },
   { to: "/teacher/apply", en: "Become a teacher", sq: "Bëhu mësues" },
 ];
 export const subjects = [
