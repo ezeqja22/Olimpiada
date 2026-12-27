@@ -6,6 +6,7 @@ import { AdminState, AdminStatus, AdminTable, useAdminText } from "./components/
 import { PublishingHeader } from "./components/PublishingWorkspace";
 import { adminLabel, adminRoleLabel, visibleAdminGroups } from "./adminNavigation";
 import { shortDate, timeAgo, utcMillis } from "./dates";
+import { dashboardWeeks, calendarDate } from "./weeklyCalendar";
 import { reasonLabel, reportSubject } from "./reportText";
 
 export function AdminDirectory({ role }) {
@@ -53,7 +54,7 @@ export default function AdminDashboard() {
       readList("/admin/reports", { status: "pending", limit: 5 }),
       readList("/experience/admin/teachers"),
       readList("/experience/admin/tickets"),
-      readList("/core/weekly/admin/queue"),
+      readList("/core/weekly/admin/queue", { compact: true }),
     ]);
     setData({ stats, reports, teachers, tickets, weeks });
     setError(!stats);
@@ -90,8 +91,8 @@ export default function AdminDashboard() {
         {weeks && <section>
           <header><h2>{t("Problema e javës", "Problem of the week")}</h2><Link className="route-link" to="/admin/weekly">{t("Programo sfidën", "Schedule a challenge")}</Link></header>
           {weeks.length ? <AdminTable label={t("Problema e javës", "Problem of the week")} head={[t("Java", "Week"), t("Problema", "Problem"), t("Gjendja", "Status")]}
-            rows={weeks.slice(0, 4).map((week) => ({ key: week.id, cells: [
-              shortDate(week.week_date, lang), <Link to={`/problem/${week.problem_id}`}>{week.problem_title || t(`Problema ${week.problem_id}`, `Problem ${week.problem_id}`)}</Link>,
+            rows={dashboardWeeks(weeks).slice(0, 4).map((week) => ({ key: week.id, cells: [
+              shortDate(calendarDate(week.week_date), lang), <Link to={`/problem/${week.problem_id}`}>{week.problem_title || t(`Problema ${week.problem_id}`, `Problem ${week.problem_id}`)}</Link>,
               <AdminStatus tone={week.status === "closed" ? "wait" : undefined}>{weekStatus(week.status, t)}</AdminStatus>,
             ] }))} /> : <p className="admin-empty">{t("Nuk ka sfida të programuara.", "No challenges are scheduled.")}</p>}
         </section>}

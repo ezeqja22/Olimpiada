@@ -1,7 +1,7 @@
 """Weekly problems loaded from one file: scheduling, secrecy, removal and the top five."""
 import itertools
 import unittest
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 
 from fastapi.testclient import TestClient
 
@@ -9,7 +9,7 @@ import models
 from auth.utils import create_jwt
 from database import SessionLocal, engine
 from main import app
-from phase2_service import current_week_date
+from phase2_service import current_week_date, weekly_bounds
 
 numbers = itertools.count(1)
 STATEMENT, SOLUTION = "HIDDEN_STATEMENT", "HIDDEN_SOLUTION"
@@ -79,6 +79,92 @@ class WeeklyQueueTests(WeeklyCase):
         again = self.load(self.prepared("a "), self.prepared("D")).json()
         self.assertEqual(again["skipped"], ["a"])
         self.assertEqual([(row["title"], row["week_date"]) for row in again["weeks"]], [("D", free[3])])
+
+    def test_full_calendar_and_staff_only_detail(self):
+        response = self.load(*[self.prepared(f"Problem {i:03}") for i in range(100)])
+        self.assertEqual(response.status_code, 200, response.text)
+        response = self.client.get("/core/weekly/admin/queue?compact=true", headers=self.admin.headers)
+        self.assertEqual(response.status_code, 200, response.text)
+        rows = response.json()
+        self.assertEqual(len(rows), 100)
+        self.assertEqual([r["problem_title"] for r in rows], [f"Problem {i:03}" for i in range(100)])
+        self.assertNotIn("official_solution", rows[0])
+        self.assertNotIn(STATEMENT, response.text)
+        for a, b in zip(rows, rows[1:]):
+            self.assertEqual((date.fromisoformat(b["week_date"]) - date.fromisoformat(a["week_date"])).days, 7)
+        url = f'/core/weekly/admin/{rows[0]["id"]}/detail'
+        private = self.client.get(url, headers=self.admin.headers)
+        self.assertEqual(private.status_code, 200)
+        self.assertEqual(private.json()["problem"]["description"], STATEMENT)
+        self.assertEqual(private.json()["official_solution"], SOLUTION)
+        self.assertEqual(self.client.get(url, headers=self.student.headers).status_code, 403)
+        self.assertNotEqual(self.client.get(url).status_code, 200)
+        self.assertNotIn(STATEMENT, self.client.get("/core/weekly").text)
+
+    def test_insert_shifts_contiguous_chain_preserving_ids_and_contents(self):
+        self.assertEqual(self.load(
+            self.prepared("Before", week=self.monday(1)),
+            self.prepared("First", week=self.monday(2)),
+            self.prepared("Second", week=self.monday(3)),
+            self.prepared("After gap", week=self.monday(5))).status_code, 200)
+        original = {r.week_date: (r.id, r.problem_id, r.official_solution)
+                    for r in self.db.query(models.WeeklyChallenge)}
+        url = "/core/weekly/admin/insert"
+        payload = self.prepared("Inserted", week=self.monday(2), expected_shift_count=2)
+        self.assertEqual(self.client.post(url, headers=self.student.headers, json=payload).status_code, 403)
+        # A stale preview must not change any dates or create a new problem.
+        stale = self.client.post(url, headers=self.admin.headers,
+                                 json={**payload, "expected_shift_count": 1})
+        self.assertEqual(stale.status_code, 409)
+        self.assertEqual(self.db.query(models.WeeklyChallenge).count(), 4)
+        inserted = self.client.post(url, headers=self.admin.headers, json=payload)
+        self.assertEqual(inserted.status_code, 200, inserted.text)
+        self.assertEqual(len(inserted.json()["shifted"]), 2)
+        self.db.expire_all()
+        rows = {r.week_date: r for r in self.db.query(models.WeeklyChallenge)}
+        self.assertEqual(rows[self.monday(1)].id, original[self.monday(1)][0])
+        self.assertEqual(rows[self.monday(5)].id, original[self.monday(5)][0])
+        for old, new in ((2, 3), (3, 4)):
+            row = rows[self.monday(new)]
+            self.assertEqual((row.id, row.problem_id, row.official_solution), original[self.monday(old)])
+            self.assertEqual((row.starts_at, row.closes_at), weekly_bounds(date.fromisoformat(row.week_date)))
+            self.assertEqual(self.db.get(models.Problem, row.problem_id).created_at, row.starts_at)
+        self.assertEqual(rows[self.monday(2)].id, inserted.json()["id"])
+        self.assertNotIn(STATEMENT, self.client.get("/auth/problems/", headers=self.student.headers).text)
+        self.assertEqual(self.client.post(url, headers=self.admin.headers, json=payload).status_code, 409)
+        self.assertEqual(self.db.query(models.WeeklyChallenge).count(), 5)
+
+    def test_existing_problem_can_insert_without_changing_its_creation_date(self):
+        self.assertEqual(self.load(self.prepared("Queued", week=self.monday(2))).status_code, 200)
+        original = self.db.query(models.WeeklyChallenge).one()
+        old_id = original.id
+        problem = models.Problem(title="Existing", description="Existing statement", subject="Mathematics",
+                                 author_id=self.admin.id, created_at=datetime(2020, 1, 1))
+        self.db.add(problem)
+        self.db.commit()
+        result = self.client.post("/core/weekly/admin/schedule", headers=self.admin.headers, json={
+            "week_date": self.monday(2), "problem_id": problem.id,
+            "official_solution": SOLUTION, "insert": True, "expected_shift_count": 1})
+        self.assertEqual(result.status_code, 200, result.text)
+        self.db.expire_all()
+        self.assertEqual(self.db.get(models.WeeklyChallenge, old_id).week_date, self.monday(3))
+        self.assertEqual(problem.created_at, datetime(2020, 1, 1))
+
+    def test_insert_refuses_non_monday_past_or_opened_and_free_week_stays_free(self):
+        existing = self.open_week()
+        url = "/core/weekly/admin/insert"
+        for value in ("2020-01-06", self.monday(0),
+                      (date.fromisoformat(self.monday(2)) + timedelta(days=1)).isoformat()):
+            result = self.client.post(url, headers=self.admin.headers,
+                                      json=self.prepared("Invalid", week=value))
+            self.assertIn(result.status_code, (409, 422))
+        self.assertEqual(self.db.query(models.WeeklyChallenge).count(), 1)
+        result = self.client.post(url, headers=self.admin.headers,
+                                  json=self.prepared("Free", week=self.monday(2), expected_shift_count=0))
+        self.assertEqual(result.status_code, 200, result.text)
+        self.assertEqual(result.json()["shifted"], [])
+        self.db.expire_all()
+        self.assertEqual(existing.week_date, self.monday(0))
 
     def test_one_bad_problem_schedules_nothing(self):
         without_solution = self.prepared("Bad")
