@@ -40,3 +40,54 @@
 .weekly-picture-group .route-note { margin:4px 0 12px; }
 .publishing-history > h3 { margin:0 0 12px; font-size:1.15rem; font-weight:700; }
 .publishing-history > .route-button { align-self:start; margin-bottom:16px; }
+
+/* Admin calendar: retain the existing publishing workspace palette. */
+.weekly-admin .weekly-admin-actions { margin:0 0 22px; }
+.weekly-admin-grid { display:grid; grid-template-columns:minmax(0,.95fr) minmax(0,1.1fr); align-items:start; gap:24px; }
+.weekly-admin .weekly-admin-calendar, .weekly-admin .weekly-admin-detail, .weekly-admin .weekly-admin-planner {
+  min-width:0; padding:20px; border:1.5px solid var(--route-line); border-radius:6px;
+}
+.weekly-admin .weekly-admin-section-heading { display:flex; align-items:start; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+.weekly-admin-section-heading > div { flex:1; min-width:0; }
+.weekly-admin .weekly-admin-section-heading h2 { overflow-wrap:anywhere; }
+.weekly-admin .weekly-admin-section-heading .route-button { flex-shrink:0; }
+.weekly-admin-filters, .weekly-admin-form-pair, .weekly-admin-date-line { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:12px; align-items:end; }
+.weekly-admin-filters { margin-bottom:18px; }
+.weekly-admin-list { max-height:min(76vh,850px); overflow:auto; padding-right:6px; scrollbar-width:thin; }
+.weekly-admin-month + .weekly-admin-month { margin-top:18px; }
+.weekly-admin-month > h3 { margin:0; padding:9px 10px; font-size:.98rem; font-weight:700; background:var(--mist); border-radius:6px 6px 0 0; text-transform:capitalize; }
+.weekly-admin-row { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:start; gap:6px 12px; width:100%; text-align:left; border:0; border-bottom:1px solid var(--route-line); border-radius:0; background:none; color:inherit; font:400 .95rem/1.4 var(--route-font); padding:12px 10px; cursor:pointer; }
+.weekly-admin-row time { font-weight:600; font-variant-numeric:tabular-nums; }
+.weekly-admin-row-title { grid-column:1 / -1; grid-row:2; min-width:0; display:block; overflow-wrap:anywhere; }
+.weekly-admin-row-title strong { font-weight:700; }
+.weekly-admin-row-title small { color:#3f5c50; display:block; margin-top:3px; font-size:.88rem; }
+.weekly-admin-status { grid-column:2; grid-row:1; text-align:right; color:#3f5c50; font-size:.85rem; }
+.weekly-admin-row[aria-pressed=true] { background:var(--sun); border-radius:6px; }
+.weekly-admin-row:hover strong { text-decoration:underline; text-decoration-color:var(--fire); text-underline-offset:4px; }
+.weekly-admin-empty { min-height:180px; }
+.weekly-admin-empty h2 { margin:0 0 8px; font-size:1.45rem; font-weight:800; }
+.weekly-admin-detail { scroll-margin-top:20px; }
+.weekly-admin-detail .weekly-admin-section-heading h2 { margin-top:8px; }
+.weekly-admin-problem-body, .weekly-admin-submissions, .weekly-admin-remove { margin-top:22px; padding-top:20px; border-top:1.5px solid var(--route-line); }
+.weekly-admin-problem-body h3, .weekly-admin-submissions h3, .weekly-admin-preview h3 { margin:0 0 10px; font-size:1.12rem; font-weight:800; }
+.weekly-admin-math { min-width:0; max-width:100%; overflow-x:auto; white-space:pre-wrap; overflow-wrap:anywhere; line-height:1.7; font-size:1rem; }
+.weekly-admin-math .katex-display, .weekly-admin-row-title .katex-display { overflow-x:auto; overflow-y:hidden; }
+.weekly-admin-submissions article { margin-top:16px; padding-top:16px; border-top:1px solid var(--route-line); overflow-wrap:anywhere; }
+.weekly-admin-grade { margin:12px 0; }
+.weekly-admin .weekly-admin-grade select { width:auto; }
+.weekly-admin-tabs { display:flex; flex-wrap:wrap; gap:10px; margin-bottom:18px; }
+.weekly-admin-tabs [aria-pressed=true] { background:var(--sun); }
+.weekly-admin-date-line > button { justify-self:start; }
+.weekly-admin-shift, .weekly-admin-preview { padding:16px; background:var(--mist); border-radius:6px; }
+.weekly-admin-shift p { margin:5px 0 0; }
+.weekly-admin-preview h3:not(:first-child) { margin-top:20px; }
+.weekly-admin .weekly-import-plan .route-rows { max-height:420px; overflow:auto; }
+@media (max-width:1050px) {
+  .weekly-admin-grid { grid-template-columns:minmax(0,1fr); gap:0; }
+  .weekly-admin-list { max-height:min(56vh,640px); }
+}
+@media (max-width:560px) {
+  .weekly-admin .weekly-admin-calendar, .weekly-admin .weekly-admin-detail, .weekly-admin .weekly-admin-planner { padding:14px; }
+  .weekly-admin-filters, .weekly-admin-form-pair, .weekly-admin-date-line { grid-template-columns:minmax(0,1fr); }
+  .weekly-admin-date-line > button { justify-self:stretch; }
+}

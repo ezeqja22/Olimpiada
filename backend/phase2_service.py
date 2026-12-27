@@ -1,9 +1,10 @@
 """Membership-based forum access and timezone-correct weekly-challenge transitions."""
-from datetime import datetime, time, timedelta, timezone
+from datetime import date, datetime, time, timedelta, timezone
 from zoneinfo import ZoneInfo
 from fastapi import HTTPException
+from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
-from models import ForumMembership, WeeklyChallenge, WeeklySubmission
+from models import ForumMembership, Problem, WeeklyChallenge, WeeklySubmission
 from phase1_service import is_staff
 
 TIRANA = ZoneInfo("Europe/Tirane")
@@ -46,6 +47,59 @@ def weekly_bounds(monday_date):
     # DB stores timezone-naive UTC in keeping with current SQLAlchemy project convention.
     return (start.astimezone(timezone.utc).replace(tzinfo=None),
             close.astimezone(timezone.utc).replace(tzinfo=None))
+
+def lock_weekly_schedule(db):
+    """Serialize staff scheduling writes on PostgreSQL, without a schema change."""
+    if db.get_bind().dialect.name == "postgresql":
+        db.execute(text("SELECT pg_advisory_xact_lock(1330403671)"))
+
+
+def shift_weekly_slot(db, monday, expected_count=None):
+    """Make room on a Monday, preserving the order and IDs of a contiguous future queue.
+
+    Caller holds the scheduling lock and commits the entire insertion transaction.
+    Shift from the end towards the start so the unique week_date is never duplicated.
+    """
+    now = datetime.utcnow()
+    if monday.weekday() != 0 or weekly_bounds(monday)[0] <= now:
+        raise HTTPException(422, "Zgjidh një të hënë të ardhshme, para orës 08:00.")
+    chain = []
+    cursor = monday
+    rows = db.query(WeeklyChallenge).filter(
+        WeeklyChallenge.week_date >= monday.isoformat()).order_by(
+        WeeklyChallenge.week_date.asc()).with_for_update().all()
+    for row in rows:
+        if row.week_date != cursor.isoformat():
+            break
+        chain.append(row)
+        cursor += timedelta(days=7)
+    if expected_count is not None and expected_count != len(chain):
+        raise HTTPException(409, "Plani ka ndryshuar. Ringarko javët dhe provo përsëri.")
+    if not chain:
+        return []
+    if (any(row.status != "scheduled" or row.starts_at <= datetime.utcnow() for row in chain)
+            or db.query(WeeklySubmission.id).filter(
+                WeeklySubmission.challenge_id.in_([row.id for row in chain])).first()):
+        raise HTTPException(409, "Një nga javët është hapur ose ka zgjidhje. Nuk mund të zhvendoset.")
+    moved = []
+    for row in reversed(chain):
+        previous = row.week_date
+        old_start = row.starts_at
+        next_date = date.fromisoformat(previous) + timedelta(days=7)
+        start, close = weekly_bounds(next_date)
+        row.week_date, row.starts_at, row.closes_at = next_date.isoformat(), start, close
+        # Imported/new private problems are dated for their opening week. Preserve
+        # unrelated original creation times and any later edits of existing problems.
+        if row.from_file:
+            problem = db.get(Problem, row.problem_id)
+            if problem is not None and problem.created_at == old_start:
+                problem.created_at = start
+                if problem.updated_at == old_start:
+                    problem.updated_at = start
+        db.flush()
+        moved.append({"id": row.id, "from": previous, "to": row.week_date})
+    return list(reversed(moved))
+
 
 def current_week_date(now=None):
     now = now or datetime.now(timezone.utc)

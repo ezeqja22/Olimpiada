@@ -1,6 +1,5 @@
-import {PublishingHeader} from "./components/PublishingWorkspace";
-import {loginIntent,subjectLabel} from "./navigation";
-import React,{useEffect,useState,useRef} from "react";
+import {loginIntent} from "./navigation";
+import React,{useEffect,useState} from "react";
 import axios from "axios";
 import {Link} from "react-router-dom";
 import {useAuth} from "./context/AuthContext";
@@ -10,8 +9,9 @@ import "./WeeklyWorkspace.css";
 import SitePageIntro from "./components/SitePageIntro";
 import { shortDate } from "./dates";
 import WeekClimb from "./components/WeekClimb";
-import {AnswerFiles,SubmittedFiles,WeeklyFigures,WeeklyPictures,submitWeekly} from "./WeeklyFiles";
-import WeeklyImport from "./WeeklyImport";
+import {AnswerFiles,WeeklyFigures,submitWeekly} from "./WeeklyFiles";
+import {statusLabel} from "./weeklyCalendar";
+export {default as AdminWeekly} from "./WeeklyAdmin";
 import {PastWeek,WeeklyRankings,useWeeklyRankings} from "./WeeklyRankings";
 const API=process.env.REACT_APP_API_URL||"http://127.0.0.1:8000";
 const hdr=()=>({Authorization:"Bearer "+localStorage.getItem("token")});
@@ -22,13 +22,6 @@ const clock=(s,sq)=>{
  const day=sq?sqDays[["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"].indexOf(parts.weekday)]:parts.weekday;
  return `${day[0].toUpperCase()+day.slice(1)} ${parts.day}.${parts.month}, ${sq?"ora ":""}${parts.hour}:${parts.minute}`;
 };
-const weeklyStatuses = {
- scheduled: ["E planifikuar", "Scheduled"], open: ["E hapur", "Open"],
- closed: ["E mbyllur", "Closed"], published: ["E publikuar", "Published"],
- pending: ["Në shqyrtim", "Pending"], approved: ["Miratuar", "Approved"],
- rejected: ["Refuzuar", "Rejected"],
-};
-const statusLabel = (value, sq) => weeklyStatuses[value]?.[sq ? 0 : 1] ?? value;
 export default function WeeklyPage(){
  const {lang}=useLanguage(),sq=lang==="sq";
  const {currentUser}=useAuth(),[challenge,setChallenge]=useState(null),[answer,setAnswer]=useState(""),[notice,setNotice]=useState("");
@@ -73,54 +66,3 @@ export default function WeeklyPage(){
  </main>;
 }
 
-export function AdminWeekly(){
- const requestVersion=useRef(0),[submissionsLoading,setSubmissionsLoading]=useState(false);
- useEffect(()=>()=>{requestVersion.current+=1;},[]);
- const [week,setWeek]=useState(""),[problem,setProblem]=useState(""),[solution,setSolution]=useState(""),[rows,setRows]=useState([]),[selected,setSelected]=useState(null),[submissions,setSubmissions]=useState([]),[notice,setNotice]=useState("");
- const [grades,setGrades]=useState({}),[savingReview,setSavingReview]=useState(null);
- const [problemQuery,setProblemQuery]=useState(''),[problemOptions,setProblemOptions]=useState([]),[searchError,setSearchError]=useState('');
- useEffect(()=>{let live=true;setSearchError('');setProblemOptions([]);if(problemQuery.trim().length<2)return;const timer=setTimeout(()=>axios.get(API+'/auth/problems/search',{params:{q:problemQuery,limit:20},headers:hdr()}).then(r=>{if(live)setProblemOptions(r.data.problems)}).catch(()=>{if(live)setSearchError(t('Kërkimi dështoi. Ndrysho tekstin për të riprovuar.','Search failed. Change the search text to retry.'))}),250);return()=>{live=false;clearTimeout(timer)}},[problemQuery]);
- const reload=()=>axios.get(API+"/core/weekly/admin/queue",{headers:hdr()}).then(r=>setRows(r.data)).catch(()=>setNotice(t("Sfidat nuk u ngarkuan. Provo përsëri.","Could not load scheduled challenges. Please retry.")));
- useEffect(()=>{reload();},[]);
- const schedule=async e=>{e.preventDefault();try{await axios.post(API+"/core/weekly/admin/schedule",{week_date:week,problem_id:Number(problem),official_solution:solution},{headers:hdr()});setNotice(t("Java u programua me sukses.", "Week scheduled."));reload();}catch(e){setNotice(e.response?.data?.detail||t("Programimi dështoi.", "Scheduling failed."));}};
- const open=async id=>{const version=++requestVersion.current;setSelected(id);setSubmissions([]);setSubmissionsLoading(true);setNotice("");try{const r=await axios.get(API+"/core/weekly/admin/"+id+"/submissions",{headers:hdr()});if(version===requestVersion.current){setSubmissions(r.data);setGrades({});}}catch(e){if(version===requestVersion.current)setNotice(t("Nuk u lexuan zgjidhjet. Provo përsëri.", "Could not load submissions. Try again."));}finally{if(version===requestVersion.current)setSubmissionsLoading(false);}};
- const decide=async(submission,approve)=>{
-  if(savingReview!==null)return;
-  const chosen=grades[submission.id]??submission.score??"",score=Number(chosen);
-  if(approve&&chosen===""){setNotice(t("Zgjidh pikët nga 0 deri në 10.", "Choose a score from 0 to 10."));return;}
-  const version=requestVersion.current;
-  setSavingReview(submission.id);
-  try{
-   await axios.post(API+"/core/weekly/admin/submissions/"+submission.id+"/review",
-    {approve,score:approve?score:null,note:submission.review_note||""},{headers:hdr()});
-   if(version===requestVersion.current)await open(selected);
-  }catch(e){setNotice(e.response?.data?.detail||t("Vendimi nuk u ruajt.", "Review could not be saved."));}
-  finally{setSavingReview(null);}
- };
- const sq=useLanguage().lang==='sq';
- const t=(albanian,english)=>sq?albanian:english;
- const [removing,setRemoving]=useState(null);
- const remove=async id=>{setRemoving(id);try{await axios.delete(API+"/core/weekly/admin/"+id,{headers:hdr()});if(selected===id)setSelected(null);setNotice(t("Java u hoq nga plani.","The week was removed from the plan."));await reload();}catch(e){setNotice(e.response?.data?.detail||t("Java nuk u hoq.","The week could not be removed."));}finally{setRemoving(null);}};
- const [publishing,setPublishing]=useState(false);
- const publish=async()=>{setPublishing(true);try{await axios.post(API+'/core/weekly/admin/'+selected+'/publish',{}, {headers:hdr()});await reload();setNotice(sq?'Rezultatet u publikuan.':'Results published.');}catch(e){setNotice(e.response?.data?.detail||(sq?'Publikimi dështoi.':'Publication failed.'));}finally{setPublishing(false);}};
- const canPublish=rows.find(row=>row.id===selected)?.status==='closed'&&!submissionsLoading&&!submissions.some(s=>s.status==='pending'||(s.status==='approved'&&s.score==null));
- const chosenWeek=rows.find(row=>row.id===selected);
- const canReview=rows.find(row=>row.id===selected)?.status!=="published";
- return <div className="publishing-workspace"><PublishingHeader title={t("Problema e javës", "Weekly challenge")} description={t("Programo sfidën, shqyrto zgjidhjet dhe publiko rezultatet pas vlerësimit.", "Schedule challenges, review submissions and publish results after grading.")} to="/weekly" linkLabel={t("Shiko sfidën publike", "View public challenge")}/><div className="publishing-columns">
- <div><WeeklyImport sq={sq} onScheduled={reload}/>
- <section className="publishing-section"><h2>{t("Programo një javë me dorë", "Schedule one week by hand")}</h2><p className="route-note">{t("Zgjidh një të hënë. Zgjidhjet pranohen nga e hëna në 08:00 deri të dielën në 20:00, sipas orës së Tiranës.", "Choose a Monday. Submissions open at 08:00 and close on Sunday at 20:00, Tirana time.")}</p>
- <form className="publishing-form" onSubmit={schedule}><label>{t("E hëna", "Monday")}<input  required type="date" value={week} onChange={e=>setWeek(e.target.value)}/></label><label>{t("Kërko problemet", "Search problems")}<input value={problemQuery} onChange={e=>{setProblemQuery(e.target.value);setProblem('')}} placeholder={t("Të paktën dy shkronja", "At least two characters")}/></label>
- {searchError&&<p role="alert">{searchError}</p>}<label>{t("Problema", "Problem")}<select  required value={problem} onChange={e=>setProblem(e.target.value)}><option value="">{t("Zgjidh një problem", "Choose a problem")}</option>{problemOptions.map(p=><option key={p.id} value={p.id}>{p.title}, {subjectLabel(p.subject,sq?"sq":"en")}</option>)}</select></label>
- <label>{t("Zgjidhja zyrtare (mbahet private deri në publikimin e rezultateve)", "Official solution (private until results are published)")}<textarea  required rows={6} value={solution} onChange={e=>setSolution(e.target.value)}/></label><button className="route-button" type="submit">{t("Programo publikimin", "Schedule challenge")}</button></form></section></div>
- <section className="publishing-section"><h2>{t("Javët dhe verifikimi i zgjidhjeve", "Weeks and submission review")}</h2><button className="route-button route-button--line" onClick={reload}>{t("Ringarko listën", "Refresh queue")}</button><div className="publishing-queue">{rows.map(r=><button key={r.id} aria-pressed={selected===r.id} onClick={()=>open(r.id)}><span><strong>{r.problem_title||t("Problema","Problem")+" "+r.problem_id}</strong><small>{shortDate(r.week_date,sq?"sq":"en")}, {statusLabel(r.status,sq)}</small></span><span>{t("Figurat dhe zgjidhjet", "Pictures and answers")}</span></button>)}</div></section>
- </div>{selected&&<section className="publishing-section publishing-history"><h2>{chosenWeek?.problem_title||t("Zgjidhjet", "Submissions")}</h2>
- {rows.find(row=>row.id===selected)?.status==='scheduled'&&<div><p>{t("Java nuk është hapur ende. Nëse e heq, problemi i ngarkuar nga skedari fshihet bashkë me të.","This week has not opened. Removing it also deletes a problem that was loaded from the file.")}</p><button type="button" className="route-text-button route-text-button--danger" disabled={removing!==null} onClick={()=>remove(selected)}>{t("Hiqe javën nga plani","Remove this week from the plan")}</button></div>}{chosenWeek&&<WeeklyPictures key={selected} week={chosenWeek} onChange={reload} sq={sq}/>}
- <h3>{t("Zgjidhjet e nxënësve", "Student answers")}</h3>
- {submissionsLoading?<p role="status">{t("Duke ngarkuar…", "Loading…")}</p>:<button className="route-button route-button--line" onClick={()=>open(selected)}>{t("Ringarko zgjidhjet", "Reload submissions")}</button>}{rows.find(row=>row.id===selected)?.status==='closed'&&<div><p>{sq?'Vlerëso të gjitha zgjidhjet përpara publikimit.':'Review all submissions before publishing results.'}</p><button className="route-button" disabled={!canPublish||publishing||savingReview!==null} onClick={publish}>{sq?'Publiko rezultatet':'Publish results'}</button></div>}{submissions.map(s=><article key={s.id}><div className="publishing-actions"><strong>{s.student||t("Nxënësi","Student")+" "+s.student_id}, {statusLabel(s.status,sq)}</strong>{s.score!=null&&<span>{s.score}/10</span>}{canReview&&<div className="publishing-actions">
- <label htmlFor={"score-"+s.id}>{t("Pikët", "Score")}</label><select id={"score-"+s.id}  disabled={savingReview!==null} value={grades[s.id]??s.score??""} onChange={e=>setGrades({...grades,[s.id]:e.target.value})}>
- <option value="">{t("Zgjidh", "Choose")}</option>{Array.from({length:11},(_,index)=><option key={index}>{index}</option>)}</select>
- <button className="route-button" disabled={savingReview!==null} onClick={()=>decide(s,true)}>{t("Ruaj pikët", "Save score")}</button>
- <button className="route-button route-button--line" disabled={savingReview!==null} onClick={()=>decide(s,false)}>{t("Refuzo", "Reject")}</button></div>}</div><div className="publishing-submission"><MathRenderer text={s.answer}/></div><SubmittedFiles files={s.files} sq={sq}/>
- </article>)}</section>}
- {notice&&<p className="publishing-notice" role="status">{notice}</p>}</div>;
-}

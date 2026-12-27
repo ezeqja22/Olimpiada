@@ -17,7 +17,7 @@ from auth.schemas import CompetitionLevel
 from database import get_db
 from models import Problem, User, WeeklyChallenge, WeeklyFile, WeeklySubmission
 from phase1_service import require_staff
-from phase2_service import current_week_date, weekly_bounds
+from phase2_service import current_week_date, weekly_bounds, lock_weekly_schedule, shift_weekly_slot
 from weekly_files import delete_weekly_files
 
 router = APIRouter(prefix="/core/weekly/admin", tags=["weekly"])
@@ -39,6 +39,11 @@ class PreparedProblem(BaseModel):
     year: Optional[int] = Field(default=None, ge=1900, le=2100)
     tags: Optional[str] = Field(default=None, max_length=300)
     week: Optional[date] = None
+
+
+class WeeklyInsert(PreparedProblem):
+    week: date = Field(...)
+    expected_shift_count: Optional[int] = Field(default=None, ge=0)
 
 
 class PreparedFile(BaseModel):
@@ -89,25 +94,54 @@ def plan_weeks(problems, db, now):
     return sorted(plan, key=lambda pair: pair[0]), skipped
 
 
+def add_prepared_week(db, prepared, week, author_id):
+    start, close = weekly_bounds(week)
+    problem = Problem(title=prepared.title, description=prepared.statement, tags=prepared.tags,
+                      subject=prepared.subject, level=prepared.level,
+                      competition_level=prepared.competition_level, year=prepared.year,
+                      author_id=author_id, created_at=start, updated_at=start)
+    db.add(problem)
+    db.flush()
+    challenge = WeeklyChallenge(week_date=week.isoformat(), problem_id=problem.id,
+                                starts_at=start, closes_at=close, official_solution=prepared.solution,
+                                status="scheduled", created_by=author_id, from_file=True)
+    db.add(challenge)
+    return challenge
+
+
+@router.post("/insert")
+def insert_prepared_week(data: WeeklyInsert, user: User = Depends(get_verified_user),
+                         db: Session = Depends(get_db)):
+    """Create a new, hidden problem on a chosen Monday and move only its occupied chain."""
+    require_staff(user)
+    lock_weekly_schedule(db)
+    used = {same_title(row.title) for row in db.query(Problem.title).join(
+        WeeklyChallenge, WeeklyChallenge.problem_id == Problem.id)}
+    if same_title(data.title) in used:
+        raise HTTPException(409, "Një problem me këtë titull është tashmë në plan.")
+    try:
+        shifted = shift_weekly_slot(db, data.week, data.expected_shift_count)
+        challenge = add_prepared_week(db, data, data.week, user.id)
+        db.flush()
+        challenge_id = challenge.id
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(409, "Plani ka ndryshuar. Ringarko javët dhe provo përsëri.")
+    return {"id": challenge_id, "week_date": data.week.isoformat(), "shifted": shifted}
+
+
 @router.post("/import")
 def import_problems(data: PreparedFile, user: User = Depends(get_verified_user), db: Session = Depends(get_db)):
     """Preview or schedule a prepared file. Either every new problem is scheduled or none is."""
     require_staff(user)
+    if not data.preview:
+        lock_weekly_schedule(db)
     plan, skipped = plan_weeks(data.problems, db, datetime.utcnow())
     if not data.preview:
-        for week, prepared in plan:
-            start, close = weekly_bounds(week)
-            # Dated by its Monday, so it enters the feed as new on the day it opens.
-            problem = Problem(title=prepared.title, description=prepared.statement, tags=prepared.tags,
-                              subject=prepared.subject, level=prepared.level,
-                              competition_level=prepared.competition_level, year=prepared.year,
-                              author_id=user.id, created_at=start, updated_at=start)
-            db.add(problem)
-            db.flush()
-            db.add(WeeklyChallenge(week_date=week.isoformat(), problem_id=problem.id, starts_at=start,
-                                   closes_at=close, official_solution=prepared.solution, status="scheduled",
-                                   created_by=user.id, from_file=True))
         try:
+            for week, prepared in plan:
+                add_prepared_week(db, prepared, week, user.id)
             db.commit()
         except IntegrityError:
             db.rollback()
@@ -121,6 +155,7 @@ def import_problems(data: PreparedFile, user: User = Depends(get_verified_user),
 def unschedule_week(challenge_id: int, user: User = Depends(get_verified_user), db: Session = Depends(get_db)):
     """Free a week that has not opened. A problem that came from the file goes with it, still unseen."""
     require_staff(user)
+    lock_weekly_schedule(db)
     challenge = db.query(WeeklyChallenge).filter_by(id=challenge_id).with_for_update().first()
     if not challenge:
         raise HTTPException(404, "Java nuk u gjet.")

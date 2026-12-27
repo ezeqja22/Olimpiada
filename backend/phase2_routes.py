@@ -11,7 +11,8 @@ from models import (User, Problem, Forum, WeeklyChallenge, WeeklySubmission,
                     CourseItem, CourseAttempt, ForumMembership, ProblemImage, WeeklyFile)
 from phase1_service import require_staff, require_feature, is_staff
 from phase2_service import (weekly_bounds, is_teacher_or_staff,
-                            weekly_status, can_enter_forum, add_weekly_submission)
+                            weekly_status, can_enter_forum, add_weekly_submission,
+                            lock_weekly_schedule, shift_weekly_slot)
 from weekly_files import group_files, weekly_pictures
 import file_storage
 
@@ -21,6 +22,8 @@ class WeeklySchedule(BaseModel):
     week_date: date
     problem_id: int = Field(gt=0)
     official_solution: str = Field(min_length=1, max_length=60000)
+    insert: bool = False
+    expected_shift_count: int | None = Field(default=None, ge=0)
 
 class WeeklyAnswer(BaseModel):
     answer: str = Field(min_length=1, max_length=20000)
@@ -138,6 +141,7 @@ def weekly_rankings(week: date | None = None, db: Session = Depends(get_db)):
 def schedule_week(data: WeeklySchedule, user: User = Depends(get_verified_user),
                   db: Session = Depends(get_db)):
     require_staff(user)
+    lock_weekly_schedule(db)
     if data.week_date.weekday() != 0:
         raise HTTPException(422, "Date must be a Monday")
     start, close = weekly_bounds(data.week_date)
@@ -153,29 +157,69 @@ def schedule_week(data: WeeklySchedule, user: User = Depends(get_verified_user),
                                 problem_id=data.problem_id, starts_at=start,
                                 closes_at=close, official_solution=data.official_solution,
                                 status="scheduled", created_by=user.id)
-    db.add(challenge)
     try:
+        shifted = shift_weekly_slot(db, data.week_date, data.expected_shift_count) if data.insert else []
+        db.add(challenge)
         db.commit()
     except IntegrityError:
         db.rollback()
         raise HTTPException(409, "This week already has a challenge")
     db.refresh(challenge)
     return {"id": challenge.id, "week_date": challenge.week_date,
-            "starts_at": challenge.starts_at, "closes_at": challenge.closes_at}
+            "starts_at": challenge.starts_at, "closes_at": challenge.closes_at, "shifted": shifted}
 
 @router.get("/weekly/admin/queue")
-def weekly_admin_queue(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def weekly_admin_queue(compact: bool = False, user: User = Depends(get_current_user),
+                       db: Session = Depends(get_db)):
     require_staff(user)
-    pictures = group_files(db.query(WeeklyFile).filter(WeeklyFile.purpose != "answer").order_by(WeeklyFile.id),
-                           lambda row: (row.challenge_id, row.purpose))
-    return [{"id": c.id, "week_date": c.week_date, "status": weekly_status(c, datetime.utcnow()),
-             "starts_at": c.starts_at, "closes_at": c.closes_at, "problem_id": c.problem_id,
-             "problem_title": title, "official_solution": c.official_solution,
-             "accepts_files": file_storage.is_configured(),
-             "problem_pictures": pictures.get((c.id, "problem"), []),
-             "solution_pictures": pictures.get((c.id, "solution"), [])}
-            for c, title in db.query(WeeklyChallenge, Problem.title).join(Problem, Problem.id == WeeklyChallenge.problem_id)
-            .order_by(WeeklyChallenge.starts_at.desc()).limit(60).all()]
+    now = datetime.utcnow()
+    storage = file_storage.is_configured()
+    # Never silently truncate the calendar: a prepared file can contain 104 weeks.
+    query = db.query(WeeklyChallenge.id, WeeklyChallenge.week_date, WeeklyChallenge.status,
+                     WeeklyChallenge.starts_at, WeeklyChallenge.closes_at, WeeklyChallenge.problem_id,
+                     Problem.title, Problem.subject, Problem.level).join(
+                         Problem, Problem.id == WeeklyChallenge.problem_id)
+    if not compact:
+        query = query.add_columns(WeeklyChallenge.official_solution)
+    pictures = {} if compact else group_files(
+        db.query(WeeklyFile).filter(WeeklyFile.purpose != "answer").order_by(WeeklyFile.id),
+        lambda row: (row.challenge_id, row.purpose))
+    result = []
+    for row in query.order_by(WeeklyChallenge.week_date.asc()).all():
+        item = {"id": row.id, "week_date": row.week_date, "status": weekly_status(row, now),
+                "starts_at": row.starts_at, "closes_at": row.closes_at, "problem_id": row.problem_id,
+                "problem_title": row.title, "subject": row.subject, "level": row.level,
+                "accepts_files": storage}
+        if not compact:
+            item.update(official_solution=row.official_solution,
+                        problem_pictures=pictures.get((row.id, "problem"), []),
+                        solution_pictures=pictures.get((row.id, "solution"), []))
+        result.append(item)
+    return result
+
+
+@router.get("/weekly/admin/{challenge_id}/detail")
+def weekly_admin_detail(challenge_id: int, user: User = Depends(get_verified_user),
+                        db: Session = Depends(get_db)):
+    """The full problem and official solution, staff-only even before publication."""
+    require_staff(user)
+    challenge = db.get(WeeklyChallenge, challenge_id)
+    if not challenge:
+        raise HTTPException(404, "Challenge not found")
+    problem = db.get(Problem, challenge.problem_id)
+    if not problem:
+        raise HTTPException(404, "Problem not found")
+    return {"id": challenge.id, "week_date": challenge.week_date,
+            "status": weekly_status(challenge, datetime.utcnow()),
+            "starts_at": challenge.starts_at, "closes_at": challenge.closes_at,
+            "problem_id": problem.id, "problem_title": problem.title,
+            "problem": {**shown_problem(problem, challenge, db),
+                        "subject": problem.subject, "level": problem.level, "tags": problem.tags},
+            "official_solution": challenge.official_solution,
+            "accepts_files": file_storage.is_configured(),
+            "problem_pictures": weekly_pictures(db, challenge.id, "problem"),
+            "solution_pictures": weekly_pictures(db, challenge.id, "solution")}
+
 
 @router.post("/weekly/{challenge_id}/submit")
 def submit_weekly(challenge_id: int, data: WeeklyAnswer, user: User = Depends(get_verified_user),
