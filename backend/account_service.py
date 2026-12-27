@@ -60,7 +60,6 @@ def anonymize_account(user, db):
     user.email = f"deleted_{user.id}@example.com"
     user.password_hash = hash_password(secrets.token_urlsafe(48))
     user.bio = None
-    user.account_kind = None
     user.student_school = None
     user.student_grade = None
     user.student_city = None

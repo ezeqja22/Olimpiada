@@ -11,7 +11,7 @@ vi.mock('./components/Layout',()=>({default:({children})=><main>{children}</main
 const invitation={student:'anna',student_id:2,email:'mum@example.org',status:'pending',expired:false,has_account:false};
 const open=()=>render(<MemoryRouter initialEntries={['/parent-invitation#5.key']}><ParentInvitation/></MemoryRouter>);
 beforeEach(()=>vi.clearAllMocks());
-test('opening the invitation answers nothing; accepting offers an account and a way to stop',async()=>{
+test('opening the invitation answers nothing; accepting requires no account and offers a way to stop',async()=>{
  axios.post.mockResolvedValueOnce({data:invitation}).mockResolvedValueOnce({data:{...invitation,status:'approved'}});
  open();
  const accept=await screen.findByRole('button',{name:'Accept the invitation'});
@@ -20,7 +20,8 @@ test('opening the invitation answers nothing; accepting offers an account and a 
  fireEvent.click(accept);
  await screen.findByRole('heading',{name:'You now follow anna'});
  expect(axios.post).toHaveBeenLastCalledWith(expect.stringContaining('/parent-invitations/answer'),{token:'5.key',accept:true});
- expect(screen.getByRole('link',{name:'Create an account'})).toHaveAttribute('href','/signup');
+ expect(screen.queryByRole('link',{name:'Create an account'})).not.toBeInTheDocument();
+ expect(screen.getByText(/You do not need an account/)).toBeInTheDocument();
  expect(screen.getByRole('button',{name:'Stop the reports'})).toBeEnabled();
 });
 test('a removed invitation and a failed connection are told apart',async()=>{

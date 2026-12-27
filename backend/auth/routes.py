@@ -526,6 +526,9 @@ def register(req: RegisterRequest, db: Session = Depends(get_db)):
     if not get_settings_service(db).get_boolean("registration_enabled", True):
         raise HTTPException(status_code=403, detail="Registration is currently closed")
 
+    if req.parent_email.strip().lower() == req.email.strip().lower():
+        raise HTTPException(422, "Enter your parent's email, not your own")
+
     username = clean_username(req.username)
     validate_new_password(req.password, db)
 
@@ -554,7 +557,7 @@ def register(req: RegisterRequest, db: Session = Depends(get_db)):
         verification_code=verification_code,
         verification_expires=email_service.get_verification_expiry(),
         marketing_emails=req.marketing_emails,
-        account_kind=req.account_kind,
+        role="student",  # The only public sign-up role. Teacher access requires staff approval.
         student_school=req.student_school,
         student_grade=req.student_grade,
         student_city=req.student_city,
@@ -575,8 +578,7 @@ def register(req: RegisterRequest, db: Session = Depends(get_db)):
         in_app_comments=True,
         in_app_follows=True
     ))
-    if req.parent_email:
-        prepare_invitation(db, user, req.parent_email)
+    prepare_invitation(db, user, req.parent_email)
     db.commit()
 
     # Send the email after committing, so a slow mail server does not hold the transaction.
@@ -1157,7 +1159,6 @@ def get_user_profile(
             "email": current_user.email,
             "bio": current_user.bio,
             "profile_picture": profile_picture,
-            "account_kind": current_user.account_kind,
             "student_school": current_user.student_school,
             "student_grade": current_user.student_grade,
             "student_city": current_user.student_city,
@@ -1198,7 +1199,7 @@ def get_user_profile(
 @router.put("/user/education", response_model=EducationDetails)
 def update_education_details(data: EducationDetails, db: Session = Depends(get_db),
                              current_user: User = Depends(get_verified_user)):
-    # Self-description never changes the actual member/staff role.
+    # Allow the owner to update private school details, never the member/staff role.
     for field, value in data.model_dump().items():
         setattr(current_user, field, value)
     db.commit()

@@ -1,7 +1,7 @@
 import {loginIntent} from "./navigation";
 import React,{useEffect,useState} from "react";
 import axios from "axios";
-import {Link,useLocation} from "react-router-dom";
+import {Link} from "react-router-dom";
 import {useAuth} from "./context/AuthContext";
 import MathRenderer from "./MathRenderer";
 import {useLanguage} from "./context/LanguageContext";
@@ -24,8 +24,6 @@ const clock=(s,sq)=>{
 };
 export default function WeeklyPage(){
  const {lang}=useLanguage(),sq=lang==="sq";
- const {hash}=useLocation();
- useEffect(()=>{if(hash==="#weekly-rankings")document.getElementById("weekly-rankings")?.scrollIntoView?.({block:"start"});},[hash]);
  const {currentUser}=useAuth(),[challenge,setChallenge]=useState(null),[answer,setAnswer]=useState(""),[notice,setNotice]=useState("");
  const [sending,setSending]=useState(false),[files,setFiles]=useState([]);
  const rankings=useWeeklyRankings(`${challenge?.id}-${challenge?.status}`);
@@ -62,7 +60,7 @@ export default function WeeklyPage(){
    </div>
    <aside className="route-aside">
     <section><h2>{sq?"Afati":"Deadline"}</h2><p>{challenge?.closes_at?clock(challenge.closes_at,sq):(sq?"E diel, ora 20:00":"Sunday, 20:00")}</p><p className="route-note">{sq?"Sipas orës së Shqipërisë":"Albanian time"}</p></section>
-    <div id="weekly-rankings"><WeeklyRankings rankings={rankings} lang={lang} me={currentUser?.username}/></div>
+    <WeeklyRankings rankings={rankings} lang={lang} me={currentUser?.username}/>
    </aside>
   </div>
  </main>;

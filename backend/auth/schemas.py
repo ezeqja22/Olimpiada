@@ -1,9 +1,8 @@
-from pydantic import BaseModel, EmailStr, Field, field_validator, model_validator
+from pydantic import BaseModel, EmailStr, Field, field_validator
 from typing import Literal, Optional, List
 from datetime import datetime
 
 class EducationDetails(BaseModel):
-    account_kind: Optional[Literal["student", "parent", "teacher", "other"]] = None
     student_school: Optional[str] = Field(default=None, max_length=160)
     student_grade: Optional[int] = Field(default=None, ge=1, le=12)
     student_city: Optional[str] = Field(default=None, max_length=100)
@@ -13,14 +12,6 @@ class EducationDetails(BaseModel):
     def clean_education_text(cls, value):
         return (value.strip() or None) if isinstance(value, str) else value
 
-    @model_validator(mode="after")
-    def student_only(self):
-        if self.account_kind != "student" and any(
-            value is not None for value in (self.student_school, self.student_grade, self.student_city)
-        ):
-            raise ValueError("School, grade and city are for student profiles.")
-        return self
-
 
 class RegisterRequest(EducationDetails):
     username: str = Field(min_length=2, max_length=50)
@@ -28,12 +19,9 @@ class RegisterRequest(EducationDetails):
     password: str
     email_notifications: bool = False  # Default to False, user opts in
     marketing_emails: bool = False    # Default to False, user opts in
-    parent_email: Optional[EmailStr] = None  # Invited once the student's own email is confirmed
+    # Required for every new ordinary account; the parent follows via email, not an account.
+    parent_email: EmailStr = Field(max_length=254)
 
-    @field_validator("parent_email", mode="before")
-    @classmethod
-    def empty_parent_email(cls, value):
-        return value or None
 
 class LoginRequest(BaseModel):
     email: EmailStr

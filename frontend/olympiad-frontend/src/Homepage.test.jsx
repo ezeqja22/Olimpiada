@@ -19,11 +19,11 @@ test('homepage has real learning destinations and no founder section', async () 
   expect(screen.getByRole('link', {name: 'Fillo mësimin'})).toHaveAttribute('href', '/learning');
   expect(screen.getByRole('link', {name: 'Matematikë'})).toHaveAttribute('href', '/subject/mathematics');
   expect(screen.getByRole('link', {name:'Vizito SPARK Education'})).toHaveAttribute('href','https://sparkeducation.al/');
-  expect(screen.getByRole('heading',{name:'Çfarë po ndodh në Olimpiada.al?'})).toBeInTheDocument();
+  expect(screen.queryByRole('heading',{name:'Çfarë po ndodh në Olimpiada.al?'})).not.toBeInTheDocument();
   expect(screen.queryByText('Klevisa Zeqja')).not.toBeInTheDocument();
   expect(screen.queryByText('Enio Zeqja')).not.toBeInTheDocument();
   expect(SITE_SECTIONS.some(s => s.key.startsWith('home_founder'))).toBe(false);
-  await waitFor(() => expect(axios.get).toHaveBeenCalledTimes(6));
+  await waitFor(() => expect(axios.get).toHaveBeenCalledTimes(2));
 });
 test('saved bilingual CMS copy, images and CTA destination override defaults', async () => {
   axios.get.mockImplementation(url => Promise.resolve({data: url.endsWith('/content') ? {
@@ -42,7 +42,7 @@ test('saved bilingual CMS copy, images and CTA destination override defaults', a
 test('content service failure leaves usable navigation and default content', async () => {
   axios.get.mockRejectedValue(new Error('offline'));
   mount();
-  await waitFor(() => expect(axios.get).toHaveBeenCalledTimes(6));
+  await waitFor(() => expect(axios.get).toHaveBeenCalledTimes(2));
   expect(screen.getByRole('heading', {level:1})).toHaveTextContent('Probleme, zgjidhje dhe diskutime.');
   expect(screen.getByRole('link', {name:/Kontakto suportin/})).toHaveAttribute('href','/support');
 });

@@ -4,7 +4,6 @@ import { Link, useLocation } from "react-router-dom";
 import AuthPage from "./components/AuthPage";
 import { useLanguage } from "./context/LanguageContext";
 import { useAuth } from "./context/AuthContext";
-import { loginIntent } from "./navigation";
 import { accountError } from "./accountText";
 import { API } from "./catalogue";
 
@@ -44,17 +43,15 @@ export default function ParentInvitation() {
       : <p role="status">{t("Duke ngarkuar…", "Loading…")}</p>}
   </AuthPage>;
 
-  const { student, student_id: studentId, email, status, expired, has_account: hasAccount } = invitation;
+  const { student, student_id: studentId, email, status, expired } = invitation;
   const problem = error && <p role="alert" className="route-error">{error}</p>;
   if (status === "approved") {
     const progress = `/progress/${studentId}`;
     const signedIn = currentUser?.email?.toLowerCase() === email;
     return <AuthPage title={t(`Tani ndjek progresin e ${student}`, `You now follow ${student}`)}>
       <p role="status">{t("Raportet do të vijnë te", "Reports will arrive at")} <strong>{email}</strong>.</p>
-      {hasAccount || signedIn
-        ? <Link className="route-button" to={signedIn ? progress : "/login"} state={signedIn ? null : loginIntent(progress)}>{signedIn ? t("Shiko rezultatet", "See the results") : t("Hyr për të parë rezultatet", "Sign in to see the results")}</Link>
-        : <><p>{t("Me një llogari sheh në çdo kohë pikët dhe komentet e mësuesve.", "With an account you can see scores and teachers' comments at any time.")}</p>
-          <Link className="route-button" to="/signup" state={{ email, ...loginIntent(progress) }}>{t("Krijo llogari", "Create an account")}</Link></>}
+      <p>{t("Nuk të duhet një llogari. Do të marrësh raportet e progresit me email.", "You do not need an account. You will receive progress reports by email.")}</p>
+      {signedIn && <Link className="route-button" to={progress}>{t("Shiko rezultatet", "See the results")}</Link>}
       <div className="auth-links"><button type="button" className="route-text-button route-text-button--danger" disabled={busy} onClick={() => answer(false)}>{t("Ndalo raportet", "Stop the reports")}</button></div>
       {problem}
     </AuthPage>;
@@ -69,7 +66,7 @@ export default function ParentInvitation() {
   </AuthPage>;
   return <AuthPage title={t(`${student} të fton si prind`, `${student} invites you as a parent`)} intro={t("Olimpiada është platforma shqiptare për olimpiadat shkencore.", "Olimpiada is the Albanian platform for science olympiads.")}>
     <div className="route-form">
-      <p className="auth-note">{t("Nëse pranon, do të marrësh raporte me email dhe mund të shohësh pikët e detyrave, testeve dhe sfidës së javës. Mund t’i ndalosh kur të duash.", "If you accept, you will receive reports by email and can see scores for homework, tests and the weekly challenge. You can stop at any time.")}</p>
+      <p className="auth-note">{t("Nëse pranon, do të marrësh raporte me email për detyrat, testet dhe sfidën e javës. Nuk të duhet llogari dhe mund t’i ndalosh kur të duash.", "If you accept, you will receive progress reports by email for homework, tests and the weekly challenge. You do not need an account and can stop at any time.")}</p>
       {problem}
       <button type="button" className="route-button" disabled={busy} onClick={() => answer(true)}>{t("Prano ftesën", "Accept the invitation")}</button>
       <button type="button" className="route-button route-button--line" disabled={busy} onClick={() => answer(false)}>{t("Refuzo", "Decline")}</button>

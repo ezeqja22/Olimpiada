@@ -15,8 +15,7 @@ class User(Base):
     role = Column(String, default="student")  # 'admin', 'moderator', 'user'
     preferred_language = Column(String(2), nullable=False, default="sq")
     bio = Column(String, nullable=True)
-    # Private onboarding details. This is self-described purpose, never authorization.
-    account_kind = Column(String(20), nullable=True)
+    # Private school details, never used for authorization.
     student_school = Column(String(160), nullable=True)
     student_grade = Column(Integer, nullable=True)
     student_city = Column(String(100), nullable=True)

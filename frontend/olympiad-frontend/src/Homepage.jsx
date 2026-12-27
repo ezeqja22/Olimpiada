@@ -15,7 +15,6 @@ import departure from "./assets/journey/departure.webp";
 import friends from "./assets/journey/friends.webp";
 import stage from "./assets/journey/stage.webp";
 import "./HomepageRoute.css";
-import HomepageHighlights from "./HomepageHighlights";
 import sparkLogo from "./assets/spark-logo.webp";
 
 const MemberHome = lazy(() => import("./MemberHome"));
@@ -103,7 +102,6 @@ function VisitorHome() {
         <h2 id="subjects-title">{sq ? "Zgjidh lëndën" : "Choose a subject"}</h2>
         <nav aria-labelledby="subjects-title">{subjects.map(subject => <Link to={subjectPath(subject)} key={subject}>{subjectLabel(subject, lang)}</Link>)}</nav>
       </div></section>
-      <HomepageHighlights />
       <div className="route">
         {TRAILS.map(trail => <Trail key={trail.name} {...trail} />)}
         <span className="route-torch" aria-hidden="true"><svg viewBox="0 0 24 24"><TorchMark /></svg></span>

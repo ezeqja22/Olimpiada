@@ -1,10 +1,9 @@
 import React from "react";
 import {test,expect,vi,beforeEach} from "vitest";
-import {render,screen,fireEvent,within} from "@testing-library/react";
+import {render,screen,fireEvent} from "@testing-library/react";
 import {MemoryRouter,Routes,Route,useLocation} from "react-router-dom";
 import axios from "axios";
 import PublicProblem from "./PublicProblem";
-import HomepageHighlights from "./HomepageHighlights";
 import {educationPayload} from "./EducationFields";
 import {rememberSignupPhoto,takeSignupPhoto,validSignupPhoto} from "./signupPhoto";
 
@@ -22,19 +21,9 @@ test("visitors see a public statement, and signing in preserves the problem dest
  fireEvent.click(screen.getByRole("link",{name:"Sign in to solve"}));
  expect(screen.getByText("Return to /problem/4")).toBeInTheDocument();
 });
-test("homepage highlights use published catalogue data and actionable navigation",async()=>{
- axios.get.mockImplementation(url=>Promise.resolve({data:url.endsWith("/weekly")?{challenge:{status:"open",problem:{title:"Sample weekly"}}}:url.endsWith("/olympiads")?[{id:1},{id:2}]:url.endsWith("/library")?[{id:81,title:"Sample book",subject:"Mathematics"}]:{weeks:["2026-12-14"]}}));
- render(<MemoryRouter><HomepageHighlights/></MemoryRouter>);
- expect(await screen.findByRole("heading",{name:"Sample weekly"})).toBeInTheDocument();
- expect(await screen.findByRole("heading",{name:"Guides to 2 olympiads"})).toBeInTheDocument();
- expect(await screen.findByRole("heading",{name:"Sample book"})).toBeInTheDocument();
- expect(screen.getByRole("link",{name:"Explore resources"})).toHaveAttribute("href","/library/81");
- expect(await screen.findByRole("heading",{name:"Week of 14 Dec 2026"})).toBeInTheDocument();
- expect(screen.getByRole("link",{name:"View results"})).toHaveAttribute("href","/weekly#weekly-rankings");
-});
-test("education payload clears irrelevant student fields and a pending photo stays tied to its email",()=>{
- expect(educationPayload({account_kind:"student",student_school:"  Test school  ",student_grade:"9",student_city:" Tirana "})).toEqual({account_kind:"student",student_school:"Test school",student_grade:9,student_city:"Tirana"});
- expect(educationPayload({account_kind:"parent",student_school:"Test school",student_grade:"9",student_city:"Tirana"})).toEqual({account_kind:"parent",student_school:null,student_grade:null,student_city:null});
+test("education payload includes only private school fields and a pending photo stays tied to its email",()=>{
+ expect(educationPayload({student_school:"  Test school  ",student_grade:"9",student_city:" Tirana "})).toEqual({student_school:"Test school",student_grade:9,student_city:"Tirana"});
+ expect(educationPayload({student_school:"",student_grade:"",student_city:""})).toEqual({student_school:null,student_grade:null,student_city:null});
  const photo=new File(["image"],"avatar.webp",{type:"image/webp"});
  expect(validSignupPhoto(photo)).toBe(true);
  expect(validSignupPhoto(new File(["unsafe"],"x.html",{type:"text/html"}))).toBe(false);

@@ -161,7 +161,7 @@ class PrivacyTests(ApiTest):
 class AccountTests(ApiTest):
     def test_codes_are_never_returned_and_guessing_is_limited(self):
         name = "n" + uuid.uuid4().hex[:12]
-        body = {"username": name, "email": f"{name}@example.org", "password": PASSWORD}
+        body = {"username": name, "email": f"{name}@example.org", "password": PASSWORD, "parent_email": f"parent-{name}@example.org"}
         answer = self.call("POST", "/auth/register", json=body)
         user = self.db.query(models.User).filter_by(username=name).one()
         code = user.verification_code
@@ -212,7 +212,7 @@ class AccountTests(ApiTest):
     def test_sign_ups_can_be_closed(self):
         self.setting("registration_enabled", "false")
         self.call("POST", "/auth/register", expect=403,
-                  json={"username": "late" + uuid.uuid4().hex[:6], "email": "late@example.org", "password": PASSWORD})
+                  json={"username": "late" + uuid.uuid4().hex[:6], "email": "late@example.org", "password": PASSWORD, "parent_email": "parent@example.org"})
 
     def test_deleted_account_keeps_contributions_without_the_person(self):
         author, reader = self.user(), self.user()

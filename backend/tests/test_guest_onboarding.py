@@ -7,7 +7,7 @@ from unittest.mock import patch
 from fastapi.testclient import TestClient
 from database import SessionLocal, engine
 from main import app
-from models import Base, User, Problem, WeeklyChallenge, Forum
+from models import Base, User, Problem, WeeklyChallenge, Forum, ParentStudentLink
 from auth.utils import create_jwt
 from account_service import anonymize_account
 
@@ -61,7 +61,7 @@ class GuestOnboardingTests(unittest.TestCase):
     def test_private_school_data_registration_edits_and_erasure(self):
         n=next(ids)
         payload={"username":f"education{n}","email":f"education{n}@example.org","password":"Test-password-123!",
-                 "account_kind":"student","student_school":"  Example school  ","student_grade":9,"student_city":"Durres","role":"admin"}
+                 "parent_email":"testparent@example.org","student_school":"  Example school  ","student_grade":9,"student_city":"Durres","role":"teacher","is_superuser":True}
         with patch("auth.routes.email_service.send_verification_email", return_value=True):
             result=self.client.post("/auth/register",json=payload)
         self.assertEqual(result.status_code,200,result.text)
@@ -69,6 +69,12 @@ class GuestOnboardingTests(unittest.TestCase):
         self.assertEqual(user.student_school,"Example school")
         self.assertEqual(user.student_grade,9)
         self.assertEqual(user.role,"student")
+        self.assertFalse(user.is_superuser)
+        link=self.db.query(ParentStudentLink).filter_by(student_id=user.id).one()
+        self.assertEqual(link.parent_email,"testparent@example.org")
+        self.assertIsNone(link.parent_id)
+        self.assertEqual(link.status,"pending")
+        self.assertIsNone(link.email_sent_at)
         user.is_verified=True;self.db.commit()
         headers=self.headers(user)
         details=self.client.get("/auth/me",headers=headers).json()
@@ -78,20 +84,26 @@ class GuestOnboardingTests(unittest.TestCase):
         self.assertEqual(public.status_code,200,public.text)
         self.assertNotIn("student_school",public.text)
         self.assertNotIn("Durres",public.text)
-        self.assertIn(self.client.put("/auth/user/education",json={"account_kind":"other"}).status_code,(401,403))
-        edited=self.client.put("/auth/user/education",headers=headers,json={"account_kind":"parent"})
+        self.assertNotIn("testparent@example.org",public.text)
+        self.assertIn(self.client.put("/auth/user/education",json={"student_city":"Other city"}).status_code,(401,403))
+        edited=self.client.put("/auth/user/education",headers=headers,json={"student_city":"New city","role":"teacher","is_superuser":True})
         self.assertEqual(edited.status_code,200,edited.text)
         self.db.expire_all();self.assertIsNone(user.student_school)
         self.assertEqual(user.role,"student")
-        user.student_city="Test city";user.account_kind="student";self.db.commit()
+        self.assertFalse(user.is_superuser)
+        self.assertEqual(user.student_city,"New city")
         anonymize_account(user,self.db);self.db.commit()
-        self.assertIsNone(user.student_city);self.assertIsNone(user.account_kind)
+        self.assertIsNone(user.student_city);self.assertIsNone(user.student_grade)
 
-    def test_legacy_signup_and_invalid_education(self):
+    def test_parent_email_required_and_school_details_optional(self):
         n=next(ids)
-        body={"username":f"legacy{n}","email":f"legacy{n}@example.org","password":"Test-password-123!"}
+        body={"username":f"ordinary{n}","email":f"ordinary{n}@example.org","password":"Test-password-123!"}
+        self.assertEqual(self.client.post("/auth/register",json=body).status_code,422)
+        for invalid in ("", None, "not-an-email", body["email"].upper()):
+            self.assertEqual(self.client.post("/auth/register",json={**body,"parent_email":invalid}).status_code,422)
+        self.assertIsNone(self.db.query(User).filter_by(email=body["email"]).first())
+        body["parent_email"]="other-parent@example.org"
         with patch("auth.routes.email_service.send_verification_email",return_value=True):
             self.assertEqual(self.client.post("/auth/register",json=body).status_code,200)
-        bad={**body,"username":"badstudent","email":"badstudent@example.org","account_kind":"student","student_grade":13}
+        bad={**body,"username":"badstudent","email":"badstudent@example.org","student_grade":13}
         self.assertEqual(self.client.post("/auth/register",json=bad).status_code,422)
-        self.assertEqual(self.client.post("/auth/register",json={**bad,"student_grade":9,"account_kind":"other"}).status_code,422)
