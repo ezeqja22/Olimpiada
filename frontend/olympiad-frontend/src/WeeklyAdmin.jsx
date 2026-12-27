@@ -148,7 +148,7 @@ function CalendarList({rows, selected, onSelect, onReload, loading, error, sq}) 
     (!search.trim() || [row.problem_title, row.week_date, row.level, row.subject].join(" ").toLocaleLowerCase().includes(search.trim().toLocaleLowerCase())));
   const sections = [];
   for (const row of matching) {
-    const month = row.week_date.slice(0, 7);
+    const month = String(row.week_date || "").slice(0, 7);
     if (sections.at(-1)?.month !== month) sections.push({month, rows: []});
     sections.at(-1).rows.push(row);
   }
@@ -170,9 +170,9 @@ function CalendarList({rows, selected, onSelect, onReload, loading, error, sq}) 
     {!loading && !error && !matching.length && <p className="route-note">{t("Nuk ka problema për këtë përzgjedhje.", "No problems match this selection.")}</p>}
     <div className="weekly-admin-list">
       {sections.map(({month, rows: list}) => <div key={month} className="weekly-admin-month">
-        <h3>{monthYear(new Date(calendarDate(month + "-01")), lang)}</h3>
+        <h3>{Number.isNaN(Date.parse(calendarDate(month + "-01"))) ? t("Pa datë", "Undated") : monthYear(new Date(calendarDate(month + "-01")), lang)}</h3>
         {list.map((row) => <button key={row.id} className="weekly-admin-row" type="button" aria-pressed={selected === row.id} onClick={() => onSelect(row.id)}>
-          <time dateTime={row.week_date}>{shortDate(calendarDate(row.week_date), lang)}</time>
+          <time dateTime={row.week_date}>{shortDate(calendarDate(row.week_date), lang) || t("Pa datë", "Undated")}</time>
           <span className="weekly-admin-row-title"><strong><MathRenderer text={row.problem_title || t("Problema ", "Problem ") + row.problem_id}/></strong>
             <small>{[row.subject && subjectLabel(row.subject, lang), row.level].filter(Boolean).join(" · ")}</small></span>
           <span className="weekly-admin-status">{statusLabel(row.status, sq)}<span aria-hidden="true"> ›</span></span>

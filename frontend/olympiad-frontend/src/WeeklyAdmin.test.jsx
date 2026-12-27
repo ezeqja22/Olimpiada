@@ -1,6 +1,6 @@
 import React from "react";
 import {afterEach, beforeEach, expect, test, vi} from "vitest";
-import {cleanup, fireEvent, render, screen, waitFor, within} from "@testing-library/react";
+import {cleanup, fireEvent, render, screen, waitFor} from "@testing-library/react";
 import {MemoryRouter} from "react-router-dom";
 import axios from "axios";
 import WeeklyAdmin from "./WeeklyAdmin";
@@ -44,8 +44,14 @@ test("adding to an occupied date submits the expected number of shifted weeks",a
   fireEvent.change(screen.getByLabelText("Teksti i problemës"),{target:{value:"Find $x$."}});
   fireEvent.change(screen.getByLabelText(/Zgjidhja zyrtare \(private/),{target:{value:"$x=1$"}});
   expect(screen.getByText("Data është e zënë")).toBeTruthy();
-  axios.post.mockResolvedValue({data:{id:4,shifted:rows}});
+  axios.post.mockImplementation(async () => {
+    rows.forEach((row) => {row.week_date = addWeek(row.week_date);});
+    rows.unshift({id:4, week_date:addWeek(rows[0].week_date,-1), status:"scheduled", problem_title:"A new problem"});
+    return {data:{id:4,shifted:rows.slice(1)}};
+  });
+  const insertedDate = rows[0].week_date;
   fireEvent.submit(view.container.querySelector(".weekly-admin-planner form"));
   await waitFor(() => expect(axios.post).toHaveBeenCalledWith(expect.stringContaining("/admin/insert"),
-    expect.objectContaining({week:rows[0].week_date, title:"A new problem", expected_shift_count:3}),expect.any(Object)));
+    expect.objectContaining({week:insertedDate, title:"A new problem", expected_shift_count:3}),expect.any(Object)));
+  await screen.findByText("Problema u programua; 3 javë u zhvendosën pa ndryshuar rendin.");
 });
