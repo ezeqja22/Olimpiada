@@ -1,10 +1,10 @@
-import React, { useEffect, useState } from "react";
-import axios from "axios";
+import React, { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useAuth } from "./context/AuthContext";
 import { useLanguage } from "./context/LanguageContext";
 import { loginIntent } from "./navigation";
-import { API, authHeaders, CatalogueState, textKey, useCatalogue } from "./catalogue";
+import { CatalogueState, textKey, useCatalogue } from "./catalogue";
+import BookReader from "./BookReader";
 import SitePageIntro from "./components/SitePageIntro";
 import "./Library.css";
 
@@ -16,74 +16,10 @@ const details = (doc, sq) => [kinds[doc.kind]?.[sq ? 0 : 1], doc.subject, doc.di
 
 function Reader({ doc, sq }) {
   const { currentUser, authLoading } = useAuth();
-  const [page, setPage] = useState(1);
-  const [image, setImage] = useState(null);
-  const [error, setError] = useState("");
-  const [downloadError, setDownloadError] = useState("");
-  const [downloading, setDownloading] = useState(false);
-  const [retry, setRetry] = useState(0);
-  const [zoom, setZoom] = useState(1);
-
-  useEffect(() => {
-    if (!currentUser || !doc.available) return undefined;
-    const controller = new AbortController();
-    let objectUrl;
-    setImage(null);
-    setError("");
-    axios.get(API + "/core/library/" + doc.id + "/pages/" + page, {
-      headers: authHeaders(), responseType: "blob", signal: controller.signal,
-    }).then(({ data }) => {
-      if (controller.signal.aborted) return;
-      objectUrl = URL.createObjectURL(data);
-      setImage(objectUrl);
-    }).catch(() => {
-      if (!controller.signal.aborted) setError(sq ? "Faqja nuk u hap." : "The page failed to load.");
-    });
-    return () => {
-      controller.abort();
-      if (objectUrl) URL.revokeObjectURL(objectUrl);
-    };
-  }, [currentUser, doc.id, doc.available, page, retry, sq]);
-
-  async function download() {
-    setDownloading(true);
-    setDownloadError("");
-    try {
-      const { data } = await axios.get(API + "/core/library/" + doc.id + "/download", { headers: authHeaders(), responseType: "blob" });
-      const link = document.createElement("a");
-      link.href = URL.createObjectURL(data);
-      link.download = "olimpiada-material-" + doc.id + ".pdf";
-      document.body.append(link);
-      link.click();
-      link.remove();
-      setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-    } catch {
-      setDownloadError(sq ? "Shkarkimi dështoi. Provo përsëri." : "Download failed. Please try again.");
-    } finally {
-      setDownloading(false);
-    }
-  }
-
   if (!doc.available) return <p className="route-note">{sq ? "PDF-ja ende nuk është gati." : "The PDF is not available yet."}</p>;
   if (authLoading) return <p role="status">{sq ? "Duke ngarkuar…" : "Loading…"}</p>;
   if (!currentUser) return <Link className="route-button" to="/login" state={loginIntent("/library/" + doc.id)}>{sq ? "Hyr për të lexuar" : "Sign in to read"}</Link>;
-  return <section className="reader" aria-label={sq ? "Lexuesi" : "Reader"}>
-    <div className="reader-tools">
-      <button type="button" className="route-text-button" aria-label={sq ? "Faqja e mëparshme" : "Previous page"} disabled={page === 1} onClick={() => setPage(page - 1)}>{sq ? "Mbrapa" : "Previous"}</button>
-      <label>{sq ? "Faqja" : "Page"} <select value={page} onChange={(event) => setPage(Number(event.target.value))}>
-        {Array.from({ length: doc.page_count }, (_, index) => <option key={index} value={index + 1}>{index + 1}</option>)}
-      </select> {sq ? "nga" : "of"} {doc.page_count}</label>
-      <button type="button" className="route-text-button" aria-label={sq ? "Faqja tjetër" : "Next page"} disabled={page >= doc.page_count} onClick={() => setPage(page + 1)}>{sq ? "Përpara" : "Next"}</button>
-      <label className="reader-zoom">{sq ? "Zmadhimi" : "Zoom"} <select value={zoom} onChange={(event) => setZoom(Number(event.target.value))}>
-        <option value={1}>{sq ? "Sa gjerësia" : "Fit width"}</option><option value={1.5}>150%</option><option value={2}>200%</option><option value={3}>300%</option>
-      </select></label>
-      {doc.kind === "training" && <button type="button" className="route-button route-button--line" disabled={downloading} onClick={download}>{sq ? "Shkarko PDF" : "Download PDF"}</button>}
-    </div>
-    {downloadError && <p role="alert">{downloadError}</p>}
-    {error ? <p role="alert">{error} <button type="button" className="route-text-button" onClick={() => setRetry((value) => value + 1)}>{sq ? "Riprovo" : "Retry"}</button></p>
-      : image ? <div className="reader-viewport" tabIndex={0} aria-label={sq ? "Faqja e dokumentit; lëviz për të lexuar" : "Document page; scroll to read"}><img src={image} style={{ width: `${zoom * 100}%`, maxWidth: `${zoom * 800}px` }} alt={(sq ? "Faqja " : "Page ") + page + ", " + doc.title} /></div>
-        : <p role="status">{sq ? "Duke ngarkuar faqen…" : "Loading page…"}</p>}
-  </section>;
+  return <BookReader key={doc.id + ":" + currentUser.id} doc={doc} sq={sq} />;
 }
 
 function Book({ doc }) {
@@ -159,3 +95,4 @@ export default function Library() {
     </>}
   </main>;
 }
+
