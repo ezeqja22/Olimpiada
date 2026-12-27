@@ -7,11 +7,12 @@ const blob = page => new Blob([String(page)], { type: "image/jpeg" });
 describe("private reader page cache", () => {
   it("deduplicates an in-flight prefetch and navigation to the same page", async () => {
     let calls = 0;
-    const pages = createReaderPages(async page => { calls++; return blob(page); });
+    const expected = blob(2);
+    const pages = createReaderPages(async page => { calls++; assert.equal(page, 2); return expected; });
     const prefetch = pages.load(2);
     assert.strictEqual(pages.load(2), prefetch);
-    assert.equal(await (await prefetch).text(), "2");
-    assert.equal(await (await pages.load(2)).text(), "2");
+    assert.strictEqual(await prefetch, expected);
+    assert.strictEqual(await pages.load(2), expected);
     assert.equal(calls, 1);
   });
 
