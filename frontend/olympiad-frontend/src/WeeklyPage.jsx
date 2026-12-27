@@ -1,7 +1,7 @@
 import {loginIntent} from "./navigation";
 import React,{useEffect,useState} from "react";
 import axios from "axios";
-import {Link} from "react-router-dom";
+import {Link,useLocation} from "react-router-dom";
 import {useAuth} from "./context/AuthContext";
 import MathRenderer from "./MathRenderer";
 import {useLanguage} from "./context/LanguageContext";
@@ -24,6 +24,8 @@ const clock=(s,sq)=>{
 };
 export default function WeeklyPage(){
  const {lang}=useLanguage(),sq=lang==="sq";
+ const {hash}=useLocation();
+ useEffect(()=>{if(hash==="#weekly-rankings")document.getElementById("weekly-rankings")?.scrollIntoView?.({block:"start"});},[hash]);
  const {currentUser}=useAuth(),[challenge,setChallenge]=useState(null),[answer,setAnswer]=useState(""),[notice,setNotice]=useState("");
  const [sending,setSending]=useState(false),[files,setFiles]=useState([]);
  const rankings=useWeeklyRankings(`${challenge?.id}-${challenge?.status}`);
@@ -50,7 +52,7 @@ export default function WeeklyPage(){
       <p className="route-note">{sq?"Java e":"Week of"} {shortDate(challenge.week_date,lang)}, {statusLabel(challenge.status,sq).toLowerCase()}</p>
       <div className="weekly-text"><MathRenderer text={challenge.problem.description}/></div><WeeklyFigures figures={challenge.problem.figures} pictures={challenge.problem.pictures} sq={sq}/></article>
      {challenge.status==="open"&&<section className="weekly-section"><h2>{sq?"Zgjidhja jote":"Your solution"}</h2><p>{sq?"Një zgjidhje për çdo nxënës. Çdo zgjidhje vlerësohet nga 0 deri në 10 pikë.":"One solution per student. Each is scored from 0 to 10 points."}</p>
-      {currentUser?<form className="route-form" onSubmit={send}><textarea aria-label={sq?"Zgjidhja jote":"Your solution"} required={!files.length} rows={9} maxLength={20000} value={answer} onChange={e=>setAnswer(e.target.value)} placeholder={sq?"Shpjego si arrite te përgjigjja":"Explain how you reached the answer"}/>{challenge.accepts_files&&<AnswerFiles files={files} onChange={setFiles} disabled={sending} sq={sq}/>}<div className="route-actions"><button className="route-button" type="submit" disabled={sending}>{sending?(sq?"Duke dërguar…":"Sending…"):(sq?"Dërgo zgjidhjen":"Submit solution")}</button></div></form>:<Link to="/login" state={loginIntent("/weekly")} className="route-button">{sq?"Hyr për të dërguar zgjidhjen":"Sign in to submit your solution"}</Link>}
+      {currentUser?<form className="route-form" onSubmit={send}><textarea aria-label={sq?"Zgjidhja jote":"Your solution"} required={!files.length} rows={9} maxLength={20000} value={answer} onChange={e=>setAnswer(e.target.value)} placeholder={sq?"Shpjego si arrite te përgjigjja":"Explain how you reached the answer"}/>{challenge.accepts_files&&<AnswerFiles files={files} onChange={setFiles} disabled={sending} sq={sq}/>}<div className="route-actions"><button className="route-button" type="submit" disabled={sending}>{sending?(sq?"Duke dërguar…":"Sending…"):(sq?"Dërgo zgjidhjen":"Submit solution")}</button></div></form>:<div className="route-actions"><Link to="/login" state={loginIntent("/weekly")} className="route-button">{sq?"Hyr për të dërguar zgjidhjen":"Sign in to submit your solution"}</Link><Link to="/signup" state={loginIntent("/weekly")} className="route-button route-button--line">{sq?"Krijo llogari":"Create an account"}</Link></div>}
      </section>}
      {challenge.status==="closed"&&<p role="status">{sq?'Dërgimet janë mbyllur. Rezultatet presin përfundimin e vlerësimit.':'Submissions are closed. Results await completion of grading.'}</p>}
      {challenge.status==="published"&&<section className="weekly-section"><h2>{sq?"Zgjidhja zyrtare":"Official solution"}</h2><div className="weekly-text"><MathRenderer text={challenge.official_solution}/></div><WeeklyFigures pictures={challenge.solution_pictures} sq={sq}/></section>}
@@ -60,9 +62,10 @@ export default function WeeklyPage(){
    </div>
    <aside className="route-aside">
     <section><h2>{sq?"Afati":"Deadline"}</h2><p>{challenge?.closes_at?clock(challenge.closes_at,sq):(sq?"E diel, ora 20:00":"Sunday, 20:00")}</p><p className="route-note">{sq?"Sipas orës së Shqipërisë":"Albanian time"}</p></section>
-    <WeeklyRankings rankings={rankings} lang={lang} me={currentUser?.username}/>
+    <div id="weekly-rankings"><WeeklyRankings rankings={rankings} lang={lang} me={currentUser?.username}/></div>
    </aside>
   </div>
  </main>;
 }
+
 

@@ -60,6 +60,10 @@ def anonymize_account(user, db):
     user.email = f"deleted_{user.id}@example.com"
     user.password_hash = hash_password(secrets.token_urlsafe(48))
     user.bio = None
+    user.account_kind = None
+    user.student_school = None
+    user.student_grade = None
+    user.student_city = None
     user.profile_picture = None
     user.verification_code = None
     user.verification_expires = None
@@ -157,3 +161,4 @@ def delete_forum_rows(forum, db):
                   TeacherForumAssignment, ForumMembership):
         db.query(model).filter(model.forum_id == forum.id).delete(synchronize_session=False)
     db.query(type(forum)).filter(type(forum).id == forum.id).delete(synchronize_session=False)
+

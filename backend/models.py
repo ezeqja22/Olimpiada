@@ -15,6 +15,11 @@ class User(Base):
     role = Column(String, default="student")  # 'admin', 'moderator', 'user'
     preferred_language = Column(String(2), nullable=False, default="sq")
     bio = Column(String, nullable=True)
+    # Private onboarding details. This is self-described purpose, never authorization.
+    account_kind = Column(String(20), nullable=True)
+    student_school = Column(String(160), nullable=True)
+    student_grade = Column(Integer, nullable=True)
+    student_city = Column(String(100), nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
     profile_picture = Column(String, nullable=True)
     is_verified = Column(Boolean, default=False)
@@ -734,3 +739,4 @@ class ContentEventDelivery(Base):
 # Register the academic tables with Base.metadata whenever models are used alone
 # (bootstrap scripts, cron workers and tests). CourseItem refers to them by name.
 import learning_models  # noqa: E402,F401
+

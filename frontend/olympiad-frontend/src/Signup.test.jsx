@@ -29,3 +29,18 @@ test('a parent email is optional and somebody invited as a parent is not asked f
  expect(screen.getByLabelText('Email')).toHaveValue('mum@example.org');
  expect(screen.queryByLabelText("Parent's email (optional)")).not.toBeInTheDocument();
 });
+
+test('student registration includes school, grade and city and the profile photo is optional',async()=>{
+ axios.post.mockResolvedValue({data:{}});
+ render(<MemoryRouter initialEntries={['/signup']}><Routes><Route path="/signup" element={<Signup/>}/><Route path="/verify-email" element={<Destination/>}/></Routes></MemoryRouter>);
+ fireEvent.change(screen.getByLabelText('Username'),{target:{value:'studenttest'}});
+ fireEvent.change(screen.getByLabelText('Email'),{target:{value:'studenttest@example.org'}});
+ fireEvent.change(screen.getByLabelText('Password'),{target:{value:'test-only-password'}});
+ fireEvent.change(screen.getByLabelText('School'),{target:{value:'Example school'}});
+ fireEvent.change(screen.getByLabelText('Grade'),{target:{value:'9'}});
+ fireEvent.change(screen.getByLabelText('City'),{target:{value:'Tirana'}});
+ expect(screen.getByLabelText('Profile photo (optional)')).not.toBeRequired();
+ fireEvent.click(screen.getByRole('button',{name:'Create account'}));
+ await screen.findByRole('heading',{name:'Verify studenttest@example.org'});
+ expect(axios.post).toHaveBeenCalledWith(expect.stringContaining('/auth/register'),expect.objectContaining({account_kind:'student',student_school:'Example school',student_grade:9,student_city:'Tirana'}));
+});

@@ -1,8 +1,28 @@
-from pydantic import BaseModel, EmailStr, Field, field_validator
+from pydantic import BaseModel, EmailStr, Field, field_validator, model_validator
 from typing import Literal, Optional, List
 from datetime import datetime
 
-class RegisterRequest(BaseModel):
+class EducationDetails(BaseModel):
+    account_kind: Optional[Literal["student", "parent", "teacher", "other"]] = None
+    student_school: Optional[str] = Field(default=None, max_length=160)
+    student_grade: Optional[int] = Field(default=None, ge=1, le=12)
+    student_city: Optional[str] = Field(default=None, max_length=100)
+
+    @field_validator("student_school", "student_city", mode="before")
+    @classmethod
+    def clean_education_text(cls, value):
+        return (value.strip() or None) if isinstance(value, str) else value
+
+    @model_validator(mode="after")
+    def student_only(self):
+        if self.account_kind != "student" and any(
+            value is not None for value in (self.student_school, self.student_grade, self.student_city)
+        ):
+            raise ValueError("School, grade and city are for student profiles.")
+        return self
+
+
+class RegisterRequest(EducationDetails):
     username: str = Field(min_length=2, max_length=50)
     email: EmailStr
     password: str
@@ -22,7 +42,7 @@ class LoginRequest(BaseModel):
 class TokenResponse(BaseModel):
     token: str
 
-class UserOut(BaseModel):
+class UserOut(EducationDetails):
     id: int
     username: str
     email: EmailStr
@@ -454,3 +474,4 @@ class ForumReply(BaseModel):
     
     class Config:
         from_attributes = True
+

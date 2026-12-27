@@ -26,8 +26,9 @@ export default function PublicForums() {
       <aside className="route-aside"><section>
         <h2>{sq ? "Merr pjesë" : "Take part"}</h2>
         <p>{sq ? "Me llogari mund të bashkohesh në forume, të shkruash dhe të krijosh një forum. Forumet private kanë nevojë për miratim." : "With an account you can join forums, write in them and create your own. Private forums need approval."}</p>
-        <div className="route-actions forum-aside-actions"><Link className="route-button" {...signIn}>{sq ? "Hyr" : "Log in"}</Link><Link className="route-button route-button--line" to="/signup">{sq ? "Regjistrohu" : "Sign up"}</Link></div>
+        <div className="route-actions forum-aside-actions"><Link className="route-button" {...signIn}>{sq ? "Hyr" : "Log in"}</Link><Link className="route-button route-button--line" to="/signup" state={loginIntent("/forums")}>{sq ? "Regjistrohu" : "Sign up"}</Link></div>
       </section></aside>
     </div>
   </RoutePage>;
 }
+

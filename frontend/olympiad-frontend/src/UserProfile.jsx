@@ -16,6 +16,8 @@ import { API, authHeaders } from "./catalogue";
 import { shortDate, utcMillis } from "./dates";
 import { subjectLabel } from "./navigation";
 import "./Profile.css";
+import "./SignupDetails.css";
+import {EducationProfile} from "./EducationFields";
 
 function Empty({ children, to, action }) {
   return <div className="profile-empty"><p>{children}</p>{to && <Link className="route-link" to={to}>{action}</Link>}</div>;
@@ -108,6 +110,7 @@ export default function UserProfile() {
       <button type="button" className="route-button route-button--line" onClick={() => setEditing(true)}>{t("Ndrysho profilin", "Edit profile")}</button>
     </MemberHeader>
     <div className="route-wrap route-body">
+      <EducationProfile key={user.id} user={user} onSaved={fields=>setProfile(old=>({...old,user:{...old.user,...fields}}))}/>
       <div className="profile-bar">
         <nav className="route-tabs" aria-label={t("Pjesët e profilit", "Profile sections")}>
           {tabs.map(([key, name, count]) => <Link key={key} to={key === "problems" ? "/profile" : `/profile?tab=${key}`} aria-current={tab === key ? "page" : undefined}>{name}<span>{count}</span></Link>)}
@@ -124,3 +127,4 @@ export default function UserProfile() {
     {pictureOpen && user.profile_picture && <ImageViewer images={[user.profile_picture]} index={0} onIndex={() => {}} onClose={() => setPictureOpen(false)} />}
   </RoutePage>;
 }
+
