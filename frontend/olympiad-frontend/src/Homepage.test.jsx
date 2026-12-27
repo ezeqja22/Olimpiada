@@ -18,12 +18,37 @@ test('homepage has real learning destinations and no founder section', async () 
   expect(screen.getByRole('link', {name: /Shfleto problemet/})).toHaveAttribute('href', '/feed');
   expect(screen.getByRole('link', {name: 'Fillo mësimin'})).toHaveAttribute('href', '/learning');
   expect(screen.getByRole('link', {name: 'Matematikë'})).toHaveAttribute('href', '/subject/mathematics');
-  expect(screen.getByRole('link', {name:'Vizito SPARK Education'})).toHaveAttribute('href','https://sparkeducation.al/');
+  const partner = screen.getByRole('link', {name:'Vizito SPARK Education'});
+  expect(partner).toHaveAttribute('href','https://sparkeducation.al/');
+  expect(partner).toHaveAttribute('target','_blank');
+  expect(partner.querySelector('img')).toHaveAttribute('alt','SPARK');
+  expect(partner).toHaveTextContent('sparkeducation.al');
   expect(screen.queryByRole('heading',{name:'Çfarë po ndodh në Olimpiada.al?'})).not.toBeInTheDocument();
   expect(screen.queryByText('Klevisa Zeqja')).not.toBeInTheDocument();
   expect(screen.queryByText('Enio Zeqja')).not.toBeInTheDocument();
   expect(SITE_SECTIONS.some(s => s.key.startsWith('home_founder'))).toBe(false);
   await waitFor(() => expect(axios.get).toHaveBeenCalledTimes(2));
+});
+test('all four photos have their requested captions in order, in both languages', async () => {
+  mount();
+  await waitFor(() => expect(axios.get).toHaveBeenCalledTimes(2));
+  const captions = () => Array.from(document.querySelectorAll('.route-photo figcaption'), node => node.textContent);
+  expect(captions()).toEqual([
+    'Ekipet kombëtare të Kosovës dhe Shqipërisë në trajnimin përpara IMO 2025.',
+    'Ekipi kombëtar për Olimpiadën Ballkanike, të zhvilluar në Sarajevë në vitin 2025.',
+    'Ekipi kombëtar së bashku me ekipin zviceran në Olimpiadën Botërore (IMO 2024), Bath, Angli.',
+    'Olimpiada Evropiane (EMO 2026), Vilnius, Lituani.',
+  ]);
+  expect(screen.getByRole('heading', {level:1})).toHaveTextContent('Përgatitu për olimpiada.');
+  fireEvent.click(screen.getByRole('button', {name:'English'}));
+  expect(captions()).toEqual([
+    'The national teams of Kosovo and Albania training ahead of IMO 2025.',
+    'The national team for the Balkan Olympiad, held in Sarajevo in 2025.',
+    'The national team together with the Swiss team at the International Mathematical Olympiad (IMO 2024), Bath, England.',
+    'European Olympiad (EMO 2026), Vilnius, Lithuania.',
+  ]);
+  expect(screen.getByRole('heading', {level:1})).toHaveTextContent('Prepare for olympiads.');
+  expect(screen.getByRole('link', {name:'Visit SPARK Education'})).toHaveAttribute('href','https://sparkeducation.al/');
 });
 test('saved bilingual CMS copy, images and CTA destination override defaults', async () => {
   axios.get.mockImplementation(url => Promise.resolve({data: url.endsWith('/content') ? {
@@ -35,6 +60,7 @@ test('saved bilingual CMS copy, images and CTA destination override defaults', a
   expect(await screen.findByRole('heading', {name:'Titull i ruajtur'})).toBeInTheDocument();
   expect(document.querySelector('img[src="/hero.jpg"]')).not.toBeNull();
   expect(document.querySelector('img[src="/competition.jpg"]')).not.toBeNull();
+  expect(document.querySelector('img[src="/competition.jpg"]').closest('figure').querySelector('figcaption')).toBeNull();
   expect(screen.getByRole('link', {name:/Eksploro platformën/})).toHaveAttribute('href','/courses');
   fireEvent.click(screen.getByRole('button', {name:/English/}));
   expect(screen.getByRole('heading', {level:1})).toHaveTextContent('Saved title');
@@ -43,8 +69,8 @@ test('content service failure leaves usable navigation and default content', asy
   axios.get.mockRejectedValue(new Error('offline'));
   mount();
   await waitFor(() => expect(axios.get).toHaveBeenCalledTimes(2));
-  expect(screen.getByRole('heading', {level:1})).toHaveTextContent('Probleme, zgjidhje dhe diskutime.');
-  expect(screen.getByRole('link', {name:/Kontakto suportin/})).toHaveAttribute('href','/support');
+  expect(screen.getByRole('heading', {level:1})).toHaveTextContent('Përgatitu për olimpiada.');
+  expect(screen.getByRole('link', {name:'Na kontakto'})).toHaveAttribute('href','/support');
 });
 test('a member gets their own homepage, and never the visitors\' one while the session is checked', async () => {
   localStorage.setItem('token', 'x');

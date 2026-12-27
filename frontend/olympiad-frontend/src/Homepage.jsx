@@ -27,14 +27,14 @@ const TRAILS = [
 ];
 // The stops of the route, in the order a team lives them. An image saved in the site editor replaces the photo.
 const stops = [
-  { key: "home_feature_courses", to: "/learning", action: ["Shiko si funksionon Mësimi", "See how Learning works"], points: [
-    ["Grupe me mësues, me orë në kalendar", "Classrooms with a teacher and lessons in a calendar"],
-    ["Materiale të ndara sipas lëndës", "Materials sorted by subject"],
-    ["Detyra dhe teste me kohë, me pikë dhe koment", "Homework and timed tests, with a score and a comment"],
-  ], photo: { src: classroom, width: 1280, height: 840, alt: ["Nxënës në bankat e klasës ndjekin një shpjegim për numrat e thjeshtë", "Students at their desks follow a lesson on prime numbers"], caption: ["Përgatitje për olimpiada, në klasë", "Preparing for olympiads in class"] } },
-  { key: "home_feature_weekly", to: "/weekly", action: ["Shiko problemin", "View weekly problem"], photo: { src: departure, width: 1080, height: 780, alt: ["Ekipi me dy flamuj shqiptarë para autobusit", "The team with two Albanian flags in front of the bus"], caption: ["Ekipi para nisjes", "The team before departure"] } },
-  { key: "community", to: "/forums", action: ["Hap forumet", "Browse forums"], photo: { src: friends, width: 1280, height: 780, alt: ["Nxënës nga disa vende bëjnë shqiponjën me duar në një fushë", "Students from several countries make the eagle sign on a field"] } },
-  { key: "competition", to: "/olympiads", action: ["Shiko olimpiadat", "View olympiads"], photo: { src: stage, width: 1160, height: 820, alt: ["Ekipi i Shqipërisë me flamuj në skenën e EMO 2026", "The Albanian team with flags on stage at EMO 2026"], caption: ["EMO 2026", "EMO 2026"] } },
+  { key: "home_feature_courses", to: "/learning", action: ["Më shumë rreth mësimit", "Learn how it works"], points: [
+    ["Mësim në grup, sipas një kalendari të përcaktuar", "Group lessons on a set schedule"],
+    ["Materiale mësimore sipas lëndës", "Learning resources by subject"],
+    ["Detyra dhe teste me vlerësim e komente", "Assignments and tests with grades and feedback"],
+  ], photo: { src: classroom, width: 1280, height: 840, alt: ["Nxënës në bankat e klasës ndjekin një shpjegim për numrat e thjeshtë", "Students at their desks follow a lesson on prime numbers"], caption: ["Ekipet kombëtare të Kosovës dhe Shqipërisë në trajnimin përpara IMO 2025.", "The national teams of Kosovo and Albania training ahead of IMO 2025."] } },
+  { key: "home_feature_weekly", to: "/weekly", action: ["Shiko problemën e javës", "View the weekly problem"], photo: { src: departure, width: 1080, height: 780, alt: ["Ekipi me dy flamuj shqiptarë para autobusit", "The team with two Albanian flags in front of the bus"], caption: ["Ekipi kombëtar për Olimpiadën Ballkanike, të zhvilluar në Sarajevë në vitin 2025.", "The national team for the Balkan Olympiad, held in Sarajevo in 2025."] } },
+  { key: "community", to: "/forums", action: ["Shfleto forumet", "Browse the forums"], photo: { src: friends, width: 1280, height: 780, alt: ["Nxënës nga disa vende bëjnë shqiponjën me duar në një fushë", "Students from several countries make the eagle sign on a field"], caption: ["Ekipi kombëtar së bashku me ekipin zviceran në Olimpiadën Botërore (IMO 2024), Bath, Angli.", "The national team together with the Swiss team at the International Mathematical Olympiad (IMO 2024), Bath, England."] } },
+  { key: "competition", to: "/olympiads", action: ["Shiko olimpiadat", "View olympiads"], photo: { src: stage, width: 1160, height: 820, alt: ["Ekipi i Shqipërisë me flamuj në skenën e EMO 2026", "The Albanian team with flags on stage at EMO 2026"], caption: ["Olimpiada Evropiane (EMO 2026), Vilnius, Lituani.", "European Olympiad (EMO 2026), Vilnius, Lithuania."] } },
 ];
 
 function Trail({ name, width, height, last, d }) {
@@ -109,8 +109,18 @@ function VisitorHome() {
       </div>
       {teachers.length > 0 && <section className="home-mentors"><div className="route-wrap"><header><h2>{text('home_mentors', 'title')}</h2><p>{text('home_mentors', 'subtitle')}</p>{picture('home_mentors')}<Link className="route-link" to="/tutoring">{sq ? 'Shiko seancat individuale' : 'View tutoring sessions'}</Link></header><div>{teachers.slice(0, 3).map(person => <article key={person.user_id}><h3>{person.first_name} {person.last_name}</h3><p className="home-mentor-subject">{subjectLabel(person.subject, lang)}</p><p><RichInlineText text={person.bio} /></p></article>)}</div></div></section>}
       <section className="home-help route-wrap">
-        <div><a className="home-partner-link" href="https://sparkeducation.al/" target="_blank" rel="noopener noreferrer" aria-label={sq?"Vizito SPARK Education":"Visit SPARK Education"}><img className="home-partner-logo" src={sparkLogo} width="2048" height="2048" loading="lazy" decoding="async" alt="SPARK"/></a><p className="home-partner-label">{t('partner')}</p><h2>{text('partner', 'title')}</h2><p>{text('partner', 'subtitle')}</p></div>
-        <div>{picture('home_feature_support')}<h2>{text('home_feature_support', 'title')}</h2><p>{text('home_feature_support', 'subtitle')}</p><Link className="route-link" to="/support">{sq ? 'Kontakto suportin' : 'Contact support'}</Link></div>
+        <div className="home-partner">
+          <a className="home-partner-link" href="https://sparkeducation.al/" target="_blank" rel="noopener noreferrer" aria-label={sq ? "Vizito SPARK Education" : "Visit SPARK Education"}>
+            <img className="home-partner-logo" src={sparkLogo} width="2048" height="2048" loading="lazy" decoding="async" alt="SPARK" />
+            <span className="home-partner-site">sparkeducation.al <span aria-hidden="true">↗</span></span>
+          </a>
+          <div className="home-partner-copy">
+            <p className="home-partner-label">{t('partner')}</p>
+            <h2>{text('partner', 'title')}</h2>
+            <p>{text('partner', 'subtitle')}</p>
+          </div>
+        </div>
+        <div className="home-support">{picture('home_feature_support')}<h2>{text('home_feature_support', 'title')}</h2><p>{text('home_feature_support', 'subtitle')}</p><Link className="route-link" to="/support">{sq ? 'Na kontakto' : 'Contact us'}</Link></div>
       </section>
       <section className="home-closing"><div className="route-wrap"><div><h2>{text('cta', 'title')}</h2><p>{text('cta', 'subtitle')}</p><Link className="route-button" to={blocks.cta?.button_url || '/explore'}>{sq ? 'Eksploro platformën' : 'Explore the platform'}</Link></div>{picture('cta')}</div></section>
     </main>

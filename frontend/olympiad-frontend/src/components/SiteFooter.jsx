@@ -10,7 +10,7 @@ export default function SiteFooter({ siteName }) {
       <Link to="/learning">{sq ? "Mësimi" : "Learning"}</Link>
       <Link to="/library">{sq ? "Biblioteka online" : "Online library"}</Link>
       <Link to="/faq">{sq ? "Pyetje të shpeshta" : "FAQ"}</Link>
-      <Link to="/support">{sq ? "Suport" : "Support"}</Link>
+      <Link to="/support">{sq ? "Ndihmë" : "Support"}</Link>
       <Link to="/tutoring">{sq ? "Seanca individuale" : "Tutoring"}</Link>
       <Link to="/teacher/apply">{sq ? "Bëhu mësues" : "Become a teacher"}</Link>
     </nav>
