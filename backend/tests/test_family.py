@@ -166,15 +166,10 @@ class FamilyTests(unittest.TestCase):
         code = self.db.query(User).filter_by(email=form["email"]).one().verification_code
         self.call("POST", "/auth/verify-email", json={"email": form["email"], "verification_code": code})
         self.assertEqual([to for to, _, _ in self.sent], [form["email"], PARENT])
-        self.answer(True)
-        # The parent signs up with the same address and is connected without another step.
-        parent = {"username": "fam_mum", "email": "Mum@example.org", "password": "Str0ng-password!", "parent_email": ""}
-        self.assertEqual(self.call("POST", "/auth/register", json=parent).status_code, 200)
-        self.assertIsNone(self.link().parent_id, "an unconfirmed address proves nothing")
-        account = self.db.query(User).filter_by(username="fam_mum").one()
-        self.call("POST", "/auth/verify-email", json={"email": account.email, "verification_code": account.verification_code})
-        self.assertEqual(self.link().parent_id, account.id)
-        self.assertEqual(self.call("GET", f"/experience/progress/{self.link().student_id}", account).status_code, 200)
+        self.assertEqual(self.answer(True).json()["status"], "approved")
+        self.assertIsNone(self.link().parent_id)
+        self.assertIsNone(self.db.query(User).filter_by(email=PARENT).first())
+        self.assertEqual(self.link().parent_email, PARENT)
 
     def test_unconfirmed_sign_up_with_a_parent_can_still_be_cleaned_up(self):
         from account_service import purge_unverified

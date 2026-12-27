@@ -8,12 +8,13 @@ import { useToast } from "./components/ToastProvider";
 import { loginDestination, loginIntent } from "./navigation";
 import { accountError } from "./accountText";
 import { API } from "./catalogue";
+import { takeSignupPhoto } from "./signupPhoto";
 
 export default function EmailVerification() {
   const { lang } = useLanguage(), t = (sq, en) => (lang === "sq" ? sq : en);
   const navigate = useNavigate();
   const { state } = useLocation();
-  const { loginWithToken } = useAuth();
+  const { loginWithToken, refreshUser } = useAuth();
   const { showToast } = useToast();
   const email = state?.email || "";
   const redirectTo = loginDestination(state);
@@ -36,7 +37,18 @@ export default function EmailVerification() {
     try {
       await axios.post(`${API}/auth/verify-email`, { email, verification_code: code });
       const token = state?.token || localStorage.getItem("token");
-      setSignedIn(Boolean(token && await loginWithToken(token)));
+      const member = token && await loginWithToken(token);
+      const photo = takeSignupPhoto(email);
+      if (member && photo) {
+        const body = new FormData();body.append("file",photo);
+        try {
+          await axios.post(`${API}/auth/user/profile-picture`,body,{headers:{Authorization:"Bearer "+token},timeout:15000});
+          await refreshUser?.();
+        } catch {
+          showToast(t("Llogaria u krijua. Fotografia nuk u ruajt; mund ta shtosh te profili.", "Your account is ready. The photo was not saved; add it from your profile."),"error");
+        }
+      }
+      setSignedIn(Boolean(member));
       setVerified(true);
     } catch (failure) {
       setError(accountError(failure, lang, "Verifikimi dështoi. Provo përsëri.", "Verification failed. Please try again."));
@@ -76,3 +88,4 @@ export default function EmailVerification() {
     </div>
   </AuthPage>;
 }
+

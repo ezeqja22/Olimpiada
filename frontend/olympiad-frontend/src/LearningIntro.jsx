@@ -19,7 +19,7 @@ export default function LearningIntro() {
   return <RoutePage className="learning-page learning-intro">
     <header className="class-head"><div className="route-wrap">
       <div><h1>{t("Mësimi", "Learning")}</h1><p>{t("Orë me një mësues, materiale, detyra dhe teste, të gjitha në një vend.", "Lessons with a teacher, materials, homework and tests in one place.")}</p>
-        <div className="route-actions"><Link className="route-button" to="/signup">{t("Krijo llogari", "Create an account")}</Link><Link className="route-button route-button--line" to="/login" state={loginIntent("/learning")}>{t("Hyr", "Log in")}</Link></div></div>
+        <div className="route-actions"><Link className="route-button" to="/signup" state={loginIntent("/learning")}>{t("Krijo llogari", "Create an account")}</Link><Link className="route-button route-button--line" to="/login" state={loginIntent("/learning")}>{t("Hyr", "Log in")}</Link></div></div>
       <section className="chalkboard"><h2>{t("Si fillon", "How to start")}</h2>
         <ol><li>{t("Krijo llogarinë dhe konfirmo emailin.", "Create your account and confirm your email.")}</li><li>{t("Jepi mësuesit emrin e përdoruesit.", "Give your username to your teacher.")}</li><li>{t("Prano ftesën e grupit.", "Accept the classroom invitation.")}</li></ol></section>
     </div></header>
@@ -30,3 +30,4 @@ export default function LearningIntro() {
     </div>
   </RoutePage>;
 }
+

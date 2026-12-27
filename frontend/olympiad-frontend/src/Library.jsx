@@ -18,7 +18,7 @@ function Reader({ doc, sq }) {
   const { currentUser, authLoading } = useAuth();
   if (!doc.available) return <p className="route-note">{sq ? "PDF-ja ende nuk është gati." : "The PDF is not available yet."}</p>;
   if (authLoading) return <p role="status">{sq ? "Duke ngarkuar…" : "Loading…"}</p>;
-  if (!currentUser) return <Link className="route-button" to="/login" state={loginIntent("/library/" + doc.id)}>{sq ? "Hyr për të lexuar" : "Sign in to read"}</Link>;
+  if (!currentUser) return <div className="route-actions"><Link className="route-button" to="/login" state={loginIntent("/library/" + doc.id)}>{sq ? "Hyr për të lexuar" : "Sign in to read"}</Link><Link className="route-button route-button--line" to="/signup" state={loginIntent("/library/" + doc.id)}>{sq ? "Krijo llogari" : "Create an account"}</Link></div>;
   return <BookReader key={doc.id + ":" + currentUser.id} doc={doc} sq={sq} />;
 }
 
@@ -95,4 +95,5 @@ export default function Library() {
     </>}
   </main>;
 }
+
 

@@ -18,6 +18,8 @@ test('homepage has real learning destinations and no founder section', async () 
   expect(screen.getByRole('link', {name: /Shfleto problemet/})).toHaveAttribute('href', '/feed');
   expect(screen.getByRole('link', {name: 'Fillo mësimin'})).toHaveAttribute('href', '/learning');
   expect(screen.getByRole('link', {name: 'Matematikë'})).toHaveAttribute('href', '/subject/mathematics');
+  expect(screen.getByRole('link', {name:'Vizito SPARK Education'})).toHaveAttribute('href','https://sparkeducation.al/');
+  expect(screen.queryByRole('heading',{name:'Çfarë po ndodh në Olimpiada.al?'})).not.toBeInTheDocument();
   expect(screen.queryByText('Klevisa Zeqja')).not.toBeInTheDocument();
   expect(screen.queryByText('Enio Zeqja')).not.toBeInTheDocument();
   expect(SITE_SECTIONS.some(s => s.key.startsWith('home_founder'))).toBe(false);
@@ -53,3 +55,4 @@ test('a member gets their own homepage, and never the visitors\' one while the s
   rerender(<MemoryRouter><LanguageProvider><React.Suspense fallback={null}><Homepage /></React.Suspense></LanguageProvider></MemoryRouter>);
   expect(await screen.findByRole('heading', {level:1})).toHaveTextContent('Përshëndetje, arta');
 });
+

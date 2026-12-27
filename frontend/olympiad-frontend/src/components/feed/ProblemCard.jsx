@@ -6,7 +6,7 @@ import "katex/dist/katex.min.css";
 import FollowButton from "../FollowButton";
 import { LevelPeak } from "../Landscape";
 import { getDisplayName } from "../../utils";
-import { subjectLabel } from "../../navigation";
+import { subjectLabel, loginIntent } from "../../navigation";
 import { shortDate } from "../../dates";
 import { competitionLabel } from "../../competition";
 import { useLanguage } from "../../context/LanguageContext";
@@ -35,7 +35,7 @@ export default function ProblemCard({problem,activeTab,currentUser,voteData,book
     <div className="problem-entry__reactions">
      {!guest&&<><button aria-label={sq?'Pëlqej':'Like'} aria-pressed={vote.user_vote==='like'} onClick={()=>onVote(problem.id,'like')}><ThumbsUp size={17}/><span>{vote.like_count||0}</span></button>
      <button aria-label={sq?'Nuk më pëlqen':'Dislike'} aria-pressed={vote.user_vote==='dislike'} onClick={()=>onVote(problem.id,'dislike')}><ThumbsDown size={17}/><span>{vote.dislike_count||0}</span></button></>}
-     <Link to={href+'#discussion'} aria-label={`${problem.comment_count||0} ${sq?'komente':'comments'}`}><MessageSquare size={17}/>{problem.comment_count||0}</Link>
+     <Link to={guest?'/login':href+'#discussion'} state={guest?loginIntent(href+'#discussion'):undefined} aria-label={`${problem.comment_count||0} ${sq?'komente':'comments'}`}><MessageSquare size={17}/>{problem.comment_count||0}</Link>
     </div>
     <div className="problem-entry__credit">
      {guest?null:problem.author?<Link to={currentUser?.id===problem.author.id?'/profile':`/user/${encodeURIComponent(problem.author.username)}`}>{getDisplayName(problem.author.username)}</Link>:<span>{sq?'Autor i panjohur':'Unknown author'}</span>}
@@ -48,3 +48,4 @@ export default function ProblemCard({problem,activeTab,currentUser,voteData,book
   {!guest&&<button className="problem-entry__save" aria-label={saved?(sq?'Hiq nga të ruajturat':'Remove bookmark'):(sq?'Ruaj problemin':'Bookmark problem')} aria-pressed={saved} onClick={()=>onBookmark(problem.id)}><Bookmark size={21} fill={saved?'currentColor':'none'}/></button>}
  </div></article>;
 }
+

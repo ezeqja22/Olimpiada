@@ -2,18 +2,26 @@ from pydantic import BaseModel, EmailStr, Field, field_validator
 from typing import Literal, Optional, List
 from datetime import datetime
 
-class RegisterRequest(BaseModel):
+class EducationDetails(BaseModel):
+    student_school: Optional[str] = Field(default=None, max_length=160)
+    student_grade: Optional[int] = Field(default=None, ge=1, le=12)
+    student_city: Optional[str] = Field(default=None, max_length=100)
+
+    @field_validator("student_school", "student_city", mode="before")
+    @classmethod
+    def clean_education_text(cls, value):
+        return (value.strip() or None) if isinstance(value, str) else value
+
+
+class RegisterRequest(EducationDetails):
     username: str = Field(min_length=2, max_length=50)
     email: EmailStr
     password: str
     email_notifications: bool = False  # Default to False, user opts in
     marketing_emails: bool = False    # Default to False, user opts in
-    parent_email: Optional[EmailStr] = None  # Invited once the student's own email is confirmed
+    # Required for every new ordinary account; the parent follows via email, not an account.
+    parent_email: EmailStr = Field(max_length=254)
 
-    @field_validator("parent_email", mode="before")
-    @classmethod
-    def empty_parent_email(cls, value):
-        return value or None
 
 class LoginRequest(BaseModel):
     email: EmailStr
@@ -22,7 +30,7 @@ class LoginRequest(BaseModel):
 class TokenResponse(BaseModel):
     token: str
 
-class UserOut(BaseModel):
+class UserOut(EducationDetails):
     id: int
     username: str
     email: EmailStr
@@ -454,3 +462,4 @@ class ForumReply(BaseModel):
     
     class Config:
         from_attributes = True
+

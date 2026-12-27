@@ -22,7 +22,7 @@ from auth.account_security import (
 )
 from auth.dependencies import get_current_user, get_verified_user
 from auth.schemas import (
-    RegisterRequest, LoginRequest, TokenResponse, UserOut, UserUpdate, FollowUser,
+    RegisterRequest, LoginRequest, TokenResponse, UserOut, UserUpdate, FollowUser, EducationDetails,
     PasswordVerifyRequest, PasswordChangeRequest, ForgotPasswordRequest,
     ResetPasswordRequest, EmailRequest, VerifyEmailRequest, VerificationCodeRequest,
     ProblemCreate, ProblemResponse, CompetitionLevel, CommentCreate,
@@ -526,6 +526,9 @@ def register(req: RegisterRequest, db: Session = Depends(get_db)):
     if not get_settings_service(db).get_boolean("registration_enabled", True):
         raise HTTPException(status_code=403, detail="Registration is currently closed")
 
+    if req.parent_email.strip().lower() == req.email.strip().lower():
+        raise HTTPException(422, "Enter your parent's email, not your own")
+
     username = clean_username(req.username)
     validate_new_password(req.password, db)
 
@@ -553,7 +556,11 @@ def register(req: RegisterRequest, db: Session = Depends(get_db)):
         is_verified=False,
         verification_code=verification_code,
         verification_expires=email_service.get_verification_expiry(),
-        marketing_emails=req.marketing_emails
+        marketing_emails=req.marketing_emails,
+        role="student",  # The only public sign-up role. Teacher access requires staff approval.
+        student_school=req.student_school,
+        student_grade=req.student_grade,
+        student_city=req.student_city,
     )
     db.add(user)
     try:
@@ -571,8 +578,7 @@ def register(req: RegisterRequest, db: Session = Depends(get_db)):
         in_app_comments=True,
         in_app_follows=True
     ))
-    if req.parent_email:
-        prepare_invitation(db, user, req.parent_email)
+    prepare_invitation(db, user, req.parent_email)
     db.commit()
 
     # Send the email after committing, so a slow mail server does not hold the transaction.
@@ -728,6 +734,26 @@ def get_problems_by_subject(
         "limit": limit,
         "total_pages": page_count(total_problems, limit)
     }
+
+
+@router.get("/problems/public/{problem_id}")
+def public_problem_preview(problem_id: int, db: Session = Depends(get_db)):
+    """Only an already public statement and its figures; no authors, comments or solutions."""
+    if not get_settings_service(db).is_feature_enabled("problems"):
+        raise HTTPException(404, "Problem not found")
+    problem = db.query(Problem).filter(Problem.id == problem_id, public_problems_filter()).first()
+    if problem is None:
+        raise HTTPException(404, "Problem not found")
+    figures = [row.filename for row in db.query(ProblemImage).filter(
+        ProblemImage.problem_id == problem.id).order_by(ProblemImage.id)]
+    pictures = db.query(WeeklyFile.id).join(WeeklyChallenge,
+        WeeklyChallenge.id == WeeklyFile.challenge_id).filter(
+            WeeklyChallenge.problem_id == problem.id, WeeklyChallenge.starts_at <= datetime.utcnow(),
+            WeeklyFile.purpose == "problem").order_by(WeeklyFile.id)
+    return {"id": problem.id, "title": problem.title, "description": problem.description,
+            "subject": problem.subject, "level": problem.level, "year": problem.year,
+            "competition_level": problem.competition_level, "figures": figures,
+            "pictures": [{"id": row.id} for row in pictures]}
 
 
 @router.get("/problems/id/{problem_id}", response_model=ProblemResponse)
@@ -1133,6 +1159,9 @@ def get_user_profile(
             "email": current_user.email,
             "bio": current_user.bio,
             "profile_picture": profile_picture,
+            "student_school": current_user.student_school,
+            "student_grade": current_user.student_grade,
+            "student_city": current_user.student_city,
             "follower_count": db.query(Follow).filter(Follow.following_id == current_user.id).count(),
             "following_count": db.query(Follow).filter(Follow.follower_id == current_user.id).count()
         },
@@ -1166,6 +1195,16 @@ def get_user_profile(
             for bookmark in bookmarks
         ]
     }
+
+@router.put("/user/education", response_model=EducationDetails)
+def update_education_details(data: EducationDetails, db: Session = Depends(get_db),
+                             current_user: User = Depends(get_verified_user)):
+    # Allow the owner to update private school details, never the member/staff role.
+    for field, value in data.model_dump().items():
+        setattr(current_user, field, value)
+    db.commit()
+    return data
+
 
 @router.put("/user/profile", response_model=UserOut)
 def update_user_profile(
@@ -3390,3 +3429,4 @@ def reset_password(
     revoke_sessions(user.id, db)
     db.commit()
     return {"message": "Password reset successfully"}
+

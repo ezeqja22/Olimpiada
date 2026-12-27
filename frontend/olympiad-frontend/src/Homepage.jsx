@@ -15,6 +15,7 @@ import departure from "./assets/journey/departure.webp";
 import friends from "./assets/journey/friends.webp";
 import stage from "./assets/journey/stage.webp";
 import "./HomepageRoute.css";
+import sparkLogo from "./assets/spark-logo.webp";
 
 const MemberHome = lazy(() => import("./MemberHome"));
 
@@ -108,7 +109,7 @@ function VisitorHome() {
       </div>
       {teachers.length > 0 && <section className="home-mentors"><div className="route-wrap"><header><h2>{text('home_mentors', 'title')}</h2><p>{text('home_mentors', 'subtitle')}</p>{picture('home_mentors')}<Link className="route-link" to="/tutoring">{sq ? 'Shiko seancat individuale' : 'View tutoring sessions'}</Link></header><div>{teachers.slice(0, 3).map(person => <article key={person.user_id}><h3>{person.first_name} {person.last_name}</h3><p className="home-mentor-subject">{subjectLabel(person.subject, lang)}</p><p><RichInlineText text={person.bio} /></p></article>)}</div></div></section>}
       <section className="home-help route-wrap">
-        <div>{picture('partner')}<p className="home-partner-label">{t('partner')}</p><h2>{text('partner', 'title')}</h2><p>{text('partner', 'subtitle')}</p></div>
+        <div><a className="home-partner-link" href="https://sparkeducation.al/" target="_blank" rel="noopener noreferrer" aria-label={sq?"Vizito SPARK Education":"Visit SPARK Education"}><img className="home-partner-logo" src={sparkLogo} width="2048" height="2048" loading="lazy" decoding="async" alt="SPARK"/></a><p className="home-partner-label">{t('partner')}</p><h2>{text('partner', 'title')}</h2><p>{text('partner', 'subtitle')}</p></div>
         <div>{picture('home_feature_support')}<h2>{text('home_feature_support', 'title')}</h2><p>{text('home_feature_support', 'subtitle')}</p><Link className="route-link" to="/support">{sq ? 'Kontakto suportin' : 'Contact support'}</Link></div>
       </section>
       <section className="home-closing"><div className="route-wrap"><div><h2>{text('cta', 'title')}</h2><p>{text('cta', 'subtitle')}</p><Link className="route-button" to={blocks.cta?.button_url || '/explore'}>{sq ? 'Eksploro platformën' : 'Explore the platform'}</Link></div>{picture('cta')}</div></section>
@@ -125,3 +126,4 @@ export default function Homepage() {
   if (authLoading && localStorage.getItem("token")) return <div className="home-route home-opening"><Header /><main id="main-content" tabIndex={-1} /></div>;
   return <VisitorHome />;
 }
+

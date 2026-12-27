@@ -97,3 +97,7 @@
   .home-subjects a { justify-self:start; }
   .home-mentors .route-wrap, .home-help { grid-template-columns:minmax(0,1fr); }
 }
+
+
+.home-partner-link { display:inline-block; max-width:100%; margin:0 0 16px; }
+.home-partner-logo { display:block; width:clamp(150px,22vw,230px); max-width:100%; height:auto; aspect-ratio:1; object-fit:contain; border-radius:6px; }
