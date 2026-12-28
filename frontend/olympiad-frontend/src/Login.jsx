@@ -7,6 +7,7 @@ import { useAuth } from "./context/AuthContext";
 import { loginDestination, loginIntent } from "./navigation";
 import { accountError } from "./accountText";
 import { API } from "./catalogue";
+import { rememberPendingVerification } from "./verificationIntent";
 
 export default function Login() {
   const { lang } = useLanguage(), t = (sq, en) => (lang === "sq" ? sq : en);
@@ -31,9 +32,10 @@ export default function Login() {
       }
       navigate(redirectTo, { replace: true, state: null });
     } catch (failure) {
-      if (failure.response?.status === 403 && String(failure.response.data?.detail).includes("Email not verified"))
-        navigate("/verify-email", { state: { email, ...loginIntent(redirectTo), fromLogin: true } });
-      else setError(accountError(failure, lang, "Hyrja dështoi. Provo përsëri.", "Sign-in failed. Please try again."));
+      if (failure.response?.status === 403 && String(failure.response.data?.detail).includes("Email not verified")) {
+        rememberPendingVerification(email);
+        navigate("/verify-email", { state: { email: email.trim(), ...loginIntent(redirectTo), fromLogin: true } });
+      } else setError(accountError(failure, lang, "Hyrja dështoi. Provo përsëri.", "Sign-in failed. Please try again."));
     } finally { setBusy(false); }
   };
 
@@ -45,6 +47,7 @@ export default function Login() {
       <button className="route-button" type="submit" disabled={busy}>{busy ? t("Duke hyrë…", "Signing in…") : t("Hyr", "Sign in")}</button>
     </form>
     <div className="auth-links">
+      <Link className="route-link" to="/verify-email" state={loginIntent(redirectTo)}>{t("Verifiko emailin", "Verify your email")}</Link>
       <Link className="route-link" to="/forgot-password">{t("Harrove fjalëkalimin?", "Forgot your password?")}</Link>
       <p>{t("Nuk ke llogari?", "No account yet?")} <Link className="route-link" to="/signup" state={loginIntent(redirectTo)}>{t("Krijo llogari", "Create an account")}</Link></p>
     </div>

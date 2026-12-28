@@ -45,6 +45,11 @@ class EmailLayoutTests(unittest.TestCase):
         html = self.service.create_verification_email("arta", "482913")
         self.assertEqual(html.count(">482913<"), 2)
 
+    def test_sign_up_email_links_to_code_entry_without_credentials(self):
+        html = self.service.create_verification_email("arta", "482913")
+        self.assertEqual(html.count('href="' + SITE + '/verify-email"'), 2)
+        self.assertNotIn("/verify-email?", html)
+
     def test_text_from_people_is_escaped(self):
         self.assertNotIn("<b>x", self.service.create_verification_email("<b>x", "482913"))
         _, html = self.notification("comment", actor="<i>eve</i>", title="<script>'.")
