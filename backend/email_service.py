@@ -77,10 +77,12 @@ class EmailService:
             (f"Mirë se erdhe, {username}!",
              "Shkruaj këtë kod në faqen e verifikimit për të hapur llogarinë tënde.",
              layout.code_box("Kodi yt", verification_code, "Vlen 15 minuta"),
+             layout.button("Verifiko emailin", site_link("/verify-email")),
              layout.small("Nëse nuk ke krijuar llogari, injoroje këtë email.")),
             (f"Welcome, {username}!",
              "Enter this code on the verification page to open your account.",
              layout.code_box("Your code", verification_code, "Valid for 15 minutes"),
+             layout.button("Verify email", site_link("/verify-email")),
              layout.small("If you did not create an account, ignore this email.")))
 
     def create_account_deletion_email(self, username: str, verification_code: str) -> str:

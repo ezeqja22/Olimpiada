@@ -5,8 +5,8 @@ import "../routePages.css";
 import "./AuthPage.css";
 
 /** Sign-in and account recovery pages: the summit on one side, the form on the other. */
-export default function AuthPage({ title, intro, children }) {
-  return <Layout isFullWidth className="route-page auth-page">
+export default function AuthPage({ title, intro, children, compact = false }) {
+  return <Layout isFullWidth className={`route-page auth-page${compact ? " auth-page--compact" : ""}`}>
     <div className="auth-view">
       <header>
         <h1>{title}</h1>

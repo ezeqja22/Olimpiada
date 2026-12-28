@@ -13,6 +13,7 @@ const answers = [
   [/^Account has been deactivated$/, "Kjo llogari është çaktivizuar."],
   [/^Account has been banned.*?Reason: (.*)$/s, "Kjo llogari është përjashtuar. Arsyeja: $1"],
   [/^Site is currently under maintenance/, "Faqja është në mirëmbajtje. Provo përsëri më vonë."],
+  [/^Email already verified$/, "Ky email është verifikuar tashmë. Hyr në llogari."],
   [/^Invalid verification code$/, "Kodi nuk është i saktë."],
   [/^Verification code has expired$/, "Kodi ka skaduar. Kërko një kod të ri."],
   [/^Too many attempts/, "Pati shumë përpjekje. Prit 15 minuta, pastaj kërko një kod të ri."],

@@ -32,3 +32,11 @@
 .auth-form > p:first-child { margin:0 0 24px; }
 .auth-note { margin:0; }
 .signup-note { display:block; margin-top:6px; font-weight:400; }
+
+/* An emailed code is time-sensitive: keep the form in view on phones. */
+@media (max-width:860px) {
+  .auth-page--compact .auth-view svg { display:none; }
+  .auth-page--compact .auth-view header { padding-bottom:24px; }
+  .auth-page--compact .auth-form { padding-block:24px 48px; }
+}
+.auth-verification-code { letter-spacing:.25em; font-variant-numeric:tabular-nums; }
