@@ -55,9 +55,40 @@ function PopularBooks({rows, sq}) {
   </section>;
 }
 
+/** Books stand on the shelf with a height of their own, so the row does not look machine cut. */
+const HEIGHTS = [86, 97, 74, 91, 82, 88, 95, 78];
+
+function Shelf({ books, sq }) {
+  const [open, setOpen] = useState(null);
+  const book = books.find((doc) => doc.id === open) || books[0];
+  return <>
+    <div className="bookshelf"><div className="route-wrap"><ul>{books.map((doc, index) => <li key={doc.id}>
+      <button type="button" aria-pressed={doc.id === book.id} data-cover={doc.id % 6} data-long={doc.title.length > 26 || undefined} style={{ "--tall": HEIGHTS[index % HEIGHTS.length] + "%" }} onClick={() => setOpen(doc.id)}><span>{doc.title}</span></button>
+    </li>)}</ul><div className="bookshelf__board" /></div></div>
+    <section className="route-wrap shelf-choice" aria-live="polite">
+      <h2>{book.title}</h2>
+      <p>{[book.author, details(book, sq)].filter(Boolean).join(". ")}</p>
+      {book.description && <p className="route-note">{book.description}</p>}
+      <Link className="route-button" to={"/library/" + book.id}>{sq ? "Lexo" : "Read"}</Link>
+    </section>
+  </>;
+}
+
+const VIEW_KEY = "olimpiada.library.view";
+const initialView = () => {
+  try { return localStorage.getItem(VIEW_KEY) === "cards" ? "cards" : "shelf"; }
+  catch { return "shelf"; }
+};
+
+function ViewPicker({view, onChange, sq}) {
+  return <div className="library-view-picker" role="group" aria-label={sq?"Pamja e bibliotekës":"Library view"}>
+    <button type="button" aria-pressed={view==="shelf"} onClick={()=>onChange("shelf")}>{sq?"Raft librash":"Bookshelf"}</button>
+    <button type="button" aria-pressed={view==="cards"} onClick={()=>onChange("cards")}>{sq?"Karta":"Cards"}</button>
+  </div>;
+}
+
 function Results({rows,sq}) {
   return <div className="route-wrap library-results">
-    <p role="status" className="library-result-count">{rows.length} {sq?"rezultate":"results"}</p>
     {!rows.length ? <p className="route-note">{sq?"Nuk u gjet asnjë dokument.":"No documents found."}</p> :
       <ul className="library-grid">{rows.map(doc=><li key={doc.id}>
         <Link className="library-card" to={"/library/"+doc.id}>
@@ -82,6 +113,7 @@ export default function Library() {
   const [query, setQuery] = useState("");
   const [filters, setFilters] = useState(emptyFilters);
   const [order, setOrder] = useState("az");
+  const [view, setView] = useState(initialView);
   const rows = catalogue.rows || [];
   const doc = id && rows.find(row=>String(row.id)===id);
   useEffect(()=>{
@@ -93,6 +125,10 @@ export default function Library() {
   const optionsRows=rows.filter(row=>!filters.kind||row.kind===filters.kind);
   function setKind(kind){setFilters(prev=>({...prev,kind,level:"",subject:"",discipline:""}));}
   function setFilter(key,value){setFilters(prev=>({...prev,[key]:value}));}
+  function changeView(value) {
+    setView(value);
+    try { localStorage.setItem(VIEW_KEY,value); } catch { /* The selected view still works for this visit. */ }
+  }
   return <main className="library-page">
     <SitePageIntro contentKey="page_library" title={sq?"Biblioteka":"Library"} subtitle={sq?"Gjej libra, booklet-e dhe materiale trajnimi.":"Find books, booklets and training materials."}/>
     {!catalogue.rows ? <div className="route-wrap route-body"><CatalogueState state={catalogue}/></div> : <>
@@ -118,7 +154,11 @@ export default function Library() {
           </select></label>
           <button className="route-button route-button--line library-reset" type="button" onClick={()=>{setQuery("");setFilters(emptyFilters);setOrder("az");}}>{sq?"Pastro filtrat":"Clear filters"}</button>
         </div>
-        <Results rows={found} sq={sq}/>
+        <div className="route-wrap library-view-bar">
+          <p role="status" className="library-result-count">{found.length} {sq?"rezultate":"results"}</p>
+          <ViewPicker view={view} onChange={changeView} sq={sq}/>
+        </div>
+        {found.length && view==="shelf" ? <Shelf books={found} sq={sq}/> : <Results rows={found} sq={sq}/>}
       </> : <section className="route-wrap shelf-choice"><h2>{sq?"Biblioteka është ende bosh":"The library is empty"}</h2>
         <Link className="route-button" to="/feed">{sq?"Hap problemet":"Open the problems"}</Link></section>}
     </>}
