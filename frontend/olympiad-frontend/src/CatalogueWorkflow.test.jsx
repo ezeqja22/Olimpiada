@@ -11,7 +11,7 @@ vi.mock('./context/LanguageContext', () => ({useLanguage: () => language}));
 vi.mock('./context/AuthContext', () => ({useAuth: () => auth}));
 vi.mock('./components/SitePageIntro', () => ({default: () => null}));
 vi.mock('axios', () => ({default:{get:vi.fn(),post:vi.fn(),put:vi.fn()}}));
-beforeEach(() => {vi.clearAllMocks();language.lang='en';});
+beforeEach(() => {vi.clearAllMocks();language.lang='en';localStorage.removeItem('olimpiada.library.view');});
 
 test('English admin form retries a failed catalogue load without losing edits', async () => {
  const lists=()=>axios.get.mock.calls.filter(([url])=>url.endsWith('/library/admin')).length;
@@ -75,10 +75,10 @@ test('library filters by kind, name and book difficulty and ranks only opened bo
  expect(ranking.querySelectorAll('li')).toHaveLength(2);
  expect(ranking.querySelector('li')).toHaveTextContent('Mathematical Circles');
  fireEvent.change(screen.getByLabelText('Material type'),{target:{value:'booklet'}});
- expect(screen.getByRole('link',{name:/Çekia 2025/})).toBeInTheDocument();
+ expect(screen.getByRole('button',{name:'Çekia 2025'})).toBeInTheDocument();
  expect(screen.queryByLabelText('Difficulty')).not.toBeInTheDocument();
  fireEvent.change(screen.getByLabelText('Search the library'),{target:{value:'ceKia'}});
- expect(screen.getByRole('link',{name:/Çekia 2025/})).toBeInTheDocument();
+ expect(screen.getByRole('button',{name:'Çekia 2025'})).toBeInTheDocument();
  fireEvent.click(screen.getByRole('button',{name:'Clear filters'}));
  fireEvent.change(screen.getByLabelText('Material type'),{target:{value:'book'}});
  fireEvent.change(screen.getByLabelText('Difficulty'),{target:{value:'Advance'}});
@@ -95,4 +95,33 @@ test('admin selects from the three difficulty levels only for books', async()=>{
  expect(screen.queryByLabelText('Difficulty')).not.toBeInTheDocument();
  fireEvent.change(screen.getByLabelText('Kind'),{target:{value:'book'}});
  expect(Array.from(screen.getByLabelText('Difficulty').options).map(o=>o.value)).toEqual(['','Beginner','Intermediate','Advance']);
+});
+
+test('bookshelf is the default and card view is optional, persisted and respects active filters', async()=>{
+ const rows=[
+   {id:1,title:'MONT',kind:'book',subject:'Math',discipline:'Mix',level:'Advance',available:true},
+   {id:2,title:'Mathematical Circles',kind:'book',subject:'Math',discipline:'Mix',level:'Beginner',available:true},
+   {id:3,title:'Çekia 2025',kind:'booklet',subject:'Math',discipline:'Mix',available:true}
+ ];
+ axios.get.mockResolvedValue({data:rows});
+ const first=render(<MemoryRouter><Library/></MemoryRouter>);
+ expect(await screen.findByRole('button',{name:'Bookshelf'})).toHaveAttribute('aria-pressed','true');
+ expect(screen.getByRole('button',{name:'MONT'})).toBeInTheDocument();
+ fireEvent.click(screen.getByRole('button',{name:'MONT'}));
+ expect(screen.getByRole('link',{name:'Read'})).toHaveAttribute('href','/library/1');
+ fireEvent.change(screen.getByLabelText('Material type'),{target:{value:'book'}});
+ fireEvent.change(screen.getByLabelText('Difficulty'),{target:{value:'Advance'}});
+ fireEvent.click(screen.getByRole('button',{name:'Cards'}));
+ expect(screen.getByRole('button',{name:'Cards'})).toHaveAttribute('aria-pressed','true');
+ expect(screen.getByRole('link',{name:/MONT/})).toBeInTheDocument();
+ expect(screen.queryByRole('link',{name:/Mathematical Circles/})).not.toBeInTheDocument();
+ expect(screen.getByLabelText('Difficulty')).toHaveValue('Advance');
+ expect(localStorage.getItem('olimpiada.library.view')).toBe('cards');
+ first.unmount();
+ render(<MemoryRouter><Library/></MemoryRouter>);
+ expect(await screen.findByRole('button',{name:'Cards'})).toHaveAttribute('aria-pressed','true');
+ fireEvent.click(screen.getByRole('button',{name:'Bookshelf'}));
+ expect(screen.getByRole('button',{name:'Bookshelf'})).toHaveAttribute('aria-pressed','true');
+ expect(screen.getByRole('button',{name:'Mathematical Circles'})).toBeInTheDocument();
+ expect(localStorage.getItem('olimpiada.library.view')).toBe('shelf');
 });
