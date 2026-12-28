@@ -589,6 +589,7 @@ class LibraryDocument(Base):
     author = Column(String(250), nullable=False, default="", server_default="")
     visible = Column(Boolean, nullable=False, default=False, server_default=false())
     page_count = Column(Integer, nullable=False)
+    student_click_count = Column(Integer, nullable=False, default=0, server_default="0")
     uploaded_by = Column(Integer, ForeignKey("users.id"), nullable=False)
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
 

@@ -126,7 +126,7 @@ def seed_library(admin_id, include_external=False):
                 continue
             pdf = make_handout(title, source) if key in original_keys else fetch_pdf(*source)
             batch.append((LibraryDocument(title=title, kind=kind, category=kind, author=author,
-                subject=subject, discipline=discipline, level=level, description=description,
+                subject=subject, discipline=discipline, level={"Fillestar":"Beginner", "I ndërmjetëm":"Intermediate", "I avancuar":"Advance", "Shumë i vështirë":"Advance"}.get(level, level) if kind=="book" else "", description=description,
                 storage_key=storage_key, page_count=page_count(pdf), uploaded_by=admin_id, visible=False), pdf))
         for doc, pdf in batch:
             db.add(doc)

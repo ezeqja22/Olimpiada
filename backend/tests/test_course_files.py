@@ -181,7 +181,7 @@ def book(pages):
 
 
 def test_books_are_kept_in_file_storage(site):
-    data = {"metadata": json.dumps({"title": "Algebra", "subject": "Math", "level": "School", "kind": "book",
+    data = {"metadata": json.dumps({"title": "Algebra", "subject": "Math", "level": "Intermediate", "kind": "book",
                                     "discipline": "Algebra"})}
     send = lambda method, path, pages, expect: site("admin", method, "/core/library/admin/" + path, expect, data=data,
                                                     files={"file": ("a.pdf", book(pages), "application/pdf")}).json()

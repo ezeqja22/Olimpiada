@@ -6,6 +6,7 @@ import {subjectLabel} from "./navigation";
 import {PublishingHeader} from "./components/PublishingWorkspace";
 import {EditorialEditor} from "./OlympiadEditorial";
 import {useLanguage} from "./context/LanguageContext";
+import {BOOK_LEVELS} from "./libraryMeta";
 
 const emptyGuide = {slug: "", name: "", acronym: "", subject: "", scope: "international", audience: "",
   importance: "", history: "", steps: "", source_url: "", local_url: "", published: false, editorial: {}};
@@ -15,7 +16,7 @@ const guideFields = {name: "Emri", acronym: "Shkurtimi", slug: "Identifikuesi n�
   audience: "Kujt i drejtohet", importance: "Rëndësia", history: "Historiku",
   steps: "Rruga e pjesëmarrjes (një hap për rresht)", source_url: "Burimi", local_url: "Njoftimet për Shqipërinë"};
 const documentFields = {title: "Titulli", author: "Autori", subject: "Kategoria / lënda",
-  discipline: "Disiplina", level: "Niveli", description: "Përshkrimi"};
+  discipline: "Disiplina", description: "Përshkrimi"};
 const limits = {name:250, title:250, author:250, acronym:30, slug:100, audience:180, level:30,
   source_url:500, local_url:500, importance:2500, history:2500, description:3000};
 
@@ -70,6 +71,7 @@ function CatalogueEditor({guides}) {
   function input(key, value) {
     setForm(previous => {
       const next = {...previous, [key]: value};
+      if (!guides && key === "kind" && value !== "book") next.level = "";
       if (guides && key === "acronym" && !selected && (!previous.slug || previous.slug === slugify(previous.acronym))) {
         next.slug = slugify(value);
       }
@@ -93,6 +95,7 @@ function CatalogueEditor({guides}) {
       data.steps = data.steps.split("\n").map(line => line.trim()).filter(Boolean);
       data.local_url = data.local_url || null;
     } else {
+      if (data.kind !== "book") data.level = "";
       const payload = new FormData();
       payload.append("metadata", JSON.stringify(data));
       if (file) payload.append("file", file);
@@ -140,8 +143,9 @@ function CatalogueEditor({guides}) {
               <option value="national">{t("Kombëtare", "National")}</option><option value="regional">{t("Rajonale", "Regional")}</option><option value="international">{t("Ndërkombëtare", "International")}</option>
             </select></label> : <>
               <label>{t("Lloji", "Kind")}<select value={form.kind} onChange={e => input("kind",e.target.value)}>
-                <option value="book">{t("Libër", "Book")}</option><option value="magazine">{t("Revistë", "Magazine")}</option><option value="booklet">{t("Broshurë", "Booklet")}</option><option value="training">{t("Material trajnimi", "Training material")}</option>
+                <option value="book">{t("Libër", "Book")}</option><option value="magazine">{t("Revistë", "Magazine")}</option><option value="booklet">Booklet</option><option value="training">{t("Material trajnimi", "Training material")}</option>
               </select></label>
+              {form.kind === "book" && <label>{t("Vështirësia", "Difficulty")}<select required value={BOOK_LEVELS.includes(form.level)?form.level:""} onChange={e=>input("level",e.target.value)}><option value="">{t("Zgjidh vështirësinë", "Select difficulty")}</option>{BOOK_LEVELS.map(level=><option key={level}>{level}</option>)}</select></label>}
               <label>{selected ? t("Zëvendëso PDF-në (opsionale)", "Replace PDF (optional)") : t("Skedari PDF", "PDF file")}<input key={fileKey} type="file" accept="application/pdf,.pdf" required={!selected} onChange={e => setFile(e.target.files[0] || null)}/>{bookBytes && <span className="route-note">{t(`Deri në ${megabytes(bookBytes)} MB.`, `Up to ${megabytes(bookBytes)} MB.`)}</span>}</label>
             </>}
             <label><input type="checkbox" checked={form[visibleField]} onChange={e => input(visibleField,e.target.checked)}/> {t("Shfaqe në katalog", "Show in catalogue")}</label>

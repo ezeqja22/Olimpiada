@@ -60,3 +60,39 @@ test('catalogue search and publication filters keep hidden records easy to find'
  expect(screen.getByRole('button',{name:/Physics draft/})).toBeInTheDocument();
  expect(screen.queryByRole('button',{name:/Matematikë/})).not.toBeInTheDocument();
 });
+
+test('library filters by kind, name and book difficulty and ranks only opened books', async()=>{
+ const rows=[
+   {id:1,title:'MONT',kind:'book',subject:'Math',discipline:'Mix',level:'Advance',available:true,student_click_count:6},
+   {id:2,title:'Mathematical Circles',kind:'book',subject:'Math',discipline:'Mix',level:'Beginner',available:true,student_click_count:12},
+   {id:3,title:'Çekia 2025',kind:'booklet',subject:'Math',discipline:'Mix',available:true,student_click_count:99}
+ ];
+ axios.get.mockResolvedValue({data:rows});
+ render(<MemoryRouter><Library/></MemoryRouter>);
+ await screen.findByRole('heading',{name:'Top 10 most opened books'});
+ expect(screen.queryByLabelText('Difficulty')).not.toBeInTheDocument();
+ const ranking=screen.getByRole('region',{name:'Top 10 most opened books'});
+ expect(ranking.querySelectorAll('li')).toHaveLength(2);
+ expect(ranking.querySelector('li')).toHaveTextContent('Mathematical Circles');
+ fireEvent.change(screen.getByLabelText('Material type'),{target:{value:'booklet'}});
+ expect(screen.getByRole('link',{name:/Çekia 2025/})).toBeInTheDocument();
+ expect(screen.queryByLabelText('Difficulty')).not.toBeInTheDocument();
+ fireEvent.change(screen.getByLabelText('Search the library'),{target:{value:'ceKia'}});
+ expect(screen.getByRole('link',{name:/Çekia 2025/})).toBeInTheDocument();
+ fireEvent.click(screen.getByRole('button',{name:'Clear filters'}));
+ fireEvent.change(screen.getByLabelText('Material type'),{target:{value:'book'}});
+ fireEvent.change(screen.getByLabelText('Difficulty'),{target:{value:'Advance'}});
+ expect(screen.getByRole('status')).toHaveTextContent('1 results');
+ fireEvent.change(screen.getByLabelText('Material type'),{target:{value:'booklet'}});
+ expect(screen.queryByLabelText('Difficulty')).not.toBeInTheDocument();
+ expect(screen.getByRole('status')).toHaveTextContent('1 results');
+});
+test('admin selects from the three difficulty levels only for books', async()=>{
+ axios.get.mockResolvedValue({data:[]});
+ render(<MemoryRouter><AdminLibrary/></MemoryRouter>);
+ expect(screen.getByLabelText('Difficulty')).toBeRequired();
+ fireEvent.change(screen.getByLabelText('Kind'),{target:{value:'booklet'}});
+ expect(screen.queryByLabelText('Difficulty')).not.toBeInTheDocument();
+ fireEvent.change(screen.getByLabelText('Kind'),{target:{value:'book'}});
+ expect(Array.from(screen.getByLabelText('Difficulty').options).map(o=>o.value)).toEqual(['','Beginner','Intermediate','Advance']);
+});

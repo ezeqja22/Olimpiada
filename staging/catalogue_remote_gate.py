@@ -59,7 +59,7 @@ def check():
             pdf.add_blank_page(width=144,height=200)
             buf = io.BytesIO()
             pdf.write(buf)
-            meta = dict(title=tag,kind="book",subject="Math",discipline="Geometry",level="School",visible=True)
+            meta = dict(title=tag,kind="book",subject="Math",discipline="Geometry",level="Intermediate",visible=True)
             doc = call("POST","/core/library/admin/upload",201,headers=auth["admin"],data={"metadata":json.dumps(meta)},files={"file":("test.pdf",buf.getvalue(),"application/pdf")}).json()
             ids["document"] = doc["id"]
             page = call("GET",f"/core/library/{doc['id']}/pages/1",200,headers=auth["student"])
