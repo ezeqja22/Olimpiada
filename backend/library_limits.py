@@ -33,6 +33,24 @@ cache=PrivateCache()
 slots=BoundedSemaphore(2)
 rate_lock=Lock()
 windows={}
+book_clicks=OrderedDict()
+book_click_lock=Lock()
+
+
+def book_click_allowed(user_id, document_id):
+    """Debounce reloads for one minute; retain no per-user browsing history in the database."""
+    now=monotonic()
+    key=(user_id,document_id)
+    with book_click_lock:
+        while book_clicks and next(iter(book_clicks.values())) <= now:
+            book_clicks.popitem(last=False)
+        if key in book_clicks:
+            return False
+        if len(book_clicks)>=4096:
+            return False
+        book_clicks[key]=now+60
+        return True
+
 
 def pdf_rate(user_id,kind):
     now=monotonic()

@@ -2,7 +2,7 @@
 from typing import Annotated, Literal
 from uuid import uuid4
 import file_storage
-from library_limits import cache, pdf_work, pdf_rate, pdf_slot
+from library_limits import cache, pdf_work, pdf_rate, pdf_slot, book_click_allowed
 from urllib.parse import urlsplit
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Response, UploadFile
@@ -81,10 +81,21 @@ class LibraryForm(BaseModel):
     kind: Kind
     subject: ShortText = Field(max_length=100)
     discipline: ShortText = Field(max_length=100)
-    level: ShortText = Field(max_length=30)
+    level: str = Field(default="", max_length=30, validate_default=True)
     author: str = Field(default="", max_length=250)
     description: str = Field(default="", max_length=3000)
     visible: bool = True
+
+    @field_validator("level")
+    @classmethod
+    def validate_book_level(cls, value, info):
+        if info.data.get("kind") != "book":
+            return ""
+        canonical = {"beginner": "Beginner", "intermediate": "Intermediate", "advance": "Advance", "advanced": "Advance"}
+        level = canonical.get(value.strip().lower())
+        if level is None:
+            raise ValueError("Choose Beginner, Intermediate or Advance for books.")
+        return level
 
 
 def guide_payload(row):
@@ -136,8 +147,9 @@ def save_guide(data, db, guide_id=None):
 
 def library_payload(doc, has_file):
     return {"id": doc.id, "title": doc.title, "subject": doc.subject, "discipline": doc.discipline,
-            "level": doc.level, "kind": doc.kind, "author": doc.author, "description": doc.description,
-            "page_count": doc.page_count, "available": has_file, "visible": doc.visible}
+            "level": doc.level if doc.kind == "book" else "", "kind": doc.kind, "author": doc.author, "description": doc.description,
+            "page_count": doc.page_count, "available": has_file, "visible": doc.visible,
+            "student_click_count": doc.student_click_count if doc.kind == "book" else 0}
 
 
 def list_documents(db, visible_only=False):
@@ -158,6 +170,28 @@ def library_catalog(db: Session = Depends(get_db)):
 def admin_library(user: User = Depends(get_verified_user), db: Session = Depends(get_db)):
     require_staff(user)
     return list_documents(db)
+
+
+@router.post("/core/library/{document_id}/click", status_code=204, response_class=Response)
+def record_book_click(document_id: int, user: User = Depends(get_verified_user),
+                      db: Session = Depends(get_db)):
+    """Count authenticated learner opens, not staff, guests or PDF page requests."""
+    require_feature(user, "material")
+    if user.role not in {"user", "student"} or user.is_superuser:
+        return Response(status_code=204)
+    pdf_rate(user.id, "book-click")
+    eligible = db.query(LibraryDocument).filter(
+        LibraryDocument.id == document_id, LibraryDocument.kind == "book",
+        LibraryDocument.visible.is_(True),
+        db.query(LibraryFile.document_id).filter(LibraryFile.document_id == LibraryDocument.id).exists())
+    if not eligible.with_entities(LibraryDocument.id).first():
+        raise HTTPException(404, "Book not available")
+    if book_click_allowed(user.id, document_id):
+        # Atomic increment prevents lost updates across concurrent workers.
+        eligible.update({LibraryDocument.student_click_count: LibraryDocument.student_click_count + 1},
+                        synchronize_session=False)
+        db.commit()
+    return Response(status_code=204)
 
 
 def read_pdf(file):
@@ -195,7 +229,7 @@ def save_document(metadata, file, user, db, document_id=None):
     try:
         data = LibraryForm.model_validate_json(metadata)
     except ValueError as exc:
-        raise HTTPException(422, "Plotëso titullin, lëndën, disiplinën dhe nivelin.") from exc
+        raise HTTPException(422, "Plotëso titullin, lëndën dhe disiplinën. Për librat zgjidh Beginner, Intermediate ose Advance.") from exc
     if document_id is None and file is None:
         raise HTTPException(422, "Ngarko PDF-në e dokumentit.")
     user_id = user.id
@@ -226,6 +260,9 @@ def write_document(data, validated_file, stored_key, user_id, db, document_id):
         raise HTTPException(404, "Dokumenti nuk u gjet.")
     old_file = doc.id is not None and db.query(LibraryFile.object_key).filter_by(document_id=doc.id).first()
     replaced_key = old_file.object_key if old_file and validated_file else None
+    if doc.kind != data.kind and data.kind != "book":
+        doc.student_click_count = 0
+    doc.category = data.kind
     for field, value in data.model_dump().items():
         setattr(doc, field, value)
     if validated_file:

@@ -263,7 +263,14 @@ class CoreTests(unittest.TestCase):
         self.assertEqual(doc["page_count"],2)
         self.assertNotIn("storage_key",doc)
         self.assertNotIn("content",doc)
+        self.assertEqual(doc["student_click_count"],0)
         url = f"/core/library/{doc_id}"
+        self.assertIn(self.client.post(url+"/click").status_code,(401,403))
+        self.assertEqual(self.client.post(url+"/click",headers=admin).status_code,204)
+        self.assertEqual(self.client.post(url+"/click",headers=student).status_code,204)
+        self.assertEqual(self.client.post(url+"/click",headers=student).status_code,204)
+        stats = next(row for row in self.client.get("/public/library").json() if row["id"] == doc_id)
+        self.assertEqual(stats["student_click_count"],1)
         self.assertIn(self.client.get(url+"/pages/1").status_code,(401,403))
         page = self.client.get(url+"/pages/1",headers=student)
         self.assertEqual(page.status_code,200,page.text if page.status_code != 200 else "")
@@ -288,6 +295,9 @@ class CoreTests(unittest.TestCase):
         data["kind"] = "training"
         edited = self.client.put(f"/core/library/admin/{doc_id}",headers=admin,data={"metadata":json.dumps(data)})
         self.assertEqual(edited.status_code,200,edited.text)
+        self.assertEqual(edited.json()["level"],"")
+        self.assertEqual(edited.json()["student_click_count"],0)
+        self.assertEqual(self.client.post(url+"/click",headers=student).status_code,404)
         download = self.client.get(url+"/download",headers=student)
         self.assertEqual(download.status_code,200)
         pages = PdfReader(BytesIO(download.content)).pages
