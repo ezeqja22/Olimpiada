@@ -1,3 +1,4 @@
+import os
 import re
 from datetime import datetime
 from typing import Any, Dict, List, Optional
@@ -56,7 +57,8 @@ MANAGED_SETTINGS = {
         "reports_enabled": ("boolean", "true"),
     },
     "integration": {
-        "google_analytics_id": ("analytics_id", ""),
+        # The server can name the ID, so that only the real site counts visits. A saved one wins.
+        "google_analytics_id": ("analytics_id", os.getenv("GA4_MEASUREMENT_ID", "").strip()),
     },
 }
 SETTING_RULES = {key: rule for group in MANAGED_SETTINGS.values() for key, rule in group.items()}

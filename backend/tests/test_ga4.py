@@ -111,3 +111,19 @@ def test_only_a_measurement_id_is_saved():
     assert clean_setting("google_analytics_id", "") == ""
     with pytest.raises(ValueError):
         clean_setting("google_analytics_id", "123456789")
+
+
+def test_the_server_can_name_the_id(monkeypatch):
+    import main
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import sessionmaker
+    from models import Base, SystemSettings
+    from settings_service import SETTING_RULES
+    engine = create_engine("sqlite://")
+    Base.metadata.create_all(engine)
+    monkeypatch.setitem(SETTING_RULES, "google_analytics_id", ("analytics_id", "G-SERVER12"))
+    with sessionmaker(bind=engine)() as db:
+        assert main.get_site_info(db)["ga4_measurement_id"] == "G-SERVER12"
+        db.add(SystemSettings(key="google_analytics_id", value="G-SAVED123"))
+        db.commit()
+        assert main.get_site_info(db)["ga4_measurement_id"] == "G-SAVED123"
