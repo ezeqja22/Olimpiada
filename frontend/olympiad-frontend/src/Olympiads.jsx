@@ -11,6 +11,7 @@ import SitePageIntro from "./components/SitePageIntro";
 import { LevelPeak } from "./components/Landscape";
 import { OlympiadRange, SnowPeak } from "./components/OlympiadRange";
 import { Roadmap, EditorialFacts } from "./OlympiadEditorial";
+import OlympiadPreparation from "./OlympiadPreparation";
 import { olympiadHead } from "./seo.mjs";
 import "./Olympiads.css";
 
@@ -36,7 +37,7 @@ function PracticeProblems({ guide }) {
   }, [currentUser?.id, subject, competition]);
   if (!problems.length) return null;
   return <section>
-    <h2>{lang === "sq" ? "Përgatitu për " : "Prepare for "}{guide.acronym}</h2>
+    <h2>{lang === "sq" ? "Ushtrime nga platforma" : "Platform problems"}</h2>
     <ul className="route-rows guide-problems">{problems.map((problem) => <li key={problem.id}>
       <Link to={"/problem/" + problem.id}><LevelPeak level={problem.competition_level} label={competitionLabel(problem.competition_level, lang)} /><span><MathRenderer text={problem.title} /></span></Link>
     </li>)}</ul>
@@ -62,6 +63,7 @@ function Guide({ guide }) {
         <EditorialFacts row={guide} sq={sq} />
         <h2>{sq ? "Pse ka rëndësi" : "Why it matters"}</h2><p>{guide.importance}</p>
         <h2>{sq ? "Historiku" : "History"}</h2><p>{guide.history}</p>
+        <OlympiadPreparation guide={guide} />
       </article>
       <aside className="route-aside">
         <section><h2>{sq ? "Kush merr pjesë" : "Who can take part"}</h2><p>{guide.audience}</p></section>

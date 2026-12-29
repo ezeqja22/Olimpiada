@@ -12,7 +12,8 @@ export function Roadmap({row,sq,heading}) {
 }
 export function EditorialFacts({row,sq}) {
  const e=row.editorial||{};
- return <>{e.fact&&<section><h2>{sq?"Shqipëria në këtë garë":"Albania in this competition"}</h2><p className="guide-fact">{e.fact}</p>{e.fact_url&&<a className="route-link" href={e.fact_url} target="_blank" rel="noreferrer">{sq?"Burimi":"Source"}</a>}</section>}{e.photo_credit&&<p className="route-note">{sq?"Foto: ":"Photo: "}{e.photo_credit}</p>}</>;
+ const kosovo = ["omk-kosove", "bebras-kosove"].includes(row.slug);
+ return <>{e.fact&&<section><h2>{kosovo ? (sq ? "Gara në Kosovë" : "The competition in Kosovo") : (sq ? "Shqipëria në këtë garë" : "Albania in this competition")}</h2><p className="guide-fact">{e.fact}</p>{e.fact_url&&<a className="route-link" href={e.fact_url} target="_blank" rel="noreferrer">{sq?"Burimi":"Source"}</a>}</section>}{e.photo_credit&&<p className="route-note">{sq?"Foto: ":"Photo: "}{e.photo_credit}</p>}</>;
 }
 export function EditorialEditor({value,onChange,sq}) {
  const e=value||{}, t=(a,b)=>sq?a:b;
