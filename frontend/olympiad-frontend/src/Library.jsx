@@ -1,19 +1,24 @@
 import React, { useEffect, useRef, useState } from "react";
 import axios from "axios";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import { useAuth } from "./context/AuthContext";
 import { useLanguage } from "./context/LanguageContext";
 import { loginIntent } from "./navigation";
 import { API, authHeaders, CatalogueState, useCatalogue } from "./catalogue";
-import { BOOK_LEVELS, LIBRARY_KINDS as kinds, filterLibrary, popularBooks } from "./libraryMeta";
+import { BOOK_LEVELS, LIBRARY_KINDS as kinds, filterLibrary, popularBooks, librarySubject, librarySubjects, librarySubjectLabel, sameLibrarySubject, libraryPath, languageLabel, externalLibraryUrl } from "./libraryMeta";
 import BookReader from "./BookReader";
 import SitePageIntro from "./components/SitePageIntro";
 import "./Library.css";
 
-const details = (doc, sq) => [kinds[doc.kind]?.[sq ? 0 : 1], doc.subject, doc.discipline, doc.kind === "book" && doc.level].filter(Boolean).join(", ");
+const details = (doc, sq) => [kinds[doc.kind]?.[sq ? 0 : 1], librarySubjectLabel(doc.subject,sq), doc.discipline, doc.kind === "book" && doc.level, languageLabel(doc.language,sq), externalLibraryUrl(doc.source_url) && (sq?"Burim i jashtëm":"External source")].filter(Boolean).join(", ");
 
 function Reader({ doc, sq }) {
   const { currentUser, authLoading } = useAuth();
+  const source = externalLibraryUrl(doc.source_url);
+  if (source && !doc.has_file) return <div className="library-source">
+    <p className="route-note">{sq?"Ky material hapet në faqen origjinale të botuesit.":"This material opens on the original publisher’s website."}</p>
+    <a className="route-button" href={source} target="_blank" rel="noopener noreferrer">{sq?"Hap burimin":"Open source"}</a>
+  </div>;
   if (!doc.available) return <p className="route-note">{sq ? "PDF-ja ende nuk është gati." : "The PDF is not available yet."}</p>;
   if (authLoading) return <p role="status">{sq ? "Duke ngarkuar…" : "Loading…"}</p>;
   if (!currentUser) return <div className="route-actions"><Link className="route-button" to="/login" state={loginIntent("/library/" + doc.id)}>{sq ? "Hyr për të lexuar" : "Sign in to read"}</Link><Link className="route-button route-button--line" to="/signup" state={loginIntent("/library/" + doc.id)}>{sq ? "Krijo llogari" : "Create an account"}</Link></div>;
@@ -30,10 +35,10 @@ function Book({ doc }) {
     if (reported.current === visit) return;
     reported.current = visit;
     axios.post(API + `/core/library/${doc.id}/click`, null, {headers:authHeaders()}).catch(() => {});
-  }, [authLoading, currentUser, doc.id, doc.kind, doc.available]);
+  }, [authLoading, currentUser, doc.id, doc.kind, doc.available, doc.source_url, doc.has_file]);
   return <>
     <header className="sun-head"><div className="route-wrap">
-      <Link className="route-link" to="/library">{sq ? "Kthehu te biblioteka" : "Back to the library"}</Link>
+      <Link className="route-link" to={libraryPath(doc.subject)}>{sq ? "Kthehu te biblioteka" : "Back to the library"}</Link>
       <h1 className="book-title">{doc.title}</h1>
       <p>{[doc.author, details(doc, sq)].filter(Boolean).join(". ")}</p>
     </div></header>
@@ -69,7 +74,7 @@ function Shelf({ books, sq }) {
       <h2>{book.title}</h2>
       <p>{[book.author, details(book, sq)].filter(Boolean).join(". ")}</p>
       {book.description && <p className="route-note">{book.description}</p>}
-      <Link className="route-button" to={"/library/" + book.id}>{sq ? "Lexo" : "Read"}</Link>
+      <Link className="route-button" to={"/library/" + book.id}>{externalLibraryUrl(book.source_url)&&!book.has_file ? (sq?"Shiko materialin":"View resource") : (sq ? "Lexo" : "Read")}</Link>
     </section>
   </>;
 }
@@ -97,18 +102,27 @@ function Results({rows,sq}) {
             <span className="library-card-type">{kinds[doc.kind]?.[sq?0:1] || doc.kind}</span>
             <strong>{doc.title}</strong>
             {doc.author && <small>{doc.author}</small>}
-            <span className="library-card-meta">{[doc.subject, doc.kind==="book"&&doc.level, doc.page_count>0&&`${doc.page_count} ${sq?"faqe":"pages"}`].filter(Boolean).join(" · ")}</span>
+            <span className="library-card-meta">{[librarySubjectLabel(doc.subject,sq), doc.kind==="book"&&doc.level, languageLabel(doc.language,sq), externalLibraryUrl(doc.source_url)&&!doc.has_file&&(sq?"Burim i jashtëm":"External source"), doc.page_count>0&&`${doc.page_count} ${sq?"faqe":"pages"}`].filter(Boolean).join(" · ")}</span>
           </span>
         </Link>
       </li>)}</ul>}
   </div>;
 }
-const emptyFilters={kind:"",subject:"",discipline:"",level:""};
+const emptyFilters={kind:"",discipline:"",level:"",language:""};
+function SubjectPicker({subjects, selected, onChange, sq}) {
+  return <section className="route-wrap library-subject-picker" aria-label={sq?"Raftet sipas lëndëve":"Subject bookshelves"}>
+    <h2>{sq?"Zgjidh lëndën":"Choose a subject"}</h2>
+    <div role="group" aria-label={sq?"Lënda":"Subject"} className="library-subject-options">
+      {subjects.map(subject=><button type="button" key={subject} aria-pressed={sameLibrarySubject(selected,subject)} onClick={()=>onChange(subject)}>{librarySubjectLabel(subject,sq)}</button>)}
+    </div>
+  </section>;
+}
 export default function Library() {
   const language = useLanguage().lang;
   const sq = language === "sq";
   const catalogue = useCatalogue("/public/library");
   const { id } = useParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const previousId = useRef(id);
   const [query, setQuery] = useState("");
   const [filters, setFilters] = useState(emptyFilters);
@@ -116,14 +130,23 @@ export default function Library() {
   const [view, setView] = useState(initialView);
   const rows = catalogue.rows || [];
   const doc = id && rows.find(row=>String(row.id)===id);
+  const subjects=librarySubjects(rows);
+  const requested=searchParams.get("subject") || "Mathematics";
+  const subject=subjects.find(name=>sameLibrarySubject(name,requested)) || "Mathematics";
+  const subjectRows=rows.filter(row=>sameLibrarySubject(row.subject,subject));
   useEffect(()=>{
     if (previousId.current && !id) catalogue.retry();
     previousId.current=id;
   },[id,catalogue.retry]);
+  useEffect(()=>{setQuery(""); setFilters(emptyFilters);},[subject]);
   if(doc) return <main className="library-page"><Book key={doc.id} doc={doc}/></main>;
-  const found=filterLibrary(rows,filters,query,order,sq?"sq":"en");
-  const optionsRows=rows.filter(row=>!filters.kind||row.kind===filters.kind);
-  function setKind(kind){setFilters(prev=>({...prev,kind,level:"",subject:"",discipline:""}));}
+  const found=filterLibrary(subjectRows,filters,query,order,sq?"sq":"en");
+  const optionsRows=subjectRows.filter(row=>!filters.kind||row.kind===filters.kind);
+  function changeSubject(value){
+    setQuery(""); setFilters(emptyFilters);
+    setSearchParams(sameLibrarySubject(value,"Mathematics") ? {} : {subject:librarySubject(value)});
+  }
+  function setKind(kind){setFilters(prev=>({...prev,kind,level:"",discipline:""}));}
   function setFilter(key,value){setFilters(prev=>({...prev,[key]:value}));}
   function changeView(value) {
     setView(value);
@@ -133,8 +156,10 @@ export default function Library() {
     <SitePageIntro contentKey="page_library" title={sq?"Biblioteka":"Library"} subtitle={sq?"Gjej libra, booklet-e dhe materiale trajnimi.":"Find books, booklets and training materials."}/>
     {!catalogue.rows ? <div className="route-wrap route-body"><CatalogueState state={catalogue}/></div> : <>
       {id && <p className="route-wrap library-missing" role="status">{sq?"Dokumenti nuk u gjet.":"Document not found."}</p>}
-      {rows.length ? <>
-        <PopularBooks rows={rows} sq={sq}/>
+      <SubjectPicker subjects={subjects} selected={subject} onChange={changeSubject} sq={sq}/>
+      <section className="route-wrap library-subject-heading"><h2>{librarySubjectLabel(subject,sq)}</h2></section>
+      {subjectRows.length ? <>
+        <PopularBooks rows={subjectRows} sq={sq}/>
         <div className="route-wrap library-tools">
           <label className="route-field library-search">{sq?"Kërko në bibliotekë":"Search the library"}<input type="search" value={query} onChange={event=>setQuery(event.target.value)} placeholder={sq?"Titulli ose autori":"Title or author"}/></label>
           <label className="route-field">{sq?"Lloji i materialit":"Material type"}<select value={filters.kind} onChange={event=>setKind(event.target.value)}>
@@ -144,11 +169,12 @@ export default function Library() {
           {filters.kind==="book"&&<label className="route-field">{sq?"Vështirësia":"Difficulty"}<select value={filters.level} onChange={event=>setFilter("level",event.target.value)}>
             <option value="">{sq?"Të gjitha":"All levels"}</option>{BOOK_LEVELS.map(level=><option key={level}>{level}</option>)}
           </select></label>}
-          {Object.entries(sq?{subject:"Lënda",discipline:"Tema"}:{subject:"Subject",discipline:"Topic"}).map(([key,label])=><label className="route-field" key={key}>{label}
-            <select value={filters[key]} onChange={event=>setFilter(key,event.target.value)}><option value="">{sq?"Të gjitha":"All"}</option>
-              {[...new Set(optionsRows.map(row=>row[key]).filter(Boolean))].sort().map(value=><option key={value}>{value}</option>)}
-            </select>
-          </label>)}
+          <label className="route-field">{sq?"Tema":"Topic"}<select value={filters.discipline} onChange={event=>setFilter("discipline",event.target.value)}><option value="">{sq?"Të gjitha":"All topics"}</option>
+            {[...new Set(optionsRows.map(row=>row.discipline).filter(Boolean))].sort().map(value=><option key={value}>{value}</option>)}
+          </select></label>
+          <label className="route-field">{sq?"Gjuha":"Language"}<select value={filters.language} onChange={event=>setFilter("language",event.target.value)}><option value="">{sq?"Të gjitha":"All languages"}</option>
+            {["sq","en","other"].map(code=><option key={code} value={code}>{languageLabel(code,sq)}</option>)}
+          </select></label>
           <label className="route-field">{sq?"Renditja":"Sort by"}<select value={order} onChange={event=>setOrder(event.target.value)}>
             <option value="az">{sq?"Emri A–Z":"Name A–Z"}</option><option value="za">{sq?"Emri Z–A":"Name Z–A"}</option><option value="newest">{sq?"Më të rejat":"Newest"}</option>
           </select></label>
@@ -158,9 +184,8 @@ export default function Library() {
           <p role="status" className="library-result-count">{found.length} {sq?"rezultate":"results"}</p>
           <ViewPicker view={view} onChange={changeView} sq={sq}/>
         </div>
-        {found.length && view==="shelf" ? <Shelf books={found} sq={sq}/> : <Results rows={found} sq={sq}/>}
-      </> : <section className="route-wrap shelf-choice"><h2>{sq?"Biblioteka është ende bosh":"The library is empty"}</h2>
-        <Link className="route-button" to="/feed">{sq?"Hap problemet":"Open the problems"}</Link></section>}
+        {found.length > 0 && view==="shelf" ? <Shelf key={subject} books={found} sq={sq}/> : <Results rows={found} sq={sq}/>}
+      </> : <section className="route-wrap shelf-choice"><p className="route-note">{sq?"Nuk ka ende materiale për këtë lëndë.":"No materials have been added for this subject yet."}</p></section>}
     </>}
   </main>;
 }

@@ -6,12 +6,12 @@ import {subjectLabel} from "./navigation";
 import {PublishingHeader} from "./components/PublishingWorkspace";
 import {EditorialEditor} from "./OlympiadEditorial";
 import {useLanguage} from "./context/LanguageContext";
-import {BOOK_LEVELS} from "./libraryMeta";
+import {BOOK_LEVELS, librarySubjects, librarySubjectLabel, languageLabel} from "./libraryMeta";
 
 const emptyGuide = {slug: "", name: "", acronym: "", subject: "", scope: "international", audience: "",
   importance: "", history: "", steps: "", source_url: "", local_url: "", published: false, editorial: {}};
 const emptyDocument = {title: "", author: "", subject: "", discipline: "", level: "",
-  kind: "book", description: "", visible: true};
+  kind: "book", description: "", visible: true, language: "", source_url: ""};
 const guideFields = {name: "Emri", acronym: "Shkurtimi", slug: "Identifikuesi në adresë", subject: "Lënda",
   audience: "Kujt i drejtohet", importance: "Rëndësia", history: "Historiku",
   steps: "Rruga e pjesëmarrjes (një hap për rresht)", source_url: "Burimi", local_url: "Njoftimet për Shqipërinë"};
@@ -81,6 +81,10 @@ function CatalogueEditor({guides}) {
 
   async function save(event) {
     event.preventDefault();
+    if (!guides && file && form.source_url.trim()) {
+      setFeedback({error:true,text:t("Zgjidh PDF-në ose burimin online, jo të dyja.","Choose a PDF or an online source, not both.")});
+      return;
+    }
     if (file && bookBytes && file.size > bookBytes) {
       setFeedback({error: true, text: t(`PDF-ja është ${megabytes(file.size)} MB. Kufiri është ${megabytes(bookBytes)} MB.`, `The PDF is ${megabytes(file.size)} MB. The limit is ${megabytes(bookBytes)} MB.`)});
       return;
@@ -136,8 +140,9 @@ function CatalogueEditor({guides}) {
               const props = {name:key, value:form[key], onChange:event => input(key, event.target.value),
                 required:!["description", "local_url", "author"].includes(key), maxLength:limits[key] || 2500};
               return <label key={key}>{label}{many ? <textarea rows={key === "steps" ? 5 : 3} {...props}/>
-                : <input {...props} type={key.endsWith("_url") ? "url" : "text"} pattern={key === "slug" ? "[a-z0-9]+(?:-[a-z0-9]+)*" : undefined}/>}</label>;
+                : <input {...props} list={!guides&&key==="subject"?"library-admin-subjects":undefined} type={key.endsWith("_url") ? "url" : "text"} pattern={key === "slug" ? "[a-z0-9]+(?:-[a-z0-9]+)*" : undefined}/>}</label>;
             })}
+            {!guides&&<datalist id="library-admin-subjects">{librarySubjects(rows).map(subject=><option value={librarySubjectLabel(subject,sq)} key={subject}/>)}</datalist>}
             {guides&&<EditorialEditor value={form.editorial} onChange={v=>input("editorial",v)} sq={sq}/>}
             {guides ? <label>{t("Niveli i garës", "Competition scope")}<select value={form.scope} onChange={e => input("scope",e.target.value)}>
               <option value="national">{t("Kombëtare", "National")}</option><option value="regional">{t("Rajonale", "Regional")}</option><option value="international">{t("Ndërkombëtare", "International")}</option>
@@ -146,7 +151,15 @@ function CatalogueEditor({guides}) {
                 <option value="book">{t("Libër", "Book")}</option><option value="magazine">{t("Revistë", "Magazine")}</option><option value="booklet">Booklet</option><option value="training">{t("Material trajnimi", "Training material")}</option>
               </select></label>
               {form.kind === "book" && <label>{t("Vështirësia", "Difficulty")}<select required value={BOOK_LEVELS.includes(form.level)?form.level:""} onChange={e=>input("level",e.target.value)}><option value="">{t("Zgjidh vështirësinë", "Select difficulty")}</option>{BOOK_LEVELS.map(level=><option key={level}>{level}</option>)}</select></label>}
-              <label>{selected ? t("Zëvendëso PDF-në (opsionale)", "Replace PDF (optional)") : t("Skedari PDF", "PDF file")}<input key={fileKey} type="file" accept="application/pdf,.pdf" required={!selected} onChange={e => setFile(e.target.files[0] || null)}/>{bookBytes && <span className="route-note">{t(`Deri në ${megabytes(bookBytes)} MB.`, `Up to ${megabytes(bookBytes)} MB.`)}</span>}</label>
+              <label>{t("Gjuha e materialit","Material language")}<select value={form.language} onChange={e=>input("language",e.target.value)}>
+                <option value="">{t("E papërcaktuar","Unspecified")}</option>
+                {["sq","en","other"].map(code=><option key={code} value={code}>{languageLabel(code,sq)}</option>)}
+              </select></label>
+              {(!selected||!rows.find(row=>row.id===selected)?.has_file)&&<label>{t("Lidhja e burimit online (nëse nuk ka PDF)","Online source link (if no PDF)")}
+                <input name="source_url" type="url" maxLength={1000} placeholder="https://" value={form.source_url} onChange={e=>input("source_url",e.target.value)} disabled={Boolean(file)}/>
+                <span className="route-note">{t("Përdor lidhjen zyrtare të botuesit për materialet që nuk mund të ribotohen.","Use the official publisher link for materials that cannot be redistributed.")}</span>
+              </label>}
+              <label>{selected ? t("Zëvendëso PDF-në (opsionale)", "Replace PDF (optional)") : t("Skedari PDF", "PDF file")}<input key={fileKey} type="file" accept="application/pdf,.pdf" required={!selected&&!form.source_url.trim()} disabled={Boolean(form.source_url.trim())} onChange={e => setFile(e.target.files[0] || null)}/>{bookBytes && <span className="route-note">{t(`Deri në ${megabytes(bookBytes)} MB.`, `Up to ${megabytes(bookBytes)} MB.`)}</span>}</label>
             </>}
             <label><input type="checkbox" checked={form[visibleField]} onChange={e => input(visibleField,e.target.checked)}/> {t("Shfaqe në katalog", "Show in catalogue")}</label>
             <div className="publishing-actions"><button className="route-button" type="submit">{progress !== null && progress < 100 ? t("Duke ngarkuar", "Uploading") + ` ${progress}%` : saving ? t("Duke ruajtur…", "Saving…") : t("Ruaj", "Save")}</button>
@@ -170,7 +183,7 @@ function CatalogueEditor({guides}) {
         {!loading && rows.length> 0 && !matchingRows.length && <p>{t("Nuk u gjet asnjë rezultat.", "No matching results.")}</p>}
         <div className="publishing-queue">{matchingRows.map(row => <button type="button" key={row.id} disabled={saving}
           aria-pressed={row.id === selected} onClick={() => edit(row)}>
-          <span><strong>{guides ? row.name : row.title}</strong><small>{[subjectLabel(row.subject, sq ? "sq" : "en"), row[visibleField] ? t("publik", "public") : t("i fshehur", "hidden"), !guides && !row.available && t("pa PDF", "no PDF")].filter(Boolean).join(", ")}</small></span>
+          <span><strong>{guides ? row.name : row.title}</strong><small>{[guides ? subjectLabel(row.subject, sq ? "sq" : "en") : librarySubjectLabel(row.subject,sq), !guides && languageLabel(row.language,sq), !guides && row.source_url && t("burim online","online source"), row[visibleField] ? t("publik", "public") : t("i fshehur", "hidden"), !guides && !row.available && t("pa PDF", "no PDF")].filter(Boolean).join(", ")}</small></span>
           <span>{t("Përditëso", "Edit")}</span>
         </button>)}</div>
       </section>
