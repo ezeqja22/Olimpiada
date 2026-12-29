@@ -40,7 +40,7 @@ const group = part => (/^\\?[\p{L}\d]*$/u.test(part) ? `{${part}}` : `(${part})`
 export function plainText(value) {
   return String(value || "")
     .replace(/\\(?:mathbb|mathrm|mathbf|text|textbf|operatorname|overline)\s*\{([^{}]*)\}/g, "{$1}") // The braces keep the next command apart.
-    .replace(/([_^])\s*\{([^{}]*)\}/g, (_, mark, part) => mark + group(part))
+    .replace(/([_^])\s*\{([^{}]*)\}/g, (_, mark, part) => mark + group(part).replace(/[{}]/g, ""))
     .replace(/\\[dt]?frac\s*\{([^{}]*)\}\s*\{([^{}]*)\}/g, (_, top, bottom) => `${group(top)}/${group(bottom)}`)
     .replace(/\\(?:begin|end)\s*\{[^{}]*\}/g, " ")
     .replace(/\\([a-zA-Z]+)/g, (_, name) => SYMBOLS[name] ?? (/^(?:left|right|quad|qquad|displaystyle)$/.test(name) ? " " : name))
