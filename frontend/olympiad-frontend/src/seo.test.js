@@ -19,7 +19,8 @@ const problem = { id: 5, title: "Teori numri", description: 'Gjeni $\\frac{a}{b}
 afterEach(() => vi.unstubAllGlobals());
 
 test("formulas become readable text and long text ends at a word", () => {
-  expect(plainText("$f:\\mathbb{N}\\rightarrow\\mathbb{N}$, $\\frac{1}{1-x}$")).toBe("f:N→N, (1)/(1-x)");
+  expect(plainText("$f:\\mathbb{N}\\rightarrow\\mathbb{N}$, $\\frac{1}{1-x}$")).toBe("f:N→N, 1/(1-x)");
+  expect(plainText("$a_{n+2}=\\frac{a_{n+1}^2}{a_{n}}$")).toBe("a_(n+2)=(a_(n+1)^2)/(a_n)");
   expect(shorten("një dy tre katër", 11)).toBe("një dy tre…");
 });
 
@@ -38,7 +39,7 @@ test("private, form and unknown pages are not listed", () => {
 test("a problem's page carries its escaped text and never its author", () => {
   const html = renderHead("<title>x</title>", problemHead(problem));
   expect(html).toContain("<title>Teori numri, Matematikë 2024 · Olimpiada</title>");
-  expect(html).toContain("(a)/(b) ≥ 2 &quot;&lt;b&gt;&quot; &amp;");
+  expect(html).toContain("a/b ≥ 2 &quot;&lt;b&gt;&quot; &amp;");
   expect(html).not.toContain("secret_member");
 });
 

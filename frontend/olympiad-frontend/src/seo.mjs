@@ -34,11 +34,14 @@ const SYMBOLS = { geq: "≥", ge: "≥", leq: "≤", le: "≤", neq: "≠", ne: 
 export const withSite = title => (title.includes("Olimpiada") ? title : `${title} · Olimpiada`);
 const cleanPath = pathname => pathname.replace(/\/+$/, "") || "/";
 
+const group = part => (/^\\?[\p{L}\d]*$/u.test(part) ? `{${part}}` : `(${part})`);
+
 /** Formulas written in LaTeX, as plain text a search result can show. */
 export function plainText(value) {
   return String(value || "")
-    .replace(/\\[dt]?frac\s*\{([^{}]*)\}\s*\{([^{}]*)\}/g, "($1)/($2)")
     .replace(/\\(?:mathbb|mathrm|mathbf|text|textbf|operatorname|overline)\s*\{([^{}]*)\}/g, "{$1}") // The braces keep the next command apart.
+    .replace(/([_^])\s*\{([^{}]*)\}/g, (_, mark, part) => mark + group(part))
+    .replace(/\\[dt]?frac\s*\{([^{}]*)\}\s*\{([^{}]*)\}/g, (_, top, bottom) => `${group(top)}/${group(bottom)}`)
     .replace(/\\(?:begin|end)\s*\{[^{}]*\}/g, " ")
     .replace(/\\([a-zA-Z]+)/g, (_, name) => SYMBOLS[name] ?? (/^(?:left|right|quad|qquad|displaystyle)$/.test(name) ? " " : name))
     .replace(/\\[,;:! \\]/g, " ")
@@ -51,7 +54,8 @@ export function shorten(value, max = 155) {
   const text = plainText(value);
   if (text.length <= max) return text;
   const cut = text.slice(0, max - 1);
-  return `${cut.slice(0, Math.max(cut.lastIndexOf(" "), max / 2)).trimEnd()}…`;
+  const end = text[max - 1] === " " ? cut.length : Math.max(cut.lastIndexOf(" "), max / 2);
+  return `${cut.slice(0, end).trimEnd()}…`;
 }
 
 export function pageHead(pathname, lang = "sq") {
