@@ -11,7 +11,7 @@ vi.mock('./context/LanguageContext', () => ({useLanguage: () => language}));
 vi.mock('./context/AuthContext', () => ({useAuth: () => auth}));
 vi.mock('./components/SitePageIntro', () => ({default: () => null}));
 vi.mock('axios', () => ({default:{get:vi.fn(),post:vi.fn(),put:vi.fn()}}));
-beforeEach(() => {vi.clearAllMocks();language.lang='en';localStorage.removeItem('olimpiada.library.view');});
+beforeEach(() => {vi.clearAllMocks();language.lang='en';auth.currentUser={id:1};auth.authLoading=false;localStorage.removeItem('olimpiada.library.view');});
 
 test('English admin form retries a failed catalogue load without losing edits', async () => {
  const lists=()=>axios.get.mock.calls.filter(([url])=>url.endsWith('/library/admin')).length;
@@ -163,10 +163,11 @@ test('subject shelves default to mathematics, normalize legacy subjects and keep
 });
 
 test('linked resources open the publisher without touching the protected PDF reader',async()=>{
- const row={id:99,title:'Official informatics tasks',subject:'Computer Science',kind:'booklet',discipline:'Programming',language:'sq',available:true,has_file:false,source_url:'https://qsha.gov.al/olimpiadat/'};
- axios.get.mockResolvedValue({data:[row]});
+ const row={id:99,title:'Official informatics tasks',subject:'Computer Science',kind:'booklet',discipline:'Programming',language:'sq',available:true,has_file:false,is_external:true};
+ const url='https://qsha.gov.al/olimpiadat/';
+ axios.get.mockImplementation(path=>Promise.resolve({data:path.endsWith('/source')?{url}:[row]}));
  render(<MemoryRouter initialEntries={['/library/99']}><Routes><Route path='/library/:id' element={<Library/>}/></Routes></MemoryRouter>);
- expect(await screen.findByRole('link',{name:'Open source'})).toHaveAttribute('href',row.source_url);
+ expect(await screen.findByRole('link',{name:'Open source'})).toHaveAttribute('href',url);
  expect(screen.getByRole('link',{name:'Open source'})).toHaveAttribute('rel','noopener noreferrer');
  expect(screen.getByRole('link',{name:'Back to the library'})).toHaveAttribute('href','/library?subject=Computer%20Science');
  expect(axios.get.mock.calls.some(([url])=>url.includes('/pages/'))).toBe(false);
@@ -182,4 +183,13 @@ test('admin accepts an online source instead of requiring a PDF',async()=>{
  expect(file).toBeDisabled();
  fireEvent.change(screen.getByLabelText(/^Online source link/),{target:{value:''}});
  expect(file).toBeRequired();
+});
+
+test('guests see external resource titles but must sign in before getting its source',async()=>{
+ auth.currentUser=null;
+ axios.get.mockResolvedValue({data:[{id:99,title:'Official informatics tasks',subject:'Computer Science',kind:'booklet',available:true,has_file:false,is_external:true}]});
+ render(<MemoryRouter initialEntries={['/library/99']}><Routes><Route path='/library/:id' element={<Library/>}/></Routes></MemoryRouter>);
+ expect(await screen.findByRole('link',{name:'Sign in to read'})).toBeInTheDocument();
+ expect(screen.queryByRole('link',{name:'Open source'})).not.toBeInTheDocument();
+ expect(axios.get.mock.calls.some(([url])=>url.endsWith('/source'))).toBe(false);
 });

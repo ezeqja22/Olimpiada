@@ -34,7 +34,8 @@ class LibraryMetadataTests(TestCase):
         from sqlalchemy.orm import Session
         from fastapi import HTTPException
         from models import User, LibraryDocument, LibraryFile
-        from catalog_routes import list_documents, write_document, readable_document
+        from catalog_routes import list_documents, write_document, readable_document, external_source
+        import json
 
         engine = create_engine("sqlite:///:memory:")
         try:
@@ -50,13 +51,19 @@ class LibraryMetadataTests(TestCase):
                 self.assertTrue(result["available"])
                 self.assertFalse(result["has_file"])
                 self.assertEqual(result["language"], "sq")
-                self.assertEqual(len(list_documents(db, visible_only=True)), 1)
+                public = list_documents(db, visible_only=True)
+                self.assertEqual(len(public), 1)
+                self.assertTrue(public[0]["is_external"])
+                self.assertIsNone(public[0]["source_url"])
+                self.assertEqual(json.loads(external_source(result["id"],staff,db).body)["url"], data.source_url)
                 with self.assertRaises(HTTPException) as caught:
                     readable_document(result["id"], staff, db)
                 self.assertEqual(caught.exception.status_code, 404)
                 hidden = data.model_copy(update={"visible": False})
                 write_document(hidden, None, None, staff.id, db, result["id"])
                 self.assertEqual(list_documents(db, visible_only=True), [])
+                with self.assertRaises(HTTPException):
+                    external_source(result["id"], staff, db)
                 self.assertEqual(len(list_documents(db)), 1)
         finally:
             engine.dispose()

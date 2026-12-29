@@ -6,6 +6,7 @@ from library_limits import cache, pdf_work, pdf_rate, pdf_slot, book_click_allow
 from urllib.parse import urlsplit
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Response, UploadFile
+from fastapi.responses import JSONResponse
 from pypdf.errors import PdfReadError
 from pydantic import BaseModel, Field, StringConstraints, field_validator
 from sqlalchemy import or_
@@ -161,11 +162,12 @@ def save_guide(data, db, guide_id=None):
     return guide_payload(guide)
 
 
-def library_payload(doc, has_file):
+def library_payload(doc, has_file, include_source=False):
     return {"id": doc.id, "title": doc.title, "subject": doc.subject, "discipline": doc.discipline,
             "level": doc.level if doc.kind == "book" else "", "kind": doc.kind, "author": doc.author, "description": doc.description,
             "page_count": doc.page_count, "available": bool(has_file or doc.source_url), "has_file": has_file,
-            "source_url": doc.source_url, "language": doc.language, "visible": doc.visible,
+            "is_external": bool(doc.source_url and not has_file), "source_url": doc.source_url if include_source else None,
+            "language": doc.language, "visible": doc.visible,
             "student_click_count": doc.student_click_count if doc.kind == "book" else 0}
 
 
@@ -173,7 +175,7 @@ def list_documents(db, visible_only=False):
     query = db.query(LibraryDocument, LibraryFile.document_id).outerjoin(LibraryFile)
     if visible_only:
         query = query.filter(LibraryDocument.visible.is_(True), or_(LibraryFile.document_id.is_not(None), LibraryDocument.source_url.is_not(None)))
-    return [library_payload(doc, file_id is not None) for doc, file_id in
+    return [library_payload(doc, file_id is not None, include_source=not visible_only) for doc, file_id in
             query.order_by(LibraryDocument.created_at.desc(), LibraryDocument.id.desc()).all()]
 
 
@@ -309,7 +311,21 @@ def write_document(data, validated_file, stored_key, user_id, db, document_id):
     db.commit()
     if replaced_key:
         file_storage.delete(replaced_key)
-    return library_payload(doc, bool(old_file or validated_file))
+    return library_payload(doc, bool(old_file or validated_file), include_source=True)
+
+
+@router.get("/core/library/{document_id}/source")
+def external_source(document_id: int, user: User = Depends(get_verified_user),
+                    db: Session = Depends(get_db)):
+    """Return the linked resource only after the same learner-access check as PDFs."""
+    require_feature(user, "material")
+    row = db.query(LibraryDocument.source_url).filter(
+        LibraryDocument.id == document_id, LibraryDocument.visible.is_(True),
+        LibraryDocument.source_url.is_not(None),
+        ~db.query(LibraryFile.document_id).filter(LibraryFile.document_id == LibraryDocument.id).exists()).first()
+    if row is None:
+        raise HTTPException(404, "Linked resource not available")
+    return JSONResponse({"url": row.source_url}, headers=PRIVATE)
 
 
 def readable_document(document_id, user, db):

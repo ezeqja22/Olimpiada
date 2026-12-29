@@ -10,19 +10,38 @@ import BookReader from "./BookReader";
 import SitePageIntro from "./components/SitePageIntro";
 import "./Library.css";
 
-const details = (doc, sq) => [kinds[doc.kind]?.[sq ? 0 : 1], librarySubjectLabel(doc.subject,sq), doc.discipline, doc.kind === "book" && doc.level, languageLabel(doc.language,sq), externalLibraryUrl(doc.source_url) && (sq?"Burim i jashtëm":"External source")].filter(Boolean).join(", ");
+const details = (doc, sq) => [kinds[doc.kind]?.[sq ? 0 : 1], librarySubjectLabel(doc.subject,sq), doc.discipline, doc.kind === "book" && doc.level, languageLabel(doc.language,sq), doc.is_external && (sq?"Burim i jashtëm":"External source")].filter(Boolean).join(", ");
+
+function ExternalResource({doc,sq}) {
+  const [state,setState]=useState({url:"",failed:false});
+  const [version,setVersion]=useState(0);
+  useEffect(()=>{
+    let active=true;
+    setState({url:"",failed:false});
+    axios.get(API+`/core/library/${doc.id}/source`,{headers:authHeaders()}).then(({data})=>{
+      if (active) {
+        const url=externalLibraryUrl(data?.url);
+        setState({url,failed:!url});
+      }
+    }).catch(()=>{if(active)setState({url:"",failed:true});});
+    return ()=>{active=false;};
+  },[doc.id,version]);
+  if(state.failed) return <p role="alert">{sq?"Burimi nuk u ngarkua.":"The source could not be loaded."} <button type="button" className="route-text-button" onClick={()=>setVersion(v=>v+1)}>{sq?"Provo përsëri":"Retry"}</button></p>;
+  if(!state.url) return <p role="status">{sq?"Duke ngarkuar…":"Loading…"}</p>;
+  return <div className="library-source">
+    <p className="route-note">{sq?"Ky material hapet në faqen origjinale të botuesit.":"This material opens on the original publisher’s website."}</p>
+    <a className="route-button" href={state.url} target="_blank" rel="noopener noreferrer">{sq?"Hap burimin":"Open source"}</a>
+  </div>;
+}
 
 function Reader({ doc, sq }) {
   const { currentUser, authLoading } = useAuth();
-  const source = externalLibraryUrl(doc.source_url);
-  if (source && !doc.has_file) return <div className="library-source">
-    <p className="route-note">{sq?"Ky material hapet në faqen origjinale të botuesit.":"This material opens on the original publisher’s website."}</p>
-    <a className="route-button" href={source} target="_blank" rel="noopener noreferrer">{sq?"Hap burimin":"Open source"}</a>
-  </div>;
   if (!doc.available) return <p className="route-note">{sq ? "PDF-ja ende nuk është gati." : "The PDF is not available yet."}</p>;
   if (authLoading) return <p role="status">{sq ? "Duke ngarkuar…" : "Loading…"}</p>;
   if (!currentUser) return <div className="route-actions"><Link className="route-button" to="/login" state={loginIntent("/library/" + doc.id)}>{sq ? "Hyr për të lexuar" : "Sign in to read"}</Link><Link className="route-button route-button--line" to="/signup" state={loginIntent("/library/" + doc.id)}>{sq ? "Krijo llogari" : "Create an account"}</Link></div>;
-  return <BookReader key={doc.id + ":" + currentUser.id} doc={doc} sq={sq} />;
+  return doc.is_external
+    ? <ExternalResource key={doc.id + ":" + currentUser.id} doc={doc} sq={sq}/>
+    : <BookReader key={doc.id + ":" + currentUser.id} doc={doc} sq={sq}/>;
 }
 
 function Book({ doc }) {
@@ -35,7 +54,7 @@ function Book({ doc }) {
     if (reported.current === visit) return;
     reported.current = visit;
     axios.post(API + `/core/library/${doc.id}/click`, null, {headers:authHeaders()}).catch(() => {});
-  }, [authLoading, currentUser, doc.id, doc.kind, doc.available, doc.source_url, doc.has_file]);
+  }, [authLoading, currentUser, doc.id, doc.kind, doc.available]);
   return <>
     <header className="sun-head"><div className="route-wrap">
       <Link className="route-link" to={libraryPath(doc.subject)}>{sq ? "Kthehu te biblioteka" : "Back to the library"}</Link>
@@ -74,7 +93,7 @@ function Shelf({ books, sq }) {
       <h2>{book.title}</h2>
       <p>{[book.author, details(book, sq)].filter(Boolean).join(". ")}</p>
       {book.description && <p className="route-note">{book.description}</p>}
-      <Link className="route-button" to={"/library/" + book.id}>{externalLibraryUrl(book.source_url)&&!book.has_file ? (sq?"Shiko materialin":"View resource") : (sq ? "Lexo" : "Read")}</Link>
+      <Link className="route-button" to={"/library/" + book.id}>{book.is_external ? (sq?"Shiko materialin":"View resource") : (sq ? "Lexo" : "Read")}</Link>
     </section>
   </>;
 }
@@ -102,7 +121,7 @@ function Results({rows,sq}) {
             <span className="library-card-type">{kinds[doc.kind]?.[sq?0:1] || doc.kind}</span>
             <strong>{doc.title}</strong>
             {doc.author && <small>{doc.author}</small>}
-            <span className="library-card-meta">{[librarySubjectLabel(doc.subject,sq), doc.kind==="book"&&doc.level, languageLabel(doc.language,sq), externalLibraryUrl(doc.source_url)&&!doc.has_file&&(sq?"Burim i jashtëm":"External source"), doc.page_count>0&&`${doc.page_count} ${sq?"faqe":"pages"}`].filter(Boolean).join(" · ")}</span>
+            <span className="library-card-meta">{[librarySubjectLabel(doc.subject,sq), doc.kind==="book"&&doc.level, languageLabel(doc.language,sq), doc.is_external&&(sq?"Burim i jashtëm":"External source"), doc.page_count>0&&`${doc.page_count} ${sq?"faqe":"pages"}`].filter(Boolean).join(" · ")}</span>
           </span>
         </Link>
       </li>)}</ul>}
