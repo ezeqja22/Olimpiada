@@ -496,7 +496,7 @@ class LearningTests(ApiTest):
         row = next(row for row in self.call("GET", "/experience/admin/teachers", admin) if row["user_id"] == user.id)
         self.assertEqual((row["email"], row["phone"], row["years_teaching"]), (user.email, "+355 69 123 4567", 10))
         alert = self.db.query(models.Notification).filter_by(user_id=admin.id, type="new_teacher_application").one()
-        self.assertEqual(alert.data, {"link": "/admin/teachers"})
+        self.assertEqual(alert.data, {"link": "/admin/teachers", "actor": user.username})
         self.call("POST", f"/experience/admin/teachers/{application['id']}/review", admin, json={"approve": True})
         for path in (f"/auth/user/{user.username}", "/access/teachers"):
             response = self.client.get(path, headers=others[0].headers)

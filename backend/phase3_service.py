@@ -36,6 +36,10 @@ TEMPLATE_DEFAULTS = {
                   "Përshëndetje {{name}}, takimi i forumit {{forum_name}}: {{title}}. {{link}}",
                   "Hello {{name}}, upcoming meeting in {{forum_name}}: {{title}}. {{link}}"),
 }
+# On the site the title already says what happened. These add a line below it; the greeting and the link are only for the email.
+SITE_DETAILS = {"new_result": ("feedback", "result"), "parent_progress": ("result",), "forum_meeting": ("title",)}
+SITE_FIELDS = ("due_at", "score", "out_of")
+
 ALLOWED_TOKENS = {"name","title","child_name","forum_name","result","link"}
 TOKEN_RE = re.compile(r"\{\{([a-z_]+)\}\}")
 
@@ -65,8 +69,12 @@ def enqueue_notice(db, user, template_key, data, email=True):
     template_body=(template.body_en if english else template.body_sq) if template else defaults[3 if english else 2]
     subject=render(subject,data)
     body=render(template_body,data)
-    db.add(Notification(user_id=user.id,type=template_key,title=subject[:250],
-                        message=body[:5000],data={"link":str(data.get("link",""))[:300]}))
+    detail=body
+    if defaults and template_body==defaults[3 if english else 2]:
+        detail=str(next((data[field] for field in SITE_DETAILS.get(template_key,()) if field in data),""))
+    db.add(Notification(user_id=user.id,type=template_key,title=subject[:250],message=detail[:5000],
+                        data={"link":str(data.get("link",""))[:300],"subject":str(data.get("title",""))[:250],
+                              **{field:data[field] for field in SITE_FIELDS if data.get(field) is not None}}))
     db.flush()
     if not email:
         return False

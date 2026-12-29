@@ -235,12 +235,13 @@ def enroll(classroom_id: int, data: EnrollmentInput, db: Session = Depends(get_d
     # Someone who declined, left or was removed can be invited again and decides anew.
     if student and (entry is None or entry.status == "declined"):
         if entry is None:
-            db.add(Enrollment(classroom_id=room.id, student_id=student.id, status="pending"))
-        else:
-            entry.status = "pending"
+            entry = Enrollment(classroom_id=room.id, student_id=student.id)
+            db.add(entry)
+        entry.status = "pending"
+        db.flush()
         en = student.preferred_language == "en"
         db.add(Notification(user_id=student.id,type="classroom_invitation",title="Classroom invitation" if en else "Ftesë në grup",
-            message=room.title, data={"link":"/learning"}))
+            message=room.title, data={"link":"/learning", "invitation_id":entry.id, "actor":user.username, "subject":room.title}))
         db.commit()
     return {"accepted": True}
 

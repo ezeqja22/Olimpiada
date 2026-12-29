@@ -4,7 +4,7 @@ import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import axios from "axios";
 import { AuthProvider, useAuth } from "./context/AuthContext";
 import { idleLimit, SESSION_ACTIVITY_KEY, publishActivity, sharedActivity } from "./session";
-import { notificationTarget } from "./components/NotificationBell";
+import { notificationTarget } from "./notices";
 vi.mock("axios", () => ({ default: { get: vi.fn(), post: vi.fn() } }));
 
 const token = (claims) => `x.${btoa(JSON.stringify(claims))}.y`;

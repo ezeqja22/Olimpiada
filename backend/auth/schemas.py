@@ -236,6 +236,9 @@ class NotificationResponse(BaseModel):
     data: Optional[dict] = None  # Add the missing data field
     is_read: bool
     created_at: datetime
+    actor: Optional[str] = None
+    subject: Optional[str] = None
+    answer: Optional[str] = None  # pending, accepted, declined or expired, for invitations and requests
 
     class Config:
         from_attributes = True

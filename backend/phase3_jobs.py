@@ -43,7 +43,8 @@ def send_due_learning_notices(db:Session,now=None):
                 if item.lesson_id is not None:
                     link+=f"&lesson={item.lesson_id}"
             enqueue_notice(db,u,"new_homework" if item.kind=="homework" else "new_test",
-                            {"name":u.username,"title":item.title,"link":link})
+                            {"name":u.username,"title":item.title,"link":link,
+                             "due_at":item.due_at.isoformat() if item.due_at else None})
             db.commit()
             created+=1
             if created>=30:
