@@ -66,7 +66,7 @@ export default function ParentInvitation() {
   </AuthPage>;
   return <AuthPage title={t(`${student} të fton si prind`, `${student} invites you as a parent`)} intro={t("Olimpiada është platforma shqiptare për olimpiadat shkencore.", "Olimpiada is the Albanian platform for science olympiads.")}>
     <div className="route-form">
-      <p className="auth-note">{t("Nëse pranon, do të marrësh raporte me email për detyrat, testet dhe sfidën e javës. Nuk të duhet llogari dhe mund t’i ndalosh kur të duash.", "If you accept, you will receive progress reports by email for homework, tests and the weekly challenge. You do not need an account and can stop at any time.")}</p>
+      <p className="auth-note">{t("Nëse pranon, do të marrësh automatikisht me email çdo rezultat të publikuar të detyrave dhe testeve. Nuk të duhet llogari dhe mund t’i ndalosh kur të duash.", "If you accept, each published homework and test result will automatically be sent to your email. You do not need an account and can stop at any time.")}</p>
       {problem}
       <button type="button" className="route-button" disabled={busy} onClick={() => answer(true)}>{t("Prano ftesën", "Accept the invitation")}</button>
       <button type="button" className="route-button route-button--line" disabled={busy} onClick={() => answer(false)}>{t("Refuzo", "Decline")}</button>

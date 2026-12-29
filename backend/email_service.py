@@ -128,13 +128,13 @@ class EmailService:
         return self._bilingual(
             ("Ndiq progresin e fëmijës tënd",
              f"{student} të ka shtuar si prind në Olimpiada, platformën shqiptare për olimpiadat shkencore.",
-             layout.text("Nëse pranon, do të marrësh raporte me email dhe mund të shohësh rezultatet e detyrave dhe testeve."),
+             layout.text("Nëse pranon, do të marrësh me email çdo rezultat të publikuar të detyrave dhe testeve."),
              layout.button("Shiko ftesën", link),
              layout.small("Nuk të dërgojmë asnjë raport pa e pranuar. Nëse nuk e njeh këtë nxënës, refuzoje ftesën ose "
                           "injoroje këtë email. Lidhja vlen 30 ditë.")),
             ("Follow your child's progress",
              f"{student} added you as a parent on Olimpiada, the Albanian platform for science olympiads.",
-             layout.text("If you accept, you will receive reports by email and can see homework and test results."),
+             layout.text("If you accept, you will receive an email for each published homework and test result."),
              layout.button("See the invitation", link),
              layout.small("We send no reports unless you accept. If you do not know this student, decline the invitation "
                           "or ignore this email. The link is valid for 30 days.")))

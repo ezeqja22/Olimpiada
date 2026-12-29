@@ -691,6 +691,24 @@ class ParentStudentLink(Base):
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
     reviewed_by = Column(Integer, ForeignKey("users.id"))
 
+class ParentResultDelivery(Base):
+    """Transactional email outbox: one recipient per published result/revision."""
+    __tablename__ = "parent_result_deliveries"
+    __table_args__ = (UniqueConstraint("parent_link_id", "attempt_id", "graded_at",
+                                       name="uq_parent_result_revision"),)
+    id = Column(Integer, primary_key=True)
+    parent_link_id = Column(Integer, ForeignKey("parent_student_links.id", ondelete="CASCADE"), nullable=False)
+    link_created_at = Column(DateTime, nullable=False)
+    attempt_id = Column(Integer, ForeignKey("course_attempts.id", ondelete="CASCADE"), nullable=False)
+    graded_at = Column(DateTime, nullable=False)
+    score = Column(Integer, nullable=False)
+    feedback = Column(Text, nullable=False, default="")
+    status = Column(String(20), nullable=False, default="pending")
+    attempts = Column(Integer, nullable=False, default=0)
+    next_attempt_at = Column(DateTime, nullable=False, index=True)
+    sent_at = Column(DateTime, nullable=True)
+
+
 class SupportTicket(Base):
     __tablename__ = "support_tickets"
     id = Column(Integer, primary_key=True)

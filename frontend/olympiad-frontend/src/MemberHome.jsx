@@ -5,6 +5,7 @@ import Header from "./components/Header";
 import SiteFooter from "./components/SiteFooter";
 import MathRenderer from "./MathRenderer";
 import TrailAhead from "./components/TrailAhead";
+import ActivityHeatmap from "./components/ActivityHeatmap";
 import { LevelPeak } from "./components/Landscape";
 import { useAuth } from "./context/AuthContext";
 import { useLanguage } from "./context/LanguageContext";
@@ -156,6 +157,7 @@ function Progress({ progress, links, t }) {
       <ul className="member-rows member-scores">{graded.slice(0, 3).map((row) => <li key={row.id}><span>{row.title}</span><strong>{row.score}</strong></li>)}</ul></>
       : <p>{t("Pikët dhe komentet e mësuesit shfaqen këtu pas detyrës së parë të vlerësuar.", "Your scores and the teacher’s comments appear here after your first graded work.")}</p>}
     <Link className="route-link" to="/progress">{t("Shiko progresin", "See your progress")}</Link>
+    <ActivityHeatmap compact />
     {connected.length > 0 && <><h3 className="member-children">{t("Nxënësit që ndjek", "Students you follow")}</h3>
       <ul className="member-rows">{connected.map((link) => <li key={link.id}><Link to={`/progress/${link.student_id}`}>{link.student}</Link></li>)}</ul></>}
   </section>;

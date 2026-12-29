@@ -6,6 +6,7 @@ import { API, authHeaders } from "./catalogue";
 import { shortDate, utcMillis } from "./dates";
 import { subjectLabel } from "./navigation";
 import "./Progress.css";
+import ActivityHeatmap from "./components/ActivityHeatmap";
 
 const day = (value, lang) => shortDate(utcMillis(value), lang);
 const kindName = (kind, t) => (kind === "test" ? t("Test", "Test") : t("Detyrë", "Homework"));
@@ -98,6 +99,7 @@ export default function ProgressPage() {
     <h1 className="route-title">{own ? t("Progresi im", "My progress") : t(`Progresi i nxënësit ${data.student.username}`, `Progress of ${data.student.username}`)}</h1>
     {lead && <p className="progress-lead">{lead}</p>}
     {teacher && <p className="route-note">{t("Sheh vetëm punët që mund t’i vlerësosh ti.", "You see only the work that you can grade.")}</p>}
+    <ActivityHeatmap key={studentId || "self"} studentId={studentId} />
     <div className="route-columns">
       <div className="progress-main">
         {trail.length > 2 && <ScoreTrail rows={trail} lang={lang} t={t} />}

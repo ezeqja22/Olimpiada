@@ -2,7 +2,7 @@
 from collections import defaultdict
 from datetime import datetime, timedelta
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
 from account_service import is_deleted_account
@@ -13,6 +13,7 @@ from learning_models import Enrollment
 from models import CourseAttempt, CourseItem, ParentStudentLink, Problem, User, WeeklyChallenge, WeeklySubmission
 from phase2_routes import can_access_course
 from phase3_routes import authorize_course_grading
+from student_activity import activity_summary
 
 router = APIRouter(prefix="/experience", tags=["progress"])
 RESULT_LIMIT = 200
@@ -138,3 +139,36 @@ def student_progress(student_id: int, user: User = Depends(get_verified_user), d
     if not student:
         raise HTTPException(404, "Student not found")
     return describe_progress(student, user, db)
+
+
+def describe_activity(student, viewer, db, **filters):
+    role = viewer_role(viewer, student, db)
+    if not role or is_deleted_account(student):
+        raise HTTPException(404, "Student not found")
+    allowed = grading_filter(viewer, db) if role == "teacher" else lambda item: True
+    if role == "teacher" and not teaches(viewer, student, db):
+        # Forum and global assignments remain visible only to their authorized grader.
+        if not any(allowed(item) for item in db.query(CourseItem).join(
+                CourseAttempt, CourseAttempt.item_id == CourseItem.id).filter(
+                CourseAttempt.student_id == student.id, CourseAttempt.submitted_at.is_not(None)).all()):
+            raise HTTPException(404, "Student not found")
+    return activity_summary(student, db, allowed, role, **filters)
+
+
+@router.get("/activity")
+def my_activity(year: int | None = Query(None, ge=2000, le=2100), recent: bool = False,
+                kind: str | None = Query(None, pattern="^(homework|test|weekly|solution)$"),
+                subject: str | None = Query(None, max_length=120), topic: str | None = Query(None, max_length=120),
+                user: User = Depends(get_verified_user), db: Session = Depends(get_db)):
+    return describe_activity(user, user, db, year=year, recent=recent, kind=kind, subject=subject, topic=topic)
+
+
+@router.get("/activity/{student_id}")
+def student_activity(student_id: int, year: int | None = Query(None, ge=2000, le=2100), recent: bool = False,
+                     kind: str | None = Query(None, pattern="^(homework|test|weekly|solution)$"),
+                     subject: str | None = Query(None, max_length=120), topic: str | None = Query(None, max_length=120),
+                     user: User = Depends(get_verified_user), db: Session = Depends(get_db)):
+    student = db.get(User, student_id)
+    if not student:
+        raise HTTPException(404, "Student not found")
+    return describe_activity(student, user, db, year=year, recent=recent, kind=kind, subject=subject, topic=topic)
