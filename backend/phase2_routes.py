@@ -12,7 +12,7 @@ from models import (User, Problem, Forum, WeeklyChallenge, WeeklySubmission,
 from phase1_service import require_staff, require_feature, is_staff
 from phase2_service import (weekly_bounds, is_teacher_or_staff,
                             weekly_status, can_enter_forum, add_weekly_submission,
-                            lock_weekly_schedule, shift_weekly_slot)
+                            lock_weekly_schedule, shift_weekly_slot, announce_results)
 from weekly_files import group_files, weekly_pictures
 import file_storage
 
@@ -292,6 +292,7 @@ def publish_week(challenge_id: int, user: User = Depends(get_verified_user),
         raise HTTPException(409, "Review all submissions and score approved answers before publishing")
     challenge.status = "published"
     challenge.published_at = datetime.utcnow()
+    announce_results(db, challenge)
     db.commit()
     return {"id": challenge.id, "status": "published"}
 

@@ -63,6 +63,7 @@ const Forums = lazy(() => import("./Forums"));
 const ForumDetail = lazy(() => import("./ForumDetail"));
 const ThreadPage = lazy(() => import("./ThreadPage"));
 const SubjectPage = lazy(() => import("./SubjectPage"));
+const Notifications = lazy(() => import("./Notifications"));
 const Settings = lazy(() => import("./Settings"));
 const ResetPassword = lazy(() => import("./ResetPassword"));
 const FollowersFollowing = lazy(() => import("./components/FollowersFollowing"));
@@ -234,6 +235,7 @@ function App() {
                   <OpenRoute><SubjectPage /></OpenRoute>
                 }
               />
+              <Route path="/notifications" element={<ProtectedRoute><ConnectedPage><Notifications /></ConnectedPage></ProtectedRoute>} />
               <Route
                 path="/settings"
                 element={

@@ -206,7 +206,8 @@ class NotificationService:
         texts = TEXTS[notification_type]
         return await self.create_notification(
             user_id, notification_type, texts[1 if english else 0],
-            texts[3 if english else 2].format(actor=actor, title=title), data, actor, title, email)
+            texts[3 if english else 2].format(actor=actor, title=title),
+            {**(data or {}), **({"actor": actor} if actor else {}), **({"subject": title} if title else {})}, actor, title, email)
 
     async def send_like_notification(self, user_id: int, liker_username: str, problem_title: str,
                                      problem_id: int = None):

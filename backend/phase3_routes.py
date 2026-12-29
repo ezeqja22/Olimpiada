@@ -362,7 +362,8 @@ def grade_submission(attempt_id:int,data:GradeData,background:BackgroundTasks,us
     student=db.get(User,a.student_id)
     if student:enqueue_notice(db,student,"new_result",
                               {"name":student.username,"title":item.title,
-                               "result":f"{data.score}/100 — {data.feedback}","link":"/progress"})
+                               "result":f"{data.score}/100 — {data.feedback}","link":"/progress",
+                               "score":data.score,"out_of":100,"feedback":data.feedback})
     db.commit()
     if queued:
         background.add_task(deliver_parent_results, db.get_bind(), queued)

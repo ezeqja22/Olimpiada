@@ -51,6 +51,7 @@ from models import (
     ForumMessage, ForumInvitation, ForumJoinRequest, Draft,
     UserOnlineStatus, ForumReply, SiteReport, PasswordResetToken, WeeklyChallenge, WeeklyFile
 )
+from notification_feed import count_lines, describe
 from notification_service import notify_later
 from phase1_service import is_staff, is_super_admin
 from phase2_service import can_enter_forum, is_teacher_or_staff
@@ -1749,26 +1750,41 @@ def increment_view_count(
 # Notification endpoints
 @router.get("/notifications", response_model=List[NotificationResponse])
 def get_notifications(
+    limit: int = Query(100, ge=1, le=100),
+    offset: int = Query(0, ge=0),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_verified_user)
 ):
-    """Get the latest 100 notifications for the current user"""
-    return db.query(Notification).filter(
+    """Notifications of the current user, newest first. The bell reads the latest, the full page goes on from there."""
+    return describe(db, db.query(Notification).filter(
         Notification.user_id == current_user.id
-    ).order_by(Notification.created_at.desc(), Notification.id.desc()).limit(100).all()
+    ).order_by(Notification.created_at.desc(), Notification.id.desc()).offset(offset).limit(limit).all())
 
 @router.get("/notifications/unread-count")
 def get_unread_notifications_count(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_verified_user)
 ):
-    """Get count of unread notifications"""
-    count = db.query(Notification).filter(
+    """The number on the bell: unread lines, so that many likes of one problem count once"""
+    rows = db.query(Notification.type, Notification.message, Notification.data).filter(
         Notification.user_id == current_user.id,
         Notification.is_read == False
-    ).count()
-    
-    return {"unread_count": count}
+    ).all()
+    return {"unread_count": count_lines(rows)}
+
+@router.put("/notifications/read")
+def mark_notifications_as_read(
+    ids: List[int] = Body(embed=True, min_length=1, max_length=1000),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_verified_user)
+):
+    """Mark the notifications of one line as read"""
+    db.query(Notification).filter(
+        Notification.user_id == current_user.id,
+        Notification.id.in_(ids)
+    ).update({"is_read": True})
+    db.commit()
+    return {"message": "Notifications marked as read"}
 
 @router.put("/notifications/{notification_id}/read")
 def mark_notification_as_read(

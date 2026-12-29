@@ -4,8 +4,9 @@ from zoneinfo import ZoneInfo
 from fastapi import HTTPException
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
-from models import ForumMembership, Problem, WeeklyChallenge, WeeklySubmission
+from models import ForumMembership, Notification, Problem, User, WeeklyChallenge, WeeklySubmission
 from phase1_service import is_staff
+from settings_service import get_settings_service
 
 TIRANA = ZoneInfo("Europe/Tirane")
 
@@ -139,6 +140,38 @@ def add_weekly_submission(challenge_id, student_id, answer, db, now):
     return submission
 
 
+def _tell(db, user, kind, title, challenge, **data):
+    """Add a notice about the weekly problem on the site. It is never emailed. Caller commits."""
+    db.add(Notification(user_id=user.id, type=kind, title=title[1 if user.preferred_language == "en" else 0],
+                        message="", data={"link": "/weekly", "subject": db.get(Problem, challenge.problem_id).title, **data}))
+
+
+def _notices_on(db):
+    settings = get_settings_service(db)
+    return (settings.get_boolean("notifications_enabled", True)
+            and settings.get_boolean("in_app_notifications_enabled", True))
+
+
+def announce_week(db, challenge):
+    """Tell the students that this week's problem is open. Caller commits."""
+    if not _notices_on(db):
+        return
+    for user in db.query(User).filter(User.role.in_(("user", "student")), User.is_active.is_(True),
+                                      User.is_verified.is_(True), User.is_banned.is_not(True)).all():
+        _tell(db, user, "weekly_open", ("Problemi i ri i javës", "The new problem of the week"), challenge,
+              due_at=challenge.closes_at.isoformat())
+
+
+def announce_results(db, challenge):
+    """Tell everyone who sent a solution that the results are out, with their points. Caller commits."""
+    if not _notices_on(db):
+        return
+    for submission, user in db.query(WeeklySubmission, User).join(User, User.id == WeeklySubmission.student_id).filter(
+            WeeklySubmission.challenge_id == challenge.id, User.is_active.is_(True)).all():
+        points = {} if submission.score is None else {"score": submission.score, "out_of": 10}
+        _tell(db, user, "weekly_result", ("Rezultatet e javës dolën", "The weekly results are out"), challenge, **points)
+
+
 def run_weekly_transitions(db, now=None):
     """Idempotent, safe to re-run. No emailing within transition transaction."""
     now = now or datetime.utcnow()
@@ -148,6 +181,9 @@ def run_weekly_transitions(db, now=None):
         if challenge.status == "scheduled" and now >= challenge.starts_at:
             challenge.status = "open"
             opened += 1
+            # After a long outage, a week that opened days ago is no longer news.
+            if now - challenge.starts_at < timedelta(days=1):
+                announce_week(db, challenge)
         if challenge.status == "open" and now >= challenge.closes_at:
             challenge.status = "closed"
             closed += 1
