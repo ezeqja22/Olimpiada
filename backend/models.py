@@ -575,6 +575,7 @@ class CourseAttempt(Base):
 
 class LibraryDocument(Base):
     __tablename__ = "library_documents"
+    __table_args__ = (CheckConstraint("uploaded_by IS NOT NULL OR source_url IS NOT NULL", name="ck_library_document_owner_or_source"),)
     id = Column(Integer, primary_key=True)
     title = Column(String(250), nullable=False)
     category = Column(String(30), nullable=False)
@@ -590,7 +591,10 @@ class LibraryDocument(Base):
     visible = Column(Boolean, nullable=False, default=False, server_default=false())
     page_count = Column(Integer, nullable=False)
     student_click_count = Column(Integer, nullable=False, default=0, server_default="0")
-    uploaded_by = Column(Integer, ForeignKey("users.id"), nullable=False)
+    language = Column(String(5), nullable=False, default="", server_default="")
+    source_url = Column(String(1000), nullable=True)
+    # Curated public links imported by migrations have no personal uploader.
+    uploaded_by = Column(Integer, ForeignKey("users.id"), nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
 
 

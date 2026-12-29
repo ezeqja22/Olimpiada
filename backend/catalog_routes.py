@@ -6,8 +6,10 @@ from library_limits import cache, pdf_work, pdf_rate, pdf_slot, book_click_allow
 from urllib.parse import urlsplit
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Response, UploadFile
+from fastapi.responses import JSONResponse
 from pypdf.errors import PdfReadError
 from pydantic import BaseModel, Field, StringConstraints, field_validator
+from sqlalchemy import or_
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -86,6 +88,21 @@ class LibraryForm(BaseModel):
     author: str = Field(default="", max_length=250)
     description: str = Field(default="", max_length=3000)
     visible: bool = True
+    language: Literal["", "sq", "en", "other"] = ""
+    source_url: str | None = Field(default=None, max_length=1000)
+
+    @field_validator("source_url", mode="before")
+    @classmethod
+    def validate_source_url(cls, value):
+        if value is None or (isinstance(value, str) and not value.strip()):
+            return None
+        if not isinstance(value, str) or any(c.isspace() or c == "\\" for c in value.strip()):
+            raise ValueError("Use an HTTPS publisher link.")
+        value = value.strip()
+        url = urlsplit(value)
+        if url.scheme != "https" or not url.hostname or url.username or url.password:
+            raise ValueError("Use an HTTPS publisher link.")
+        return value
 
     @field_validator("level")
     @classmethod
@@ -157,18 +174,20 @@ def save_guide(data, db, guide_id=None):
     return guide_payload(guide)
 
 
-def library_payload(doc, has_file):
+def library_payload(doc, has_file, include_source=False):
     return {"id": doc.id, "title": doc.title, "subject": doc.subject, "discipline": doc.discipline,
             "level": doc.level if doc.kind == "book" else "", "kind": doc.kind, "author": doc.author, "description": doc.description,
-            "page_count": doc.page_count, "available": has_file, "visible": doc.visible,
+            "page_count": doc.page_count, "available": bool(has_file or doc.source_url), "has_file": has_file,
+            "is_external": bool(doc.source_url and not has_file), "source_url": doc.source_url if include_source else None,
+            "language": doc.language, "visible": doc.visible,
             "student_click_count": doc.student_click_count if doc.kind == "book" else 0}
 
 
 def list_documents(db, visible_only=False):
     query = db.query(LibraryDocument, LibraryFile.document_id).outerjoin(LibraryFile)
     if visible_only:
-        query = query.filter(LibraryDocument.visible.is_(True), LibraryFile.document_id.is_not(None))
-    return [library_payload(doc, file_id is not None) for doc, file_id in
+        query = query.filter(LibraryDocument.visible.is_(True), or_(LibraryFile.document_id.is_not(None), LibraryDocument.source_url.is_not(None)))
+    return [library_payload(doc, file_id is not None, include_source=not visible_only) for doc, file_id in
             query.order_by(LibraryDocument.created_at.desc(), LibraryDocument.id.desc()).all()]
 
 
@@ -195,7 +214,8 @@ def record_book_click(document_id: int, user: User = Depends(get_verified_user),
     eligible = db.query(LibraryDocument).filter(
         LibraryDocument.id == document_id, LibraryDocument.kind == "book",
         LibraryDocument.visible.is_(True),
-        db.query(LibraryFile.document_id).filter(LibraryFile.document_id == LibraryDocument.id).exists())
+        or_(LibraryDocument.source_url.is_not(None),
+            db.query(LibraryFile.document_id).filter(LibraryFile.document_id == LibraryDocument.id).exists()))
     if not eligible.with_entities(LibraryDocument.id).first():
         raise HTTPException(404, "Book not available")
     if book_click_allowed(user.id, document_id):
@@ -223,7 +243,7 @@ def read_pdf(file):
 
 
 @router.post("/core/library/admin/upload", status_code=201)
-def upload_document(metadata: Annotated[str, Form()], file: Annotated[UploadFile, File()],
+def upload_document(metadata: Annotated[str, Form()], file: Annotated[UploadFile | None, File()] = None,
                     user: User = Depends(get_verified_user), db: Session = Depends(get_db)):
     require_staff(user)
     return save_document(metadata, file, user, db)
@@ -241,9 +261,11 @@ def save_document(metadata, file, user, db, document_id=None):
     try:
         data = LibraryForm.model_validate_json(metadata)
     except ValueError as exc:
-        raise HTTPException(422, "Plotëso titullin, lëndën dhe disiplinën. Për librat zgjidh Beginner, Intermediate ose Advance.") from exc
-    if document_id is None and file is None:
-        raise HTTPException(422, "Ngarko PDF-në e dokumentit.")
+        raise HTTPException(422, "Plotëso titullin, lëndën dhe disiplinën. Për librat zgjidh Beginner, Intermediate ose Advance. Lidhja e burimit duhet të jetë HTTPS.") from exc
+    if document_id is None and file is None and not data.source_url:
+        raise HTTPException(422, "Ngarko PDF-në ose vendos lidhjen e botuesit.")
+    if file and data.source_url:
+        raise HTTPException(422, "Zgjidh një PDF ose një burim online, jo të dyja.")
     user_id = user.id
     validated_file = stored_key = None
     if file:
@@ -271,13 +293,23 @@ def write_document(data, validated_file, stored_key, user_id, db, document_id):
     if not doc:
         raise HTTPException(404, "Dokumenti nuk u gjet.")
     old_file = doc.id is not None and db.query(LibraryFile.object_key).filter_by(document_id=doc.id).first()
+    if old_file and data.source_url:
+        raise HTTPException(422, "Një dokument me PDF nuk mund të ndryshohet në burim të jashtëm.")
+    if not old_file and not validated_file and not data.source_url:
+        raise HTTPException(422, "Ngarko PDF-në ose vendos lidhjen e botuesit.")
     replaced_key = old_file.object_key if old_file and validated_file else None
     if doc.kind != data.kind and data.kind != "book":
         doc.student_click_count = 0
     doc.category = data.kind
     for field, value in data.model_dump().items():
         setattr(doc, field, value)
+    if data.source_url:
+        doc.storage_key = "external-source"
+        if doc.page_count is None:
+            doc.page_count = 0
     if validated_file:
+        if doc.uploaded_by is None:
+            doc.uploaded_by = user_id
         content, doc.page_count = validated_file
         doc.storage_key = stored_key or "database"
         db.add(doc)
@@ -287,10 +319,25 @@ def write_document(data, validated_file, stored_key, user_id, db, document_id):
             db.query(LibraryFile).filter_by(document_id=doc.id).update(saved)
         else:
             db.add(LibraryFile(document_id=doc.id, **saved))
+    db.add(doc)
     db.commit()
     if replaced_key:
         file_storage.delete(replaced_key)
-    return library_payload(doc, bool(old_file or validated_file))
+    return library_payload(doc, bool(old_file or validated_file), include_source=True)
+
+
+@router.get("/core/library/{document_id}/source")
+def external_source(document_id: int, user: User = Depends(get_verified_user),
+                    db: Session = Depends(get_db)):
+    """Return the linked resource only after the same learner-access check as PDFs."""
+    require_feature(user, "material")
+    row = db.query(LibraryDocument.source_url).filter(
+        LibraryDocument.id == document_id, LibraryDocument.visible.is_(True),
+        LibraryDocument.source_url.is_not(None),
+        ~db.query(LibraryFile.document_id).filter(LibraryFile.document_id == LibraryDocument.id).exists()).first()
+    if row is None:
+        raise HTTPException(404, "Linked resource not available")
+    return JSONResponse({"url": row.source_url}, headers=PRIVATE)
 
 
 def readable_document(document_id, user, db):

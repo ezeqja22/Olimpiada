@@ -131,3 +131,16 @@
 .library-view-picker button { background:transparent; border:0; border-radius:5px; color:var(--pine); font:600 .85rem/1.2 var(--route-font); cursor:pointer; min-height:38px; padding:8px 14px; white-space:nowrap; }
 .library-view-picker button[aria-pressed=true] { background:var(--pine); color:var(--snow); }
 .library-view-picker button:focus-visible { outline:2px solid var(--pine); outline-offset:3px; }
+
+/* Subject shelves retain the existing book-spine design. */
+.library-subject-picker {padding-block:28px 18px;}
+.library-subject-picker h2 {margin:0 0 14px;font-size:1.2rem;}
+.library-subject-options {display:flex;flex-wrap:wrap;gap:8px;}
+.library-subject-options button {background:var(--snow);border:1px solid #6f8a7c80;border-radius:6px;color:var(--pine);cursor:pointer;font:600 .9rem/1.25 var(--route-font);min-height:44px;padding:8px 15px;}
+.library-subject-options button[aria-pressed=true] {background:var(--pine);color:var(--snow);border-color:var(--pine);}
+.library-subject-options button:hover:not([aria-pressed=true]) {background:var(--mist);}
+.library-subject-options button:focus-visible {outline:2px solid var(--pine);outline-offset:3px;}
+.library-subject-heading {padding-block:10px 0;}
+.library-subject-heading h2 {font-size:clamp(1.6rem,3vw,2.2rem);margin:0;}
+.library-source .route-button {display:inline-flex;margin-top:12px;}
+@media(max-width:760px) {.library-subject-options {gap:6px;}.library-subject-options button {padding:8px 12px;}}
