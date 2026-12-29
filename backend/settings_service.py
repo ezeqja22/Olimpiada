@@ -20,7 +20,7 @@ MANAGED_SETTINGS = {
         "registration_enabled": ("boolean", "true"),
         "password_min_length": ("number", "8", (6, 50)),
         "password_require_special": ("boolean", "false"),
-        "session_timeout_hours": ("number", "2", (1, 168)),
+        "session_timeout_hours": ("number", "168", (1, 168)),
         "max_login_attempts": ("number", "5", (3, 20)),
         "lockout_duration_minutes": ("number", "30", (5, 1440)),
     },
@@ -182,7 +182,7 @@ class SettingsService:
         return {
             'password_min_length': self.get_int('password_min_length', 8),
             'password_require_special': self.get_boolean('password_require_special', False),
-            'session_timeout_hours': self.get_int('session_timeout_hours', 2),
+            'session_timeout_hours': self.get_int('session_timeout_hours', 168),
             'max_login_attempts': self.get_int('max_login_attempts', 5),
             'lockout_duration_minutes': self.get_int('lockout_duration_minutes', 30)
         }

@@ -52,7 +52,7 @@ def store(uploads):
             keys.append(file_storage.put("weekly", content, kind))
     except file_storage.StorageError as exc:
         discard(keys)
-        raise HTTPException(503, "Skedari nuk u ruajt. Provo përsëri.") from exc
+        raise HTTPException(503, "Skedari nuk u ruajt. " + file_storage.upload_advice(exc)) from exc
     return keys
 
 

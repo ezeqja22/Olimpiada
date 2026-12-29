@@ -32,6 +32,21 @@ def is_configured():
     return all(_setting(name) for name in SETTINGS)
 
 
+# What a member may read when an upload fails, by StorageError.reason.
+UPLOAD_ADVICE = {
+    "authorization": "Shërbimi i ruajtjes nuk e autorizoi ngarkimin. Kontakto administratorin.",
+    "bucket": "Hapësira e ruajtjes nuk u gjet. Kontakto administratorin.",
+    "configuration": "Ruajtja e skedarëve nuk është konfiguruar saktë. Kontakto administratorin.",
+    "limit": "Shërbimi i ruajtjes nuk e pranoi madhësinë e skedarit ose ka arritur kufirin e hapësirës.",
+    "media_type": "Shërbimi i ruajtjes nuk e pranon këtë lloj skedari. Kontakto administratorin.",
+}
+
+
+def upload_advice(exc):
+    return UPLOAD_ADVICE.get(
+        exc.reason, "Shërbimi i ruajtjes nuk është i disponueshëm. Provo përsëri ose kontakto administratorin.")
+
+
 _client = None
 _client_lock = Lock()
 

@@ -219,7 +219,7 @@ def test_a_refused_book_upload_does_not_create_or_replace_a_document(site, monke
     from botocore.exceptions import ClientError
     from models import LibraryDocument
 
-    data = {"metadata": json.dumps({"title": "Storage regression", "subject": "Math", "level": "School",
+    data = {"metadata": json.dumps({"title": "Storage regression", "subject": "Math", "level": "Beginner",
                                     "kind": "book", "discipline": "Algebra"})}
 
     def send(method, path, expected):
