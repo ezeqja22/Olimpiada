@@ -128,7 +128,7 @@ def get_site_info(db: Session = Depends(get_db)):
         settings_service = get_settings_service(db)
         site = settings_service.get_site_settings()
         features = settings_service.get_feature_settings()
-        analytics_id = settings_service.get_setting("google_analytics_id") or ""
+        analytics_id = settings_service.get_setting("google_analytics_id") or SETTING_RULES["google_analytics_id"][1]
     except Exception:
         # The public pages must still open if the settings cannot be read.
         logger.exception("Could not read site settings")

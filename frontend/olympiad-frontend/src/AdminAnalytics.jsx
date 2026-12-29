@@ -52,7 +52,7 @@ export default function AdminAnalytics() {
             : <p className="admin-empty">{t("Nuk ka ende forume.", "There are no forums yet.")}</p>}
         </section>
       </div>
-      <GA4Dashboard />
+      <GA4Dashboard range={range} />
       <AdminFinance />
       <section className="publishing-section"><header><h2>{t("Serveri", "Server")}</h2></header>
         <dl className="publishing-health"><div><dt>{t("Përgjigjja e bazës së të dhënave", "Database response")}</dt><dd>{data.db_response_time != null ? `${data.db_response_time} ms` : t("Nuk u mat", "Not measured")}</dd></div>
