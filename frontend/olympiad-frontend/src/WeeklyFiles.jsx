@@ -5,25 +5,26 @@ const API = process.env.REACT_APP_API_URL || "http://127.0.0.1:8000";
 const headers = () => ({ Authorization: "Bearer " + localStorage.getItem("token") });
 const MAX_FILES = 5, MAX_BYTES = 10 * 1024 * 1024;
 const PICTURES = "image/jpeg,image/png,image/webp";
-export const pictureUrl = (id) => `${API}/core/weekly/files/${id}`;
+const pictureUrl = (id) => `${API}/core/weekly/files/${id}`;
+/** Only members may open these files, so each is fetched with the login. The caller frees the address it gets. */
+export const openPicture = (id) => axios.get(pictureUrl(id), { headers: headers(), responseType: "blob" }).then(({ data }) => URL.createObjectURL(data));
 
-/** Figures that everyone may see, below the text they belong to. */
+/** Figures that every member may see, below the text they belong to. */
 export function WeeklyFigures({ figures = [], pictures = [], sq }) {
-  const sources = [...figures, ...pictures.map((picture) => pictureUrl(picture.id))];
-  if (!sources.length) return null;
-  return <div className="weekly-figures">{sources.map((source, index) => <a key={source} href={source} target="_blank" rel="noreferrer" aria-label={`${sq ? "Hap figurën" : "Open figure"} ${index + 1}`}>
+  if (!figures.length && !pictures.length) return null;
+  return <div className="weekly-figures">{figures.map((source, index) => <a key={source} href={source} target="_blank" rel="noreferrer" aria-label={`${sq ? "Hap figurën" : "Open figure"} ${index + 1}`}>
     <img src={source} alt={`${sq ? "Figura" : "Figure"} ${index + 1}`} loading="lazy" />
-  </a>)}</div>;
+  </a>)}{pictures.map((picture, index) => <PrivateFile key={picture.id} file={picture} sq={sq} label={`${sq ? "Figura" : "Figure"} ${figures.length + index + 1}`} />)}</div>;
 }
 
-/** A file that only staff may read, so it is fetched with the login: pictures show, PDFs open in a new tab. */
+/** A file that needs the login: pictures show, PDFs open in a new tab. */
 function PrivateFile({ file, label, sq }) {
   const [url, setUrl] = useState(""), [failed, setFailed] = useState(false);
   useEffect(() => {
     let active = true, created = "";
-    axios.get(pictureUrl(file.id), { headers: headers(), responseType: "blob" }).then(({ data }) => {
-      if (!active) return;
-      created = URL.createObjectURL(data);
+    openPicture(file.id).then((address) => {
+      if (!active) { URL.revokeObjectURL(address); return; }
+      created = address;
       setUrl(created);
     }).catch(() => { if (active) setFailed(true); });
     return () => { active = false; if (created) URL.revokeObjectURL(created); };

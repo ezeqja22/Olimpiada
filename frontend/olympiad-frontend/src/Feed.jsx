@@ -134,6 +134,7 @@ function Feed() {
     try {
       const response = await axios.get(
         `${API_URL}/auth/problems/?page=${page}&limit=10`,
+        guest ? undefined : { headers: { Authorization: `Bearer ${localStorage.getItem("token")}` } },
       );
 
       const allProblems = response.data.problems || response.data;

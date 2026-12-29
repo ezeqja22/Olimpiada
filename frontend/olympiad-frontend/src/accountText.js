@@ -31,6 +31,7 @@ const answers = [
   [/^You can invite up to 4 parents$/, "Mund të ftosh deri në 4 prindër."],
   [/^This invitation has expired$/, "Ftesa ka skaduar. Kërkoji nxënësit të të ftojë përsëri."],
   [/^Too many requests$/, "Dërgove shumë ftesa sot. Provo përsëri nesër."],
+  [/^The Google Analytics ID starts with G-/, "Numri i Google Analytics fillon me G-, p.sh. G-AB12CD34EF."],
   [/^No target users found for this campaign$/, "Asnjë anëtar nuk e merr dot këtë email."],
 ];
 

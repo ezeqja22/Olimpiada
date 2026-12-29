@@ -1,5 +1,6 @@
 """Account access, learning catalogue, tutoring and admin finance API."""
 from datetime import datetime
+from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 import jwt
@@ -8,7 +9,7 @@ from models import UserSession
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session, aliased
 from database import get_db
-from auth.dependencies import get_current_user, get_verified_user
+from auth.dependencies import get_current_user, get_verified_user, get_visitor
 from models import (User, Forum, Problem, SystemSettings,
                     TeacherSubject, TutoringRequest, MonthlyExpense)
 from subjects import canonical_subject, same_subject
@@ -51,9 +52,11 @@ def public_forum_titles(db: Session = Depends(get_db)):
              ).order_by(Forum.created_at.desc()).limit(100).all()]
 
 @router.get("/public/problem-of-week")
-def public_problem_of_week(db: Session = Depends(get_db)):
-    from phase2_routes import active_week, safe_challenge
+def public_problem_of_week(visitor: User | None = Depends(get_visitor), db: Session = Depends(get_db)):
+    from phase2_routes import active_week, for_visitor, safe_challenge
     current = safe_challenge(active_week(db), db)
+    if current and not visitor:
+        current = for_visitor(current)
     return {"problem": current["problem"] if current else None,
             "challenge": current}
 
@@ -187,7 +190,7 @@ def revoke_session(credentials: HTTPAuthorizationCredentials = Depends(HTTPBeare
 
 
 @router.get("/access/admin/ga4")
-def admin_ga4(user: User = Depends(get_current_user)):
+def admin_ga4(range: Literal["1d", "7d", "30d", "90d", "1y"] = "7d", user: User = Depends(get_current_user)):
     require_staff(user)
     from ga4_service import get_ga4_summary
-    return get_ga4_summary()
+    return get_ga4_summary(range)

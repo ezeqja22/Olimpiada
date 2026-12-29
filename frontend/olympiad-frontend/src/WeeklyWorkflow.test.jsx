@@ -72,11 +72,13 @@ test('a problem file is previewed before it is scheduled', async () => {
 });
 
 test('a photographed solution is sent without text, and an oversized file is refused before sending', async () => {
+ URL.createObjectURL=vi.fn(()=>'blob:figure');URL.revokeObjectURL=vi.fn();
  axios.get.mockResolvedValue({data:{challenge:{id:3,status:'open',accepts_files:true,problem:{title:'Test',description:'Question',pictures:[{id:9,name:'drawing.png'}]}}}});
  axios.post.mockResolvedValue({data:{status:'pending'}});
  render(<MemoryRouter><WeeklyPage/></MemoryRouter>);
  const input=await screen.findByLabelText('Foto ose PDF e zgjidhjes');
- expect(screen.getByAltText('Figura 1').src).toContain('/core/weekly/files/9');
+ expect((await screen.findByAltText('Figura 1')).src).toContain('blob:figure');
+ expect(axios.get).toHaveBeenCalledWith(expect.stringContaining('/core/weekly/files/9'),expect.objectContaining({responseType:'blob',headers:expect.any(Object)}));
  const photo=new File(['x'],'page.jpg',{type:'image/jpeg'}),large=new File(['x'],'large.pdf',{type:'application/pdf'});
  Object.defineProperty(large,'size',{value:11*1024*1024});
  fireEvent.change(input,{target:{files:[photo,large]}});
