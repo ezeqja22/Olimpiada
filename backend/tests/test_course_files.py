@@ -215,6 +215,38 @@ def test_storage_failures_leave_nothing_behind(site, monkeypatch):
     assert site.db.query(CourseFile).filter_by(uploaded_by=site.accounts["teacher"]["id"]).count() == 0
 
 
+def test_a_refused_book_upload_does_not_create_or_replace_a_document(site, monkeypatch, caplog):
+    from botocore.exceptions import ClientError
+    from models import LibraryDocument
+
+    data = {"metadata": json.dumps({"title": "Storage regression", "subject": "Math", "level": "School",
+                                    "kind": "book", "discipline": "Algebra"})}
+
+    def send(method, path, expected):
+        return site("admin", method, "/core/library/admin/" + path, expected, data=data,
+                    files={"file": ("a.pdf", book(1), "application/pdf")}).json()
+
+    saved = send("POST", "upload", 201)
+    old_key = site.db.query(LibraryFile).filter_by(document_id=saved["id"]).one().object_key
+    before = site.db.query(LibraryDocument).count()
+
+    def refuse(**_):
+        raise ClientError({"Error": {"Code": "AccessDenied", "Message": "sensitive-provider-detail"},
+                           "ResponseMetadata": {"HTTPStatusCode": 403}}, "PutObject")
+
+    monkeypatch.setattr(site.storage, "put_object", refuse)
+    response = send("POST", "upload", 503)
+    assert "autorizoi" in response["detail"]
+    assert "sensitive-provider-detail" not in response["detail"]
+    send("PUT", str(saved["id"]), 503)
+    site.db.expire_all()
+    assert site.db.query(LibraryDocument).count() == before
+    assert site.db.query(LibraryFile).filter_by(document_id=saved["id"]).one().object_key == old_key
+    assert list(site.storage.objects) == [old_key]
+    assert "reason=authorization" in caplog.text
+    assert "sensitive-provider-detail" not in caplog.text
+
+
 def test_temporary_copies_are_bounded(storage, tmp_path):
     cache = file_storage.DiskCache(tmp_path / "small", max_bytes=10)
     for key in ("a", "b", "c"):
