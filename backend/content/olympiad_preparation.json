@@ -1,0 +1,1818 @@
+{
+  "imo": {
+    "level": "Senior – aftësi bazë dhe vërtetime përgatitore",
+    "kind": "problems",
+    "groups": [
+      {
+        "title": "Algjebër dhe pabarazi",
+        "items": [
+          "Për numra pozitivë $x,y,z$ me $xyz=1$, vërteto se $\\frac{x^9}{1+x^9}+\\frac{y^9}{1+y^9}+\\frac{z^9}{1+z^9}\\ge1$. A mund të arrihet barazia?",
+          "Gjej minimumin e $\\frac{x^2}{y+9z}+\\frac{y^2}{z+9x}+\\frac{z^2}{x+9y}$ për $x,y,z>0$ dhe $x+y+z=27$.",
+          "Gjej të gjithë polinomet reale $P$ me $P(x+1)-P(x)=9x^2+1$ dhe $P(0)=0$.",
+          "Gjej të gjitha funksionet e vazhdueshme $f:\\mathbb R\\to\\mathbb R$ që plotësojnë $f(x+y)+f(x-y)=2f(x)+2f(y)$ dhe $f(f(x))=x^4$ për çdo $x,y$ real.",
+          "Le të jenë $x_1,\\ldots,x_{13}>0$ me $\\prod x_i=1$. Vërteto $\\prod(1+x_i)\\ge 2^{13}$. Përcakto barazinë; përgjithëso për $\\prod(1+t x_i)$, $t>0$."
+        ]
+      },
+      {
+        "title": "Teori numrash",
+        "items": [
+          "Gjej të gjitha çiftet e numrave të plotë pozitivë $(x,y)$ me $x^2-y^2=841$. Përgjithëso për katrorin e një primi tek.",
+          "Gjej të gjithë numrat e plotë pozitivë $m$ të tillë që $m\\mid 2^m-1$. Arsyeto duke shqyrtuar faktorin prim më të vogël të $m$.",
+          "Për numra të plotë pozitivë $a,b$ me $\\gcd(a,b)=1$, provo se $\\gcd(a^m-b^m,a^n-b^n)=a^{\\gcd(m,n)}-b^{\\gcd(m,n)}$ kur $a>b$.",
+          "Vërteto se nga $14$ numra të ndryshëm të bashkësisë $\\{1,2,\\ldots,26\\}$ dy janë të tillë që njëri pjesëton tjetrin. Ndërto një bashkësi maksimale ku kjo nuk ndodh.",
+          "Për primin $p=29$, provo se midis mbetjeve jozero modulo $p$ ka saktësisht $(p-1)/2$ katrorë. Kur produkti i dy jokatrorëve është katror?"
+        ]
+      },
+      {
+        "title": "Gjeometri sintetike",
+        "items": [
+          "Në trekëndëshin akut $ABC$, $D,E,F$ janë këmbët e lartësive dhe $H$ ortoqendra. Provo se $H$ është incentri i trekëndëshit $DEF$, duke përdorur vetëm kënde.",
+          "Në trekëndëshin akut $ABC$, tangjentet në $B,C$ takohen në $T$ dhe $AT$ pret $BC$ në $D$. Vërteto se nëse $AB:AC=9:10$, atëherë $BD:DC=81:100$.",
+          "Në katërkëndëshin ciklik konveks $ABCD$, diagonalet priten në $P$. Nëse $PA=9$, $PC=12$, $PB=10$, gjej $PD$. Vërteto formulën e përgjithshme me ngjashmëri.",
+          "Në trekëndëshin me brinjë $AB=12$, $AC=13$, $BC=14$, rrethi i brendashkruar prek $BC$ në $U$. Gjej $BU,CU$ dhe vërteto formulën për gjatësitë e tangjenteve.",
+          "Në trekëndëshin akut $ABC$ me $\\angle A=52^\\circ$, lartësitë nga $B,C$ takohen në $H$. Gjej $\\angle BHC$ dhe provo se pasqyrimi i $H$ ndaj $BC$ shtrihet në rrethin e $ABC$."
+        ]
+      },
+      {
+        "title": "Kombinatorikë dhe strategji",
+        "items": [
+          "Në një graf të thjeshtë me $13$ kulme vërteto se dy kulme kanë shkallë të barabartë. Përshkruaj grafet me saktësisht $12$ vlera të ndryshme shkallësh.",
+          "Në një tabelë $2n\\times2n$ hiqen dy qeliza të ngjyrave të kundërta në ngjyrosjen shah. Provo se qelizat e mbetura mund të mbulohen me domino $1\\times2$, duke ndërtuar një cikël që përshkon çdo qelizë.",
+          "Në rreth vendosen $27$ pika të kuqe ose blu. Provo se ekziston çift fqinjësh me të njëjtën ngjyrë dhe karakterizo konfigurimet kur ka saktësisht një çift të tillë.",
+          "Nga $13$ numra të plotë provo se ekziston një nënbashkësi jo e zbrazët, shuma e së cilës pjesëtohet me $13$, duke përdorur shumat prefikse.",
+          "Në turne me $13$ lojtarë pa barazime, provo se lojtarët mund të renditen që secili, përveç të fundit, të ketë mundur pasardhësin. Jep provë me induksion."
+        ]
+      }
+    ],
+    "archives": [
+      {
+        "title": "Arkivi zyrtar IMO",
+        "url": "https://www.imo-official.org/problems/"
+      }
+    ]
+  },
+  "bmo": {
+    "level": "Senior – probleme me vërtetim",
+    "kind": "problems",
+    "groups": [
+      {
+        "title": "Algjebër dhe pabarazi",
+        "items": [
+          "Për numra pozitivë $x,y,z$ me $xyz=1$, vërteto se $\\frac{x^7}{1+x^7}+\\frac{y^7}{1+y^7}+\\frac{z^7}{1+z^7}\\ge1$. A mund të arrihet barazia?",
+          "Gjej minimumin e $\\frac{x^2}{y+7z}+\\frac{y^2}{z+7x}+\\frac{z^2}{x+7y}$ për $x,y,z>0$ dhe $x+y+z=21$.",
+          "Gjej të gjitha polinomet reale $P$ që plotësojnë $P(x^2+1)=P(x)^2+1$ për çdo real $x$, duke krahasuar koeficientët e fuqive udhëheqëse.",
+          "Funksioni $f:\\mathbb R\\to\\mathbb R$ plotëson $f(x+y)+f(x-y)=2f(x)+2f(y)$ dhe $f(1)=7$. Vërteto $f(r)=7r^2$ për çdo racional $r$. Çfarë kushti shtesë do të mjaftonte për çdo real?",
+          "Le të jenë $x_1,\\ldots,x_{11}>0$ me $\\prod x_i=1$. Vërteto $\\prod(1+x_i)\\ge 2^{11}$. Përcakto barazinë; përgjithëso për $\\prod(1+t x_i)$, $t>0$."
+        ]
+      },
+      {
+        "title": "Teori numrash",
+        "items": [
+          "Gjej të gjithë numrat e plotë pozitivë $n$ për të cilët $n^2+2n+13$ është katror i një numri të plotë.",
+          "Vërteto se për çdo numër të plotë $m$, $m^19-m$ plotpjesëtohet me $19$. Shpjego pse rezultati nuk vlen për çdo modul të përbërë.",
+          "Gjej të gjithë numrat e plotë pozitivë $n$ për të cilët $n+7$ pjesëton $n^2+50$. Arsyeto pse lista është e plotë.",
+          "Vërteto se nga $12$ numra të ndryshëm të bashkësisë $\\{1,2,\\ldots,22\\}$ dy janë të tillë që njëri pjesëton tjetrin. Ndërto një bashkësi maksimale ku kjo nuk ndodh.",
+          "Për primin $p=19$, provo se midis mbetjeve jozero modulo $p$ ka saktësisht $(p-1)/2$ katrorë. Kur produkti i dy jokatrorëve është katror?"
+        ]
+      },
+      {
+        "title": "Gjeometri sintetike",
+        "items": [
+          "Në trekëndëshin $ABC$, $D,E,F$ janë meset e brinjëve, ndërsa $O$ është qendra e rrethit të jashtëshkruar. Vërteto se rrethi i $DEF$ ka rreze sa gjysma e rrezes së $ABC$; nëse kjo e fundit është $7$, llogarit sipërfaqen.",
+          "Në trekëndëshin akut $ABC$, tangjentet në $B,C$ takohen në $T$ dhe $AT$ pret $BC$ në $D$. Vërteto se nëse $AB:AC=7:8$, atëherë $BD:DC=49:64$.",
+          "Në katërkëndëshin ciklik konveks $ABCD$, diagonalet priten në $P$. Nëse $PA=7$, $PC=10$, $PB=8$, gjej $PD$. Vërteto formulën e përgjithshme me ngjashmëri.",
+          "Rrethi i brendashkruar i trekëndëshit $ABC$ prek $AB,AC,BC$ në $F,E,D$. Provo se drejtëzat $AD,BE,CF$ kalojnë nëpër një pikë. Shpreh raportet e ndarjes me gjysmëperimetrin.",
+          "Në trekëndëshin akut $ABC$ me $\\angle A=50^\\circ$, lartësitë nga $B,C$ takohen në $H$. Gjej $\\angle BHC$ dhe provo se pasqyrimi i $H$ ndaj $BC$ shtrihet në rrethin e $ABC$."
+        ]
+      },
+      {
+        "title": "Kombinatorikë dhe strategji",
+        "items": [
+          "Në një graf të thjeshtë me $11$ kulme vërteto se dy kulme kanë shkallë të barabartë. Përshkruaj grafet me saktësisht $10$ vlera të ndryshme shkallësh.",
+          "Në një tabelë me $n$ rreshta dhe $n$ kolona vendosen numrat $1,2,\\ldots,n^2$ nga një herë. Provo se ekziston një rresht ose kolonë që përmban dy numra me diferencë të paktën $n$ (për $n\\ge2$).",
+          "Në rreth vendosen $23$ pika të kuqe ose blu. Provo se ekziston çift fqinjësh me të njëjtën ngjyrë dhe karakterizo konfigurimet kur ka saktësisht një çift të tillë.",
+          "Nga $11$ numra të plotë provo se ekziston një nënbashkësi jo e zbrazët, shuma e së cilës pjesëtohet me $11$, duke përdorur shumat prefikse.",
+          "Në turne me $11$ lojtarë pa barazime, provo se lojtarët mund të renditen që secili, përveç të fundit, të ketë mundur pasardhësin. Jep provë me induksion."
+        ]
+      }
+    ],
+    "archives": []
+  },
+  "egmo": {
+    "level": "Senior – probleme me vërtetim",
+    "kind": "problems",
+    "groups": [
+      {
+        "title": "Algjebër dhe pabarazi",
+        "items": [
+          "Për numra pozitivë $x,y,z$ me $xyz=1$, vërteto se $\\frac{x^6}{1+x^6}+\\frac{y^6}{1+y^6}+\\frac{z^6}{1+z^6}\\ge1$. A mund të arrihet barazia?",
+          "Gjej minimumin e $\\frac{x^2}{y+6z}+\\frac{y^2}{z+6x}+\\frac{z^2}{x+6y}$ për $x,y,z>0$ dhe $x+y+z=18$.",
+          "Gjej të gjithë polinomet reale $P$ me $P(x+1)-P(x)=6x^2+1$ dhe $P(0)=0$.",
+          "Funksioni $f:\\mathbb R\\to\\mathbb R$ plotëson $f(x+y)+f(x-y)=2f(x)+2f(y)$ dhe $f(1)=6$. Vërteto $f(r)=6r^2$ për çdo racional $r$. Çfarë kushti shtesë do të mjaftonte për çdo real?",
+          "Le të jenë $x_1,\\ldots,x_{10}>0$ me $\\prod x_i=1$. Vërteto $\\prod(1+x_i)\\ge 2^{10}$. Përcakto barazinë; përgjithëso për $\\prod(1+t x_i)$, $t>0$."
+        ]
+      },
+      {
+        "title": "Teori numrash",
+        "items": [
+          "Gjej të gjitha çiftet e numrave të plotë pozitivë $(x,y)$ me $x^2-y^2=289$. Përgjithëso për katrorin e një primi tek.",
+          "Vërteto se për çdo numër të plotë $m$, $m^17-m$ plotpjesëtohet me $17$. Shpjego pse rezultati nuk vlen për çdo modul të përbërë.",
+          "Gjej të gjithë numrat e plotë pozitivë $n$ për të cilët $n+6$ pjesëton $n^2+37$. Arsyeto pse lista është e plotë.",
+          "Vërteto se nga $11$ numra të ndryshëm të bashkësisë $\\{1,2,\\ldots,20\\}$ dy janë të tillë që njëri pjesëton tjetrin. Ndërto një bashkësi maksimale ku kjo nuk ndodh.",
+          "Për primin $p=17$, provo se midis mbetjeve jozero modulo $p$ ka saktësisht $(p-1)/2$ katrorë. Kur produkti i dy jokatrorëve është katror?"
+        ]
+      },
+      {
+        "title": "Gjeometri sintetike",
+        "items": [
+          "Në trekëndëshin $ABC$, $D,E,F$ janë meset e brinjëve, ndërsa $O$ është qendra e rrethit të jashtëshkruar. Vërteto se rrethi i $DEF$ ka rreze sa gjysma e rrezes së $ABC$; nëse kjo e fundit është $6$, llogarit sipërfaqen.",
+          "Në trekëndëshin akut $ABC$, tangjentet në $B,C$ takohen në $T$ dhe $AT$ pret $BC$ në $D$. Vërteto se nëse $AB:AC=6:7$, atëherë $BD:DC=36:49$.",
+          "Në katërkëndëshin ciklik konveks $ABCD$, diagonalet priten në $P$. Nëse $PA=6$, $PC=9$, $PB=7$, gjej $PD$. Vërteto formulën e përgjithshme me ngjashmëri.",
+          "Në trekëndëshin me brinjë $AB=9$, $AC=10$, $BC=11$, rrethi i brendashkruar prek $BC$ në $U$. Gjej $BU,CU$ dhe vërteto formulën për gjatësitë e tangjenteve.",
+          "Në trekëndëshin akut $ABC$ me $\\angle A=49^\\circ$, lartësitë nga $B,C$ takohen në $H$. Gjej $\\angle BHC$ dhe provo se pasqyrimi i $H$ ndaj $BC$ shtrihet në rrethin e $ABC$."
+        ]
+      },
+      {
+        "title": "Kombinatorikë dhe strategji",
+        "items": [
+          "Në një graf të thjeshtë me $10$ kulme vërteto se dy kulme kanë shkallë të barabartë. Përshkruaj grafet me saktësisht $9$ vlera të ndryshme shkallësh.",
+          "Në tabelën $20\\times20$ hiqen dy qoshe përballë. Provo se mbulimi me domino $1\\times2$ është i pamundur. A mjafton numri çift i qelizave për mbulim në përgjithësi?",
+          "Në rreth vendosen $21$ pika të kuqe ose blu. Provo se ekziston çift fqinjësh me të njëjtën ngjyrë dhe karakterizo konfigurimet kur ka saktësisht një çift të tillë.",
+          "Nga $10$ numra të plotë provo se ekziston një nënbashkësi jo e zbrazët, shuma e së cilës pjesëtohet me $10$, duke përdorur shumat prefikse.",
+          "Në turne me $10$ lojtarë pa barazime, provo se lojtarët mund të renditen që secili, përveç të fundit, të ketë mundur pasardhësin. Jep provë me induksion."
+        ]
+      }
+    ],
+    "archives": [
+      {
+        "title": "Edicionet dhe problemat EGMO",
+        "url": "https://www.egmo.org/egmos/"
+      }
+    ]
+  },
+  "emo": {
+    "level": "Senior – probleme me vërtetim",
+    "kind": "problems",
+    "groups": [
+      {
+        "title": "Algjebër dhe pabarazi",
+        "items": [
+          "Për numra pozitivë $x,y,z$ me $xyz=1$, vërteto se $\\frac{x^8}{1+x^8}+\\frac{y^8}{1+y^8}+\\frac{z^8}{1+z^8}\\ge1$. A mund të arrihet barazia?",
+          "Gjej minimumin e $\\frac{x^2}{y+8z}+\\frac{y^2}{z+8x}+\\frac{z^2}{x+8y}$ për $x,y,z>0$ dhe $x+y+z=24$.",
+          "Gjej të gjithë polinomet reale $P$ me $P(x+1)-P(x)=8x^2+1$ dhe $P(0)=0$.",
+          "Funksioni $f:\\mathbb R\\to\\mathbb R$ plotëson $f(x+y)+f(x-y)=2f(x)+2f(y)$ dhe $f(1)=8$. Vërteto $f(r)=8r^2$ për çdo racional $r$. Çfarë kushti shtesë do të mjaftonte për çdo real?",
+          "Le të jenë $x_1,\\ldots,x_{12}>0$ me $\\prod x_i=1$. Vërteto $\\prod(1+x_i)\\ge 2^{12}$. Përcakto barazinë; përgjithëso për $\\prod(1+t x_i)$, $t>0$."
+        ]
+      },
+      {
+        "title": "Teori numrash",
+        "items": [
+          "Gjej të gjitha çiftet e numrave të plotë pozitivë $(x,y)$ me $x^2-y^2=529$. Përgjithëso për katrorin e një primi tek.",
+          "Vërteto se për çdo numër të plotë $m$, $m^23-m$ plotpjesëtohet me $23$. Shpjego pse rezultati nuk vlen për çdo modul të përbërë.",
+          "Gjej të gjithë numrat e plotë pozitivë $n$ për të cilët $n+8$ pjesëton $n^2+65$. Arsyeto pse lista është e plotë.",
+          "Vërteto se nga $13$ numra të ndryshëm të bashkësisë $\\{1,2,\\ldots,24\\}$ dy janë të tillë që njëri pjesëton tjetrin. Ndërto një bashkësi maksimale ku kjo nuk ndodh.",
+          "Për primin $p=23$, provo se midis mbetjeve jozero modulo $p$ ka saktësisht $(p-1)/2$ katrorë. Kur produkti i dy jokatrorëve është katror?"
+        ]
+      },
+      {
+        "title": "Gjeometri sintetike",
+        "items": [
+          "Në trekëndëshin $ABC$, $D,E,F$ janë meset e brinjëve, ndërsa $O$ është qendra e rrethit të jashtëshkruar. Vërteto se rrethi i $DEF$ ka rreze sa gjysma e rrezes së $ABC$; nëse kjo e fundit është $8$, llogarit sipërfaqen.",
+          "Në trekëndëshin akut $ABC$, tangjentet në $B,C$ takohen në $T$ dhe $AT$ pret $BC$ në $D$. Vërteto se nëse $AB:AC=8:9$, atëherë $BD:DC=64:81$.",
+          "Në katërkëndëshin ciklik konveks $ABCD$, diagonalet priten në $P$. Nëse $PA=8$, $PC=11$, $PB=9$, gjej $PD$. Vërteto formulën e përgjithshme me ngjashmëri.",
+          "Në trekëndëshin me brinjë $AB=11$, $AC=12$, $BC=13$, rrethi i brendashkruar prek $BC$ në $U$. Gjej $BU,CU$ dhe vërteto formulën për gjatësitë e tangjenteve.",
+          "Në trekëndëshin akut $ABC$ me $\\angle A=51^\\circ$, lartësitë nga $B,C$ takohen në $H$. Gjej $\\angle BHC$ dhe provo se pasqyrimi i $H$ ndaj $BC$ shtrihet në rrethin e $ABC$."
+        ]
+      },
+      {
+        "title": "Kombinatorikë dhe strategji",
+        "items": [
+          "Në një graf të thjeshtë me $12$ kulme vërteto se dy kulme kanë shkallë të barabartë. Përshkruaj grafet me saktësisht $11$ vlera të ndryshme shkallësh.",
+          "Në tabelën $24\\times24$ hiqen dy qoshe përballë. Provo se mbulimi me domino $1\\times2$ është i pamundur. A mjafton numri çift i qelizave për mbulim në përgjithësi?",
+          "Në rreth vendosen $25$ pika të kuqe ose blu. Provo se ekziston çift fqinjësh me të njëjtën ngjyrë dhe karakterizo konfigurimet kur ka saktësisht një çift të tillë.",
+          "Nga $12$ numra të plotë provo se ekziston një nënbashkësi jo e zbrazët, shuma e së cilës pjesëtohet me $12$, duke përdorur shumat prefikse.",
+          "Në turne me $12$ lojtarë pa barazime, provo se lojtarët mund të renditen që secili, përveç të fundit, të ketë mundur pasardhësin. Jep provë me induksion."
+        ]
+      }
+    ],
+    "archives": []
+  },
+  "emc": {
+    "level": "Senior – praktikë me vërtetim",
+    "kind": "problems",
+    "groups": [
+      {
+        "title": "Algjebër dhe pabarazi",
+        "items": [
+          "Për numra pozitivë $x,y,z$ me $xyz=1$, vërteto se $\\frac{x^5}{1+x^5}+\\frac{y^5}{1+y^5}+\\frac{z^5}{1+z^5}\\ge1$. A mund të arrihet barazia?",
+          "Gjej minimumin e $\\frac{x^2}{y+5z}+\\frac{y^2}{z+5x}+\\frac{z^2}{x+5y}$ për $x,y,z>0$ dhe $x+y+z=15$.",
+          "Gjej të gjithë polinomet reale $P$ me $P(x+1)-P(x)=5x^2+1$ dhe $P(0)=0$.",
+          "Funksioni $f:\\mathbb R\\to\\mathbb R$ plotëson $f(x+y)+f(x-y)=2f(x)+2f(y)$ dhe $f(1)=5$. Vërteto $f(r)=5r^2$ për çdo racional $r$. Çfarë kushti shtesë do të mjaftonte për çdo real?",
+          "Le të jenë $x_1,\\ldots,x_{9}>0$ me $\\prod x_i=1$. Vërteto $\\prod(1+x_i)\\ge 2^{9}$. Përcakto barazinë; përgjithëso për $\\prod(1+t x_i)$, $t>0$."
+        ]
+      },
+      {
+        "title": "Teori numrash",
+        "items": [
+          "Gjej të gjitha çiftet e numrave të plotë pozitivë $(x,y)$ me $x^2-y^2=169$. Përgjithëso për katrorin e një primi tek.",
+          "Vërteto se për çdo numër të plotë $m$, $m^13-m$ plotpjesëtohet me $13$. Shpjego pse rezultati nuk vlen për çdo modul të përbërë.",
+          "Gjej të gjithë numrat e plotë pozitivë $n$ për të cilët $n+5$ pjesëton $n^2+26$. Arsyeto pse lista është e plotë.",
+          "Vërteto se nga $10$ numra të ndryshëm të bashkësisë $\\{1,2,\\ldots,18\\}$ dy janë të tillë që njëri pjesëton tjetrin. Ndërto një bashkësi maksimale ku kjo nuk ndodh.",
+          "Për primin $p=13$, provo se midis mbetjeve jozero modulo $p$ ka saktësisht $(p-1)/2$ katrorë. Kur produkti i dy jokatrorëve është katror?"
+        ]
+      },
+      {
+        "title": "Gjeometri sintetike",
+        "items": [
+          "Në trekëndëshin $ABC$, $D,E,F$ janë meset e brinjëve, ndërsa $O$ është qendra e rrethit të jashtëshkruar. Vërteto se rrethi i $DEF$ ka rreze sa gjysma e rrezes së $ABC$; nëse kjo e fundit është $5$, llogarit sipërfaqen.",
+          "Në trekëndëshin akut $ABC$, tangjentet në $B,C$ takohen në $T$ dhe $AT$ pret $BC$ në $D$. Vërteto se nëse $AB:AC=5:6$, atëherë $BD:DC=25:36$.",
+          "Në katërkëndëshin ciklik konveks $ABCD$, diagonalet priten në $P$. Nëse $PA=5$, $PC=8$, $PB=6$, gjej $PD$. Vërteto formulën e përgjithshme me ngjashmëri.",
+          "Në trekëndëshin me brinjë $AB=8$, $AC=9$, $BC=10$, rrethi i brendashkruar prek $BC$ në $U$. Gjej $BU,CU$ dhe vërteto formulën për gjatësitë e tangjenteve.",
+          "Në trekëndëshin akut $ABC$ me $\\angle A=48^\\circ$, lartësitë nga $B,C$ takohen në $H$. Gjej $\\angle BHC$ dhe provo se pasqyrimi i $H$ ndaj $BC$ shtrihet në rrethin e $ABC$."
+        ]
+      },
+      {
+        "title": "Kombinatorikë dhe strategji",
+        "items": [
+          "Në një graf të thjeshtë me $9$ kulme vërteto se dy kulme kanë shkallë të barabartë. Përshkruaj grafet me saktësisht $8$ vlera të ndryshme shkallësh.",
+          "Në tabelën $18\\times18$ hiqen dy qoshe përballë. Provo se mbulimi me domino $1\\times2$ është i pamundur. A mjafton numri çift i qelizave për mbulim në përgjithësi?",
+          "Në rreth vendosen $19$ pika të kuqe ose blu. Provo se ekziston çift fqinjësh me të njëjtën ngjyrë dhe karakterizo konfigurimet kur ka saktësisht një çift të tillë.",
+          "Nga $9$ numra të plotë provo se ekziston një nënbashkësi jo e zbrazët, shuma e së cilës pjesëtohet me $9$, duke përdorur shumat prefikse.",
+          "Në turne me $9$ lojtarë pa barazime, provo se lojtarët mund të renditen që secili, përveç të fundit, të ketë mundur pasardhësin. Jep provë me induksion."
+        ]
+      }
+    ],
+    "archives": [
+      {
+        "title": "Problemat dhe zgjidhjet EMC",
+        "url": "https://emc.mnm.hr/competition/problems/"
+      }
+    ]
+  },
+  "imbt": {
+    "level": "Beteja matematike – diskutoni dhe mbroni provën",
+    "kind": "problems",
+    "groups": [
+      {
+        "title": "Algjebër dhe pabarazi",
+        "items": [
+          "Për numra pozitivë $x,y,z$ me $xyz=1$, vërteto se $\\frac{x^4}{1+x^4}+\\frac{y^4}{1+y^4}+\\frac{z^4}{1+z^4}\\ge1$. A mund të arrihet barazia?",
+          "Gjej minimumin e $\\frac{x^2}{y+4z}+\\frac{y^2}{z+4x}+\\frac{z^2}{x+4y}$ për $x,y,z>0$ dhe $x+y+z=12$.",
+          "Gjej të gjithë polinomet reale $P$ me $P(x+1)-P(x)=4x^2+1$ dhe $P(0)=0$.",
+          "Funksioni $f:\\mathbb R\\to\\mathbb R$ plotëson $f(x+y)+f(x-y)=2f(x)+2f(y)$ dhe $f(1)=4$. Vërteto $f(r)=4r^2$ për çdo racional $r$. Çfarë kushti shtesë do të mjaftonte për çdo real?",
+          "Le të jenë $x_1,\\ldots,x_{8}>0$ me $\\prod x_i=1$. Vërteto $\\prod(1+x_i)\\ge 2^{8}$. Përcakto barazinë; përgjithëso për $\\prod(1+t x_i)$, $t>0$."
+        ]
+      },
+      {
+        "title": "Teori numrash",
+        "items": [
+          "Gjej të gjitha çiftet e numrave të plotë pozitivë $(x,y)$ me $x^2-y^2=121$. Përgjithëso për katrorin e një primi tek.",
+          "Vërteto se për çdo numër të plotë $m$, $m^11-m$ plotpjesëtohet me $11$. Shpjego pse rezultati nuk vlen për çdo modul të përbërë.",
+          "Gjej të gjithë numrat e plotë pozitivë $n$ për të cilët $n+4$ pjesëton $n^2+17$. Arsyeto pse lista është e plotë.",
+          "Vërteto se nga $9$ numra të ndryshëm të bashkësisë $\\{1,2,\\ldots,16\\}$ dy janë të tillë që njëri pjesëton tjetrin. Ndërto një bashkësi maksimale ku kjo nuk ndodh.",
+          "Për primin $p=11$, provo se midis mbetjeve jozero modulo $p$ ka saktësisht $(p-1)/2$ katrorë. Kur produkti i dy jokatrorëve është katror?"
+        ]
+      },
+      {
+        "title": "Gjeometri sintetike",
+        "items": [
+          "Në trekëndëshin $ABC$, $D,E,F$ janë meset e brinjëve, ndërsa $O$ është qendra e rrethit të jashtëshkruar. Vërteto se rrethi i $DEF$ ka rreze sa gjysma e rrezes së $ABC$; nëse kjo e fundit është $4$, llogarit sipërfaqen.",
+          "Në trekëndëshin akut $ABC$, tangjentet në $B,C$ takohen në $T$ dhe $AT$ pret $BC$ në $D$. Vërteto se nëse $AB:AC=4:5$, atëherë $BD:DC=16:25$.",
+          "Në katërkëndëshin ciklik konveks $ABCD$, diagonalet priten në $P$. Nëse $PA=4$, $PC=7$, $PB=5$, gjej $PD$. Vërteto formulën e përgjithshme me ngjashmëri.",
+          "Në trekëndëshin me brinjë $AB=7$, $AC=8$, $BC=9$, rrethi i brendashkruar prek $BC$ në $U$. Gjej $BU,CU$ dhe vërteto formulën për gjatësitë e tangjenteve.",
+          "Në trekëndëshin akut $ABC$ me $\\angle A=47^\\circ$, lartësitë nga $B,C$ takohen në $H$. Gjej $\\angle BHC$ dhe provo se pasqyrimi i $H$ ndaj $BC$ shtrihet në rrethin e $ABC$."
+        ]
+      },
+      {
+        "title": "Kombinatorikë dhe strategji",
+        "items": [
+          "Në një graf të thjeshtë me $8$ kulme vërteto se dy kulme kanë shkallë të barabartë. Përshkruaj grafet me saktësisht $7$ vlera të ndryshme shkallësh.",
+          "Në tabelën $16\\times16$ hiqen dy qoshe përballë. Provo se mbulimi me domino $1\\times2$ është i pamundur. A mjafton numri çift i qelizave për mbulim në përgjithësi?",
+          "Në rreth vendosen $17$ pika të kuqe ose blu. Provo se ekziston çift fqinjësh me të njëjtën ngjyrë dhe karakterizo konfigurimet kur ka saktësisht një çift të tillë.",
+          "Nga $8$ numra të plotë provo se ekziston një nënbashkësi jo e zbrazët, shuma e së cilës pjesëtohet me $8$, duke përdorur shumat prefikse.",
+          "Në turne me $8$ lojtarë pa barazime, provo se lojtarët mund të renditen që secili, përveç të fundit, të ketë mundur pasardhësin. Jep provë me induksion."
+        ]
+      }
+    ],
+    "archives": [
+      {
+        "title": "Problemat IMBT 2026",
+        "url": "https://imbt.si/competition.html"
+      }
+    ]
+  },
+  "imsc": {
+    "level": "Përgatitje për kamp – vërtetime",
+    "kind": "problems",
+    "groups": [
+      {
+        "title": "Algjebër dhe pabarazi",
+        "items": [
+          "Për numra pozitivë $x,y,z$ me $xyz=1$, vërteto se $\\frac{x^3}{1+x^3}+\\frac{y^3}{1+y^3}+\\frac{z^3}{1+z^3}\\ge1$. A mund të arrihet barazia?",
+          "Gjej minimumin e $\\frac{x^2}{y+3z}+\\frac{y^2}{z+3x}+\\frac{z^2}{x+3y}$ për $x,y,z>0$ dhe $x+y+z=9$.",
+          "Gjej të gjithë polinomet reale $P$ me $P(x+1)-P(x)=3x^2+1$ dhe $P(0)=0$.",
+          "Funksioni $f:\\mathbb R\\to\\mathbb R$ plotëson $f(x+y)+f(x-y)=2f(x)+2f(y)$ dhe $f(1)=3$. Vërteto $f(r)=3r^2$ për çdo racional $r$. Çfarë kushti shtesë do të mjaftonte për çdo real?",
+          "Le të jenë $x_1,\\ldots,x_{7}>0$ me $\\prod x_i=1$. Vërteto $\\prod(1+x_i)\\ge 2^{7}$. Përcakto barazinë; përgjithëso për $\\prod(1+t x_i)$, $t>0$."
+        ]
+      },
+      {
+        "title": "Teori numrash",
+        "items": [
+          "Gjej të gjitha çiftet e numrave të plotë pozitivë $(x,y)$ me $x^2-y^2=49$. Përgjithëso për katrorin e një primi tek.",
+          "Vërteto se për çdo numër të plotë $m$, $m^7-m$ plotpjesëtohet me $7$. Shpjego pse rezultati nuk vlen për çdo modul të përbërë.",
+          "Gjej të gjithë numrat e plotë pozitivë $n$ për të cilët $n+3$ pjesëton $n^2+10$. Arsyeto pse lista është e plotë.",
+          "Vërteto se nga $8$ numra të ndryshëm të bashkësisë $\\{1,2,\\ldots,14\\}$ dy janë të tillë që njëri pjesëton tjetrin. Ndërto një bashkësi maksimale ku kjo nuk ndodh.",
+          "Për primin $p=7$, provo se midis mbetjeve jozero modulo $p$ ka saktësisht $(p-1)/2$ katrorë. Kur produkti i dy jokatrorëve është katror?"
+        ]
+      },
+      {
+        "title": "Gjeometri sintetike",
+        "items": [
+          "Në trekëndëshin $ABC$, $D,E,F$ janë meset e brinjëve, ndërsa $O$ është qendra e rrethit të jashtëshkruar. Vërteto se rrethi i $DEF$ ka rreze sa gjysma e rrezes së $ABC$; nëse kjo e fundit është $3$, llogarit sipërfaqen.",
+          "Në trekëndëshin akut $ABC$, tangjentet në $B,C$ takohen në $T$ dhe $AT$ pret $BC$ në $D$. Vërteto se nëse $AB:AC=3:4$, atëherë $BD:DC=9:16$.",
+          "Në katërkëndëshin ciklik konveks $ABCD$, diagonalet priten në $P$. Nëse $PA=3$, $PC=6$, $PB=4$, gjej $PD$. Vërteto formulën e përgjithshme me ngjashmëri.",
+          "Në trekëndëshin me brinjë $AB=6$, $AC=7$, $BC=8$, rrethi i brendashkruar prek $BC$ në $U$. Gjej $BU,CU$ dhe vërteto formulën për gjatësitë e tangjenteve.",
+          "Në trekëndëshin akut $ABC$ me $\\angle A=46^\\circ$, lartësitë nga $B,C$ takohen në $H$. Gjej $\\angle BHC$ dhe provo se pasqyrimi i $H$ ndaj $BC$ shtrihet në rrethin e $ABC$."
+        ]
+      },
+      {
+        "title": "Kombinatorikë dhe strategji",
+        "items": [
+          "Në një graf të thjeshtë me $7$ kulme vërteto se dy kulme kanë shkallë të barabartë. Përshkruaj grafet me saktësisht $6$ vlera të ndryshme shkallësh.",
+          "Në tabelën $14\\times14$ hiqen dy qoshe përballë. Provo se mbulimi me domino $1\\times2$ është i pamundur. A mjafton numri çift i qelizave për mbulim në përgjithësi?",
+          "Në rreth vendosen $15$ pika të kuqe ose blu. Provo se ekziston çift fqinjësh me të njëjtën ngjyrë dhe karakterizo konfigurimet kur ka saktësisht një çift të tillë.",
+          "Nga $7$ numra të plotë provo se ekziston një nënbashkësi jo e zbrazët, shuma e së cilës pjesëtohet me $7$, duke përdorur shumat prefikse.",
+          "Në turne me $7$ lojtarë pa barazime, provo se lojtarët mund të renditen që secili, përveç të fundit, të ketë mundur pasardhësin. Jep provë me induksion."
+        ]
+      }
+    ],
+    "archives": [
+      {
+        "title": "Arkivi zyrtar IMO",
+        "url": "https://www.imo-official.org/problems/"
+      }
+    ]
+  },
+  "okm": {
+    "level": "Gjimnaz – praktikë kombëtare",
+    "kind": "problems",
+    "groups": [
+      {
+        "title": "Algjebër dhe pabarazi",
+        "items": [
+          "Për numra pozitivë $x,y,z$ me $xyz=1$, vërteto se $\\frac{x^2}{1+x^2}+\\frac{y^2}{1+y^2}+\\frac{z^2}{1+z^2}\\ge1$. A mund të arrihet barazia?",
+          "Gjej minimumin e $\\frac{x^2}{y+2z}+\\frac{y^2}{z+2x}+\\frac{z^2}{x+2y}$ për $x,y,z>0$ dhe $x+y+z=6$.",
+          "Gjej të gjithë polinomet reale $P$ me $P(x+1)-P(x)=2x^2+1$ dhe $P(0)=0$.",
+          "Funksioni $f:\\mathbb R\\to\\mathbb R$ plotëson $f(x+y)+f(x-y)=2f(x)+2f(y)$ dhe $f(1)=2$. Vërteto $f(r)=2r^2$ për çdo racional $r$. Çfarë kushti shtesë do të mjaftonte për çdo real?",
+          "Le të jenë $x_1,\\ldots,x_{6}>0$ me $\\prod x_i=1$. Vërteto $\\prod(1+x_i)\\ge 2^{6}$. Përcakto barazinë; përgjithëso për $\\prod(1+t x_i)$, $t>0$."
+        ]
+      },
+      {
+        "title": "Teori numrash",
+        "items": [
+          "Gjej të gjitha çiftet e numrave të plotë pozitivë $(x,y)$ me $x^2-y^2=25$. Përgjithëso për katrorin e një primi tek.",
+          "Vërteto se për çdo numër të plotë $m$, $m^5-m$ plotpjesëtohet me $5$. Shpjego pse rezultati nuk vlen për çdo modul të përbërë.",
+          "Gjej të gjithë numrat e plotë pozitivë $n$ për të cilët $n+2$ pjesëton $n^2+5$. Arsyeto pse lista është e plotë.",
+          "Vërteto se nga $7$ numra të ndryshëm të bashkësisë $\\{1,2,\\ldots,12\\}$ dy janë të tillë që njëri pjesëton tjetrin. Ndërto një bashkësi maksimale ku kjo nuk ndodh.",
+          "Për primin $p=5$, provo se midis mbetjeve jozero modulo $p$ ka saktësisht $(p-1)/2$ katrorë. Kur produkti i dy jokatrorëve është katror?"
+        ]
+      },
+      {
+        "title": "Gjeometri sintetike",
+        "items": [
+          "Në trekëndëshin $ABC$, $D,E,F$ janë meset e brinjëve, ndërsa $O$ është qendra e rrethit të jashtëshkruar. Vërteto se rrethi i $DEF$ ka rreze sa gjysma e rrezes së $ABC$; nëse kjo e fundit është $2$, llogarit sipërfaqen.",
+          "Në trekëndëshin akut $ABC$, tangjentet në $B,C$ takohen në $T$ dhe $AT$ pret $BC$ në $D$. Vërteto se nëse $AB:AC=2:3$, atëherë $BD:DC=4:9$.",
+          "Në katërkëndëshin ciklik konveks $ABCD$, diagonalet priten në $P$. Nëse $PA=2$, $PC=5$, $PB=3$, gjej $PD$. Vërteto formulën e përgjithshme me ngjashmëri.",
+          "Në trekëndëshin me brinjë $AB=5$, $AC=6$, $BC=7$, rrethi i brendashkruar prek $BC$ në $U$. Gjej $BU,CU$ dhe vërteto formulën për gjatësitë e tangjenteve.",
+          "Në trekëndëshin akut $ABC$ me $\\angle A=45^\\circ$, lartësitë nga $B,C$ takohen në $H$. Gjej $\\angle BHC$ dhe provo se pasqyrimi i $H$ ndaj $BC$ shtrihet në rrethin e $ABC$."
+        ]
+      },
+      {
+        "title": "Kombinatorikë dhe strategji",
+        "items": [
+          "Në një graf të thjeshtë me $6$ kulme vërteto se dy kulme kanë shkallë të barabartë. Përshkruaj grafet me saktësisht $5$ vlera të ndryshme shkallësh.",
+          "Në tabelën $12\\times12$ hiqen dy qoshe përballë. Provo se mbulimi me domino $1\\times2$ është i pamundur. A mjafton numri çift i qelizave për mbulim në përgjithësi?",
+          "Në rreth vendosen $13$ pika të kuqe ose blu. Provo se ekziston çift fqinjësh me të njëjtën ngjyrë dhe karakterizo konfigurimet kur ka saktësisht një çift të tillë.",
+          "Nga $6$ numra të plotë provo se ekziston një nënbashkësi jo e zbrazët, shuma e së cilës pjesëtohet me $6$, duke përdorur shumat prefikse.",
+          "Në turne me $6$ lojtarë pa barazime, provo se lojtarët mund të renditen që secili, përveç të fundit, të ketë mundur pasardhësin. Jep provë me induksion."
+        ]
+      }
+    ],
+    "archives": [
+      {
+        "title": "Tezat dhe skemat 2025–2026",
+        "url": "https://qsha.gov.al/olimpiada-2025-2026/"
+      }
+    ]
+  },
+  "omk-kosove": {
+    "level": "Niveli kombëtar – praktikë",
+    "kind": "problems",
+    "groups": [
+      {
+        "title": "Algjebër dhe pabarazi",
+        "items": [
+          "Për numra pozitivë $x,y,z$ me $xyz=1$, vërteto se $\\frac{x^10}{1+x^10}+\\frac{y^10}{1+y^10}+\\frac{z^10}{1+z^10}\\ge1$. A mund të arrihet barazia?",
+          "Gjej minimumin e $\\frac{x^2}{y+10z}+\\frac{y^2}{z+10x}+\\frac{z^2}{x+10y}$ për $x,y,z>0$ dhe $x+y+z=30$.",
+          "Gjej të gjithë polinomet reale $P$ me $P(x+1)-P(x)=10x^2+1$ dhe $P(0)=0$.",
+          "Funksioni $f:\\mathbb R\\to\\mathbb R$ plotëson $f(x+y)+f(x-y)=2f(x)+2f(y)$ dhe $f(1)=10$. Vërteto $f(r)=10r^2$ për çdo racional $r$. Çfarë kushti shtesë do të mjaftonte për çdo real?",
+          "Le të jenë $x_1,\\ldots,x_{14}>0$ me $\\prod x_i=1$. Vërteto $\\prod(1+x_i)\\ge 2^{14}$. Përcakto barazinë; përgjithëso për $\\prod(1+t x_i)$, $t>0$."
+        ]
+      },
+      {
+        "title": "Teori numrash",
+        "items": [
+          "Gjej të gjitha çiftet e numrave të plotë pozitivë $(x,y)$ me $x^2-y^2=961$. Përgjithëso për katrorin e një primi tek.",
+          "Vërteto se për çdo numër të plotë $m$, $m^31-m$ plotpjesëtohet me $31$. Shpjego pse rezultati nuk vlen për çdo modul të përbërë.",
+          "Gjej të gjithë numrat e plotë pozitivë $n$ për të cilët $n+10$ pjesëton $n^2+101$. Arsyeto pse lista është e plotë.",
+          "Vërteto se nga $15$ numra të ndryshëm të bashkësisë $\\{1,2,\\ldots,28\\}$ dy janë të tillë që njëri pjesëton tjetrin. Ndërto një bashkësi maksimale ku kjo nuk ndodh.",
+          "Për primin $p=31$, provo se midis mbetjeve jozero modulo $p$ ka saktësisht $(p-1)/2$ katrorë. Kur produkti i dy jokatrorëve është katror?"
+        ]
+      },
+      {
+        "title": "Gjeometri sintetike",
+        "items": [
+          "Në trekëndëshin $ABC$, $D,E,F$ janë meset e brinjëve, ndërsa $O$ është qendra e rrethit të jashtëshkruar. Vërteto se rrethi i $DEF$ ka rreze sa gjysma e rrezes së $ABC$; nëse kjo e fundit është $10$, llogarit sipërfaqen.",
+          "Në trekëndëshin akut $ABC$, tangjentet në $B,C$ takohen në $T$ dhe $AT$ pret $BC$ në $D$. Vërteto se nëse $AB:AC=10:11$, atëherë $BD:DC=100:121$.",
+          "Në katërkëndëshin ciklik konveks $ABCD$, diagonalet priten në $P$. Nëse $PA=10$, $PC=13$, $PB=11$, gjej $PD$. Vërteto formulën e përgjithshme me ngjashmëri.",
+          "Në trekëndëshin me brinjë $AB=13$, $AC=14$, $BC=15$, rrethi i brendashkruar prek $BC$ në $U$. Gjej $BU,CU$ dhe vërteto formulën për gjatësitë e tangjenteve.",
+          "Në trekëndëshin akut $ABC$ me $\\angle A=53^\\circ$, lartësitë nga $B,C$ takohen në $H$. Gjej $\\angle BHC$ dhe provo se pasqyrimi i $H$ ndaj $BC$ shtrihet në rrethin e $ABC$."
+        ]
+      },
+      {
+        "title": "Kombinatorikë dhe strategji",
+        "items": [
+          "Në një graf të thjeshtë me $14$ kulme vërteto se dy kulme kanë shkallë të barabartë. Përshkruaj grafet me saktësisht $13$ vlera të ndryshme shkallësh.",
+          "Në tabelën $28\\times28$ hiqen dy qoshe përballë. Provo se mbulimi me domino $1\\times2$ është i pamundur. A mjafton numri çift i qelizave për mbulim në përgjithësi?",
+          "Në rreth vendosen $29$ pika të kuqe ose blu. Provo se ekziston çift fqinjësh me të njëjtën ngjyrë dhe karakterizo konfigurimet kur ka saktësisht një çift të tillë.",
+          "Nga $14$ numra të plotë provo se ekziston një nënbashkësi jo e zbrazët, shuma e së cilës pjesëtohet me $14$, duke përdorur shumat prefikse.",
+          "Në turne me $14$ lojtarë pa barazime, provo se lojtarët mund të renditen që secili, përveç të fundit, të ketë mundur pasardhësin. Jep provë me induksion."
+        ]
+      }
+    ],
+    "archives": []
+  },
+  "jbmo": {
+    "level": "Junior – përgatitje për vërtetime",
+    "kind": "problems",
+    "groups": [
+      {
+        "title": "Algjebër",
+        "items": [
+          "Nëse $x+y=19$ dhe $xy=84$, gjej $x^2+y^2$ pa gjetur fillimisht $x,y$.",
+          "Për $x,y,z$ realë me $x+y+z=0$ provo se $x^3+y^3+z^3=3xyz$. Kur është kjo shumë zero?",
+          "Tre numra natyrorë të njëpasnjëshëm kanë shumën $33$. Gjej prodhimin e tyre.",
+          "Për $x,y>0$ me $x+y=16$, vërteto $xy\\le 64$.",
+          "Vërteto se $(m+7)^2-(m-7)^2$ është shumëfish i $28$ për çdo $m$ të plotë."
+        ]
+      },
+      {
+        "title": "Teori numrash",
+        "items": [
+          "Gjej mbetjen e $9^{19}$ kur pjesëtohet me $19$. Trego ciklin e fuqive.",
+          "Gjej të gjitha çiftet pozitive $(x,y)$ për të cilat $xy=3x+5y+11$.",
+          "Gjej shifrën e fundit të $1^{10}+2^{10}+\\cdots+10^{10}$.",
+          "Sa numra nga 1 deri në $300$ plotpjesëtohen me 3 ose 5, por jo me të dy?",
+          "Trego se $n(n+1)(n+2)$ plotpjesëtohet me 6 për çdo të plotë $n$; gjej shembull kur nuk pjesëtohet me $19$."
+        ]
+      },
+      {
+        "title": "Gjeometri",
+        "items": [
+          "Në trekëndëshin izoscel $ABC$, $AB=AC$ dhe $\\angle A=48^\\circ$. Gjej këndet në bazë dhe vërteto se lartësia nga $A$ është edhe mesore.",
+          "Në një trekëndësh $ABC$, përgjysmorja e këndit $A$ pret $BC$ në $D$. Nëse $AB=8$, $AC=12$ dhe $BC=15$, gjej $BD,DC$ dhe vërteto raportin e përdorur përmes sipërfaqeve.",
+          "Trekëndëshi ka brinjë $9, 10, 11$. Gjej perimetrin. Provo se segmentet e mesit formojnë katër trekëndësha kongruentë.",
+          "Në trekëndëshin kënddrejtë me katete $21$ dhe $28$, gjej lartësinë mbi hipotenuzë.",
+          "Në një rreth, dy korda kanë gjatësi të barabartë. Provo me kongruencë se distancat e tyre nga qendra janë të barabarta."
+        ]
+      },
+      {
+        "title": "Kombinatorikë dhe logjikë",
+        "items": [
+          "Në katrorin $6\\times6$, zgjidhen 19 qeliza. Provo se dy prej tyre kanë një brinjë të përbashkët.",
+          "Në qese ka $7$ topa të kuq, $10$ blu dhe $8$ të gjelbër. Sa topa duhen nxjerrë pa parë për të siguruar dy, përkatësisht tre, me të njëjtën ngjyrë?",
+          "Sa rrugë nga $(0,0)$ në $(7,3)$ ka kur lëvizet vetëm një hap djathtas ose lart?",
+          "A mund të ndahen numrat $1,2,\\ldots,20$ në dy grupe me shuma të barabarta? Jep një ndarje ose provo pamundësinë.",
+          "Dy lojtarë heqin me radhë 1 ose 2 gurë nga $21$ gurë; fiton ai që heq të fundit. Përcakto strategjinë fituese."
+        ]
+      }
+    ],
+    "archives": [
+      {
+        "title": "Teza JBMO 2026",
+        "url": "https://jbmo2026.ssmr.ro/wp-content/uploads/2026/06/English_JBMO2026.pdf"
+      }
+    ]
+  },
+  "kamo": {
+    "level": "Klasa VII–IX – arsyetim dhe përgjigje të shkurtra",
+    "kind": "problems",
+    "groups": [
+      {
+        "title": "Algjebër",
+        "items": [
+          "Nëse $x+y=17$ dhe $xy=66$, gjej $x^2+y^2$ pa gjetur fillimisht $x,y$.",
+          "Gjej të gjithë numrat realë $x$ për të cilët $(x-6)^2=(8)^2$.",
+          "Tre numra natyrorë të njëpasnjëshëm kanë shumën $30$. Gjej prodhimin e tyre.",
+          "Për $x,y>0$ me $x+y=14$, vërteto $xy\\le 49$.",
+          "Vërteto se $(m+6)^2-(m-6)^2$ është shumëfish i $24$ për çdo $m$ të plotë."
+        ]
+      },
+      {
+        "title": "Teori numrash",
+        "items": [
+          "Gjej mbetjen e $8^{18}$ kur pjesëtohet me $17$. Trego ciklin e fuqive.",
+          "Gjej të gjitha çiftet $(x,y)$ të numrave natyrorë me $(x+1)(y+1)=34$.",
+          "Gjej shifrën e fundit të $1^{9}+2^{9}+\\cdots+10^{9}$.",
+          "Sa numra nga 1 deri në $270$ plotpjesëtohen me 3 ose 5, por jo me të dy?",
+          "Trego se $n(n+1)(n+2)$ plotpjesëtohet me 6 për çdo të plotë $n$; gjej shembull kur nuk pjesëtohet me $17$."
+        ]
+      },
+      {
+        "title": "Gjeometri",
+        "items": [
+          "Në trekëndëshin izoscel $ABC$, $AB=AC$ dhe $\\angle A=46^\\circ$. Gjej këndet në bazë dhe vërteto se lartësia nga $A$ është edhe mesore.",
+          "Drejtkëndëshi ka perimetër $40$ dhe brinjën e gjatë $14$. Gjej sipërfaqen dhe diagonalen.",
+          "Trekëndëshi ka brinjë $8, 9, 10$. Gjej perimetrin. Provo se segmentet e mesit formojnë katër trekëndësha kongruentë.",
+          "Në trekëndëshin kënddrejtë me katete $18$ dhe $24$, gjej lartësinë mbi hipotenuzë.",
+          "Në një rreth, dy korda kanë gjatësi të barabartë. Provo me kongruencë se distancat e tyre nga qendra janë të barabarta."
+        ]
+      },
+      {
+        "title": "Kombinatorikë dhe logjikë",
+        "items": [
+          "Sa fjalë me gjatësi 3 formohen nga $9$ shkronja të ndryshme, pa përsëritje?",
+          "Në qese ka $6$ topa të kuq, $9$ blu dhe $7$ të gjelbër. Sa topa duhen nxjerrë pa parë për të siguruar dy, përkatësisht tre, me të njëjtën ngjyrë?",
+          "Sa rrugë nga $(0,0)$ në $(6,3)$ ka kur lëvizet vetëm një hap djathtas ose lart?",
+          "A mund të ndahen numrat $1,2,\\ldots,18$ në dy grupe me shuma të barabarta? Jep një ndarje ose provo pamundësinë.",
+          "Dy lojtarë heqin me radhë 1 ose 2 gurë nga $19$ gurë; fiton ai që heq të fundit. Përcakto strategjinë fituese."
+        ]
+      }
+    ],
+    "archives": [
+      {
+        "title": "KAMO 2026 – teza VII–VIII",
+        "url": "https://kms-ks.org/wp-content/uploads/2026/09/KAMO-2026-Klasa-VII-VIII.pdf"
+      },
+      {
+        "title": "KAMO 2026 – zgjidhjet VII–VIII",
+        "url": "https://kms-ks.org/wp-content/uploads/2026/09/KAMO-2026-Klasa-VII-VIII-Zgjidhjet.pdf"
+      }
+    ]
+  },
+  "fest-matematika-7": {
+    "level": "Klasa VII – model orientues",
+    "kind": "problems",
+    "groups": [
+      {
+        "title": "Algjebër",
+        "items": [
+          "Nëse $x+y=11$ dhe $xy=24$, gjej $x^2+y^2$ pa gjetur fillimisht $x,y$.",
+          "Gjej të gjithë numrat realë $x$ për të cilët $(x-3)^2=(5)^2$.",
+          "Tre numra natyrorë të njëpasnjëshëm kanë shumën $21$. Gjej prodhimin e tyre.",
+          "Për $x,y>0$ me $x+y=8$, vërteto $xy\\le 16$.",
+          "Vërteto se $(m+3)^2-(m-3)^2$ është shumëfish i $12$ për çdo $m$ të plotë."
+        ]
+      },
+      {
+        "title": "Teori numrash",
+        "items": [
+          "Gjej mbetjen e $5^{15}$ kur pjesëtohet me $7$. Trego ciklin e fuqive.",
+          "Gjej të gjitha çiftet $(x,y)$ të numrave natyrorë me $(x+1)(y+1)=14$.",
+          "Gjej shifrën e fundit të $1^{6}+2^{6}+\\cdots+10^{6}$.",
+          "Sa numra nga 1 deri në $180$ plotpjesëtohen me 3 ose 5, por jo me të dy?",
+          "Trego se $n(n+1)(n+2)$ plotpjesëtohet me 6 për çdo të plotë $n$; gjej shembull kur nuk pjesëtohet me $7$."
+        ]
+      },
+      {
+        "title": "Gjeometri",
+        "items": [
+          "Në trekëndëshin izoscel $ABC$, $AB=AC$ dhe $\\angle A=40^\\circ$. Gjej këndet në bazë dhe vërteto se lartësia nga $A$ është edhe mesore.",
+          "Drejtkëndëshi ka perimetër $22$ dhe brinjën e gjatë $8$. Gjej sipërfaqen dhe diagonalen.",
+          "Trekëndëshi ka brinjë $5, 6, 7$. Gjej perimetrin. Provo se segmentet e mesit formojnë katër trekëndësha kongruentë.",
+          "Në trekëndëshin kënddrejtë me katete $9$ dhe $12$, gjej lartësinë mbi hipotenuzë.",
+          "Në një rreth, dy korda kanë gjatësi të barabartë. Provo me kongruencë se distancat e tyre nga qendra janë të barabarta."
+        ]
+      },
+      {
+        "title": "Kombinatorikë dhe logjikë",
+        "items": [
+          "Sa fjalë me gjatësi 3 formohen nga $6$ shkronja të ndryshme, pa përsëritje?",
+          "Në qese ka $3$ topa të kuq, $6$ blu dhe $4$ të gjelbër. Sa topa duhen nxjerrë pa parë për të siguruar dy, përkatësisht tre, me të njëjtën ngjyrë?",
+          "Sa rrugë nga $(0,0)$ në $(3,3)$ ka kur lëvizet vetëm një hap djathtas ose lart?",
+          "A mund të ndahen numrat $1,2,\\ldots,12$ në dy grupe me shuma të barabarta? Jep një ndarje ose provo pamundësinë.",
+          "Dy lojtarë heqin me radhë 1 ose 2 gurë nga $13$ gurë; fiton ai që heq të fundit. Përcakto strategjinë fituese."
+        ]
+      }
+    ],
+    "archives": []
+  },
+  "qkf-durres-matematike": {
+    "level": "Cikli nëntëvjeçar – model orientues",
+    "kind": "problems",
+    "groups": [
+      {
+        "title": "Algjebër",
+        "items": [
+          "Nëse $x+y=13$ dhe $xy=36$, gjej $x^2+y^2$ pa gjetur fillimisht $x,y$.",
+          "Gjej të gjithë numrat realë $x$ për të cilët $(x-4)^2=(6)^2$.",
+          "Tre numra natyrorë të njëpasnjëshëm kanë shumën $24$. Gjej prodhimin e tyre.",
+          "Për $x,y>0$ me $x+y=10$, vërteto $xy\\le 25$.",
+          "Vërteto se $(m+4)^2-(m-4)^2$ është shumëfish i $16$ për çdo $m$ të plotë."
+        ]
+      },
+      {
+        "title": "Teori numrash",
+        "items": [
+          "Gjej mbetjen e $6^{16}$ kur pjesëtohet me $11$. Trego ciklin e fuqive.",
+          "Gjej të gjitha çiftet $(x,y)$ të numrave natyrorë me $(x+1)(y+1)=22$.",
+          "Gjej shifrën e fundit të $1^{7}+2^{7}+\\cdots+10^{7}$.",
+          "Sa numra nga 1 deri në $210$ plotpjesëtohen me 3 ose 5, por jo me të dy?",
+          "Trego se $n(n+1)(n+2)$ plotpjesëtohet me 6 për çdo të plotë $n$; gjej shembull kur nuk pjesëtohet me $11$."
+        ]
+      },
+      {
+        "title": "Gjeometri",
+        "items": [
+          "Në trekëndëshin izoscel $ABC$, $AB=AC$ dhe $\\angle A=42^\\circ$. Gjej këndet në bazë dhe vërteto se lartësia nga $A$ është edhe mesore.",
+          "Drejtkëndëshi ka perimetër $28$ dhe brinjën e gjatë $10$. Gjej sipërfaqen dhe diagonalen.",
+          "Trekëndëshi ka brinjë $6, 7, 8$. Gjej perimetrin. Provo se segmentet e mesit formojnë katër trekëndësha kongruentë.",
+          "Në trekëndëshin kënddrejtë me katete $12$ dhe $16$, gjej lartësinë mbi hipotenuzë.",
+          "Në një rreth, dy korda kanë gjatësi të barabartë. Provo me kongruencë se distancat e tyre nga qendra janë të barabarta."
+        ]
+      },
+      {
+        "title": "Kombinatorikë dhe logjikë",
+        "items": [
+          "Sa fjalë me gjatësi 3 formohen nga $7$ shkronja të ndryshme, pa përsëritje?",
+          "Në qese ka $4$ topa të kuq, $7$ blu dhe $5$ të gjelbër. Sa topa duhen nxjerrë pa parë për të siguruar dy, përkatësisht tre, me të njëjtën ngjyrë?",
+          "Sa rrugë nga $(0,0)$ në $(4,3)$ ka kur lëvizet vetëm një hap djathtas ose lart?",
+          "A mund të ndahen numrat $1,2,\\ldots,14$ në dy grupe me shuma të barabarta? Jep një ndarje ose provo pamundësinë.",
+          "Dy lojtarë heqin me radhë 1 ose 2 gurë nga $15$ gurë; fiton ai që heq të fundit. Përcakto strategjinë fituese."
+        ]
+      }
+    ],
+    "archives": []
+  },
+  "kangaroo-albania": {
+    "level": "Klasa VII–VIII – 20 pyetje me alternativa",
+    "kind": "problems",
+    "groups": [
+      {
+        "title": "Numra dhe algjebër",
+        "items": [
+          "Cili numër ka mbetje 2 kur ndahet me 5 dhe mbetje 1 kur ndahet me 3? A) 7; B) 8; C) 11; D) 12; E) 17.",
+          "Sa është 25% e 80% të 200? A) 20; B) 25; C) 30; D) 40; E) 50.",
+          "Një numër i plotë pozitiv shtohet me të dyfishin e vet dhe jep 51. Cili është? A) 15; B) 16; C) 17; D) 18; E) 19.",
+          "Nëse a+b=12 dhe a−b=4, sa është ab? A) 24; B) 28; C) 30; D) 32; E) 36.",
+          "Sa numra nga 1 deri në 50 plotpjesëtohen me 4 ose 6? A) 16; B) 17; C) 18; D) 19; E) 20."
+        ]
+      },
+      {
+        "title": "Gjeometri",
+        "items": [
+          "Një katror me perimetër 36 cm ka sipërfaqe: A) 36; B) 72; C) 81; D) 90; E) 144 cm².",
+          "Këndet e trekëndëshit janë në raport 2:3:4. Sa është këndi më i madh? A) 60°; B) 70°; C) 80°; D) 90°; E) 100°.",
+          "Një drejtkëndësh 8×6 paloset përgjatë vijës që bashkon meset e brinjëve 8 cm. Sa është sipërfaqja e gjysmës? A) 12; B) 18; C) 24; D) 32; E) 48.",
+          "Sa diagonale ka një gjashtëkëndësh konveks? A) 6; B) 7; C) 8; D) 9; E) 12.",
+          "Një kub me brinjë 3 cm lyhet dhe ndahet në kube 1 cm. Sa kanë saktësisht 2 faqe të lyera? A) 6; B) 8; C) 12; D) 18; E) 24."
+        ]
+      },
+      {
+        "title": "Logjikë dhe numërim",
+        "items": [
+          "Një kod ka dy shkronja të ndryshme nga A,B,C,D. Sa kode ka? A) 6; B) 8; C) 10; D) 12; E) 16.",
+          "Sa mënyra ka për të zgjedhur dy nga pesë libra të ndryshëm? A) 5; B) 8; C) 10; D) 15; E) 20.",
+          "Në një qese ka topa me tri ngjyra, të paktën 4 nga secila. Sa duhen nxjerrë për të siguruar 3 të së njëjtës ngjyrë? A) 5; B) 6; C) 7; D) 8; E) 9.",
+          "Në një rresht janë 11 nxënës. Ana është e katërta nga e majta. E sata është nga e djathta? A) 6; B) 7; C) 8; D) 9; E) 10.",
+          "Një shteg kërkon 3 hapa djathtas dhe 2 lart. Sa renditje hapash ka? A) 5; B) 6; C) 8; D) 10; E) 12."
+        ]
+      },
+      {
+        "title": "Pyetje të përziera",
+        "items": [
+          "Një orë nxiton 3 minuta çdo orë reale. Sa minuta nxiton pas 8 orësh reale? A) 11; B) 16; C) 20; D) 24; E) 30.",
+          "Mesatarja e 4 numrave është 15. Kur shtohet 25, mesatarja bëhet: A) 15; B) 16; C) 17; D) 18; E) 20.",
+          "Në vargun 2,5,11,23, ... çdo term është dyfishi i mëparshmit plus 1. Cili është tjetri? A) 44; B) 45; C) 46; D) 47; E) 48.",
+          "Një rezervuar plotësohet për 6 orë me ritëm të pandryshueshëm. Ç'pjesë plotësohet në 90 minuta? A) 1/6; B) 1/5; C) 1/4; D) 1/3; E) 1/2.",
+          "Një numër dyshifror ka shifrën e dhjetësheve dyfishin e njësheve dhe shumat e shifrave 9. Cili është? A) 36; B) 45; C) 54; D) 63; E) 81."
+        ]
+      }
+    ],
+    "archives": []
+  },
+  "igo": {
+    "level": "Gjeometri – nga metodat themelore te vërtetimi",
+    "kind": "problems",
+    "groups": [
+      {
+        "title": "Kënde dhe rrethe",
+        "items": [
+          "Në trekëndëshin akut $ABC$ lartësitë nga $B,C$ kanë këmbë $E,F$. Provo se $BCEF$ është ciklik dhe $EF$ paralel me tangjenten në $A$ të rrethit të $ABC$.",
+          "Dy kordha $AB,CD$ priten në $P$. Provo $PA\\cdot PB=PC\\cdot PD$ me ngjashmëri.",
+          "Në trekëndëshin $ABC$, $X\\in AB,Y\\in AC$ me $AX\\cdot AB=AY\\cdot AC$. Për pika të ndryshme provo se $B,C,X,Y$ janë ciklike.",
+          "Tangjentet në $A,B$ të një rrethi takohen në $T$. Provo se $OT$ përgjysmon $\\angle ATB$ dhe është pingule me $AB$.",
+          "Në katërkëndëshin ciklik $ABCD$ provo $\\angle CAD=\\angle CBD$ (kënde të orientuara). Jep edhe kushtin e anasjelltë."
+        ]
+      },
+      {
+        "title": "Ngjashmëri dhe raporte",
+        "items": [
+          "Përgjysmorja e $\\angle A$ në trekëndëshin $ABC$ pret $BC$ në $D$. Provo $BD/DC=AB/AC$ duke krahasuar sipërfaqet.",
+          "Në trekëndëshin $ABC$, $D$ është mesi i $BC$. Provo $AB^2+AC^2=2(AD^2+BD^2)$ me një ndërtim pingul.",
+          "Rrethi i brendashkruar prek $AB,BC,CA$ në $F,D,E$. Shpreh $AF,BD,CE$ me brinjët.",
+          "Në trekëndëshin $ABC$, $D\\in BC,E\\in CA,F\\in AB$. Provo kushtin e Ceva-s për bashkëprerjen duke krahasuar sipërfaqet.",
+          "Diagonalet e trapezit $ABCD$ ($AB\\parallel CD$) priten në $P$. Provo $AP/PC=BP/PD=AB/CD$."
+        ]
+      },
+      {
+        "title": "Qendra dhe konfigurime",
+        "items": [
+          "Në trekëndëshin akut $ABC$ me ortoqendër $H$, provo se reflektimet e $H$ ndaj brinjëve shtrihen në rrethin e jashtëshkruar.",
+          "Në trekëndëshin jo barabrinjës me qendra $O,H,G$ (qendra e rrethit, ortoqendra dhe rëndesa), provo kolinearitetin dhe $GH=2GO$.",
+          "Incentri $I$ i trekëndëshit $ABC$ plotëson $\\angle BIC=90^\\circ+\\frac12\\angle A$. Provo dhe gjej analogët.",
+          "Dy rrethe priten në $A,B$. Një drejtëz nëpër $A$ i pret përsëri në $P,Q$. Provo se këndi i orientuar $PBQ$ nuk varet nga drejtëza.",
+          "Provo se rrethi nëpër meset e brinjëve të një trekëndëshi akut kalon edhe nga këmbët e tri lartësive."
+        ]
+      },
+      {
+        "title": "Ndërtime dhe vërtetime",
+        "items": [
+          "Jepet segmenti $BC$ dhe këndet $\\beta,\\gamma>0$, $\\beta+\\gamma<180^\\circ$. Ndërto trekëndëshin me kënde $B=\\beta,C=\\gamma$; provo kur është unik.",
+          "Tangjentja në $A$ e rrethit të $ABC$ pret drejtëzën $BC$ jashtë segmentit në $T$. Provo $TB\\cdot TC=TA^2$.",
+          "Provo se meset e brinjëve të një katërkëndëshi konveks formojnë paralelogram. Kur është drejtkëndësh? Kur është romb?",
+          "Në trekëndëshin $ABC$, $M,N$ janë meset e $AB,AC$. Një drejtëz nëpër $M$ paralel me $BC$ takon $AC$ në $X$. Provo $X=N$ pa përdorur koordinata.",
+          "Në trekëndëshin $ABC$ me $AB\\ne AC$, përgjysmoret e brendshme dhe të jashtme në $A$ presin $BC$ në $D,E$. Provo $BD/DC=BE/CE$ me gjatësi pozitive."
+        ]
+      }
+    ],
+    "archives": [
+      {
+        "title": "Broshura IGO 2017 – problema dhe zgjidhje",
+        "url": "https://www.rl.kyiv.ua/wp-content/uploads/2017/09/4th_IGO_Problems-and-Solutions.pdf"
+      }
+    ]
+  },
+  "ok-fizike": {
+    "level": "Gjimnaz – model kombëtar përgatitor",
+    "kind": "problems",
+    "groups": [
+      {
+        "title": "Mekanikë",
+        "items": [
+          "Një trup me masë 2 kg niset nga qetësia në një plan 30° pa fërkim. Gjej shpejtësinë pas 3 s dhe energjinë kinetike.",
+          "Një top hidhet vertikalisht me shpejtësi 15 m/s. Gjej lartësinë maksimale dhe kohën e fluturimit (g=10 m/s²).",
+          "Dy masa 2 kg dhe 5 kg lidhen me fije mbi një rrotull ideale. Gjej nxitimin dhe tensionin.",
+          "Një trup 1 kg godet një trup 3 kg në qetësi me 6 m/s; pas goditjes ngjiten. Gjej shpejtësinë dhe energjinë e humbur.",
+          "Një satelit lëviz në rreth me rreze 2R nga qendra e Tokës. Nxirr raportin e periodës me atë të një sateliti në rrezen R."
+        ]
+      },
+      {
+        "title": "Termodinamikë",
+        "items": [
+          "Përziej 100 g ujë 80°C me 200 g ujë 20°C, pa humbje nxehtësie. Gjej temperaturën.",
+          "Një mol gaz ideal zgjerohet izotermikisht nga V në 3V në 300 K. Nxirr punën, nxehtësinë dhe ndryshimin e energjisë së brendshme.",
+          "Sa energji duhet për të ngrohur 1 kg ujë nga 10 në 60°C? Përdor c=4200 J/(kg·K).",
+          "Dy mure identike izolimi vendosen në seri. Krahasoni fluksin termik me një mur të vetëm kur ndryshimi i temperaturës mbetet i njëjtë.",
+          "Një motor merr 800 J nga burimi i nxehtë dhe lëshon 500 J te burimi i ftohtë. Llogarit punën dhe rendimentin."
+        ]
+      },
+      {
+        "title": "Elektricitet dhe optikë",
+        "items": [
+          "Tre rezistenca 2 Ω, 4 Ω dhe 6 Ω lidhen paralelisht me 12 V. Gjej rrymën e përgjithshme.",
+          "Një kondensator 20 μF karikohet në 10 V dhe shkëputet nga burimi; dyfishohet largësia e pllakave. Krahaso tensionin dhe energjinë.",
+          "Një thjerrëz konvergjente f=10 cm ka objekt 3f larg. Gjej pozicionin dhe zmadhimin e figurës.",
+          "Një rreze kalon nga uji (n=4/3) në ajër. Gjej këndin kritik dhe shpjego reflektimin e plotë.",
+          "Një tel me rezistencë R shtrihet deri në dyfishin e gjatësisë me vëllim konstant. Gjej rezistencën e re."
+        ]
+      },
+      {
+        "title": "Eksperiment dhe analizë",
+        "items": [
+          "Projekto matjen e g nga periodat e një lavjerrësi për disa gjatësi. Çfarë grafiku duhet vizatuar?",
+          "Një matës tregon 4.20 ± 0.05 cm për diametrin e sferës. Vlerëso pasigurinë relative të vëllimit.",
+          "Matjet e një rezistence japin (1 V,0.2 A), (2 V,0.4 A), (4 V,0.79 A). Vlerëso R dhe kontrollo ligjin e Ohmit.",
+          "Ndërto një metodë për të gjetur dendësinë e një trupi të parregullt pa e dëmtuar. Si reduktohet gabimi?",
+          "Një objekt ftohet nga 80°C në 50°C për 10 min në dhomë 20°C. Sipas ligjit të ftohjes së Njutonit, parashiko temperaturën pas 20 min."
+        ]
+      }
+    ],
+    "archives": [
+      {
+        "title": "Tezat dhe skemat 2025–2026",
+        "url": "https://qsha.gov.al/olimpiada-2025-2026/"
+      }
+    ]
+  },
+  "ipho": {
+    "level": "Gjimnaz – teori dhe analizë eksperimentale, nivel përgatitor",
+    "kind": "problems",
+    "groups": [
+      {
+        "title": "Mekanikë",
+        "items": [
+          "Një trup me masë 4 kg niset nga qetësia në një plan 30° pa fërkim. Gjej shpejtësinë pas 3 s dhe energjinë kinetike.",
+          "Një top hidhet vertikalisht me shpejtësi 25 m/s. Gjej lartësinë maksimale dhe kohën e fluturimit (g=10 m/s²).",
+          "Dy masa 4 kg dhe 5 kg lidhen me fije mbi një rrotull ideale. Gjej nxitimin dhe tensionin.",
+          "Një trup 3 kg godet një trup 3 kg në qetësi me 6 m/s; pas goditjes ngjiten. Gjej shpejtësinë dhe energjinë e humbur.",
+          "Një satelit lëviz në rreth me rreze 4R nga qendra e Tokës. Nxirr raportin e periodës me atë të një sateliti në rrezen R."
+        ]
+      },
+      {
+        "title": "Termodinamikë",
+        "items": [
+          "Përziej 200 g ujë 80°C me 200 g ujë 20°C, pa humbje nxehtësie. Gjej temperaturën.",
+          "Një mol gaz ideal zgjerohet izotermikisht nga V në 3V në 300 K. Nxirr punën, nxehtësinë dhe ndryshimin e energjisë së brendshme.",
+          "Sa energji duhet për të ngrohur 3 kg ujë nga 10 në 60°C? Përdor c=4200 J/(kg·K).",
+          "Dy mure identike izolimi vendosen në seri. Krahasoni fluksin termik me një mur të vetëm kur ndryshimi i temperaturës mbetet i njëjtë.",
+          "Një motor merr 800 J nga burimi i nxehtë dhe lëshon 500 J te burimi i ftohtë. Llogarit punën dhe rendimentin."
+        ]
+      },
+      {
+        "title": "Elektricitet dhe optikë",
+        "items": [
+          "Tre rezistenca 2 Ω, 6 Ω dhe 6 Ω lidhen paralelisht me 12 V. Gjej rrymën e përgjithshme.",
+          "Një kondensator 20 μF karikohet në 10 V dhe shkëputet nga burimi; dyfishohet largësia e pllakave. Krahaso tensionin dhe energjinë.",
+          "Një thjerrëz konvergjente f=20 cm ka objekt 3f larg. Gjej pozicionin dhe zmadhimin e figurës.",
+          "Një rreze kalon nga uji (n=4/3) në ajër. Gjej këndin kritik dhe shpjego reflektimin e plotë.",
+          "Një tel me rezistencë R shtrihet deri në dyfishin e gjatësisë me vëllim konstant. Gjej rezistencën e re."
+        ]
+      },
+      {
+        "title": "Eksperiment dhe analizë",
+        "items": [
+          "Projekto matjen e g nga periodat e një lavjerrësi për disa gjatësi. Çfarë grafiku duhet vizatuar?",
+          "Një matës tregon 6.20 ± 0.05 cm për diametrin e sferës. Vlerëso pasigurinë relative të vëllimit.",
+          "Matjet e një rezistence japin (1 V,0.2 A), (2 V,0.4 A), (4 V,0.79 A). Vlerëso R dhe kontrollo ligjin e Ohmit.",
+          "Ndërto një metodë për të gjetur dendësinë e një trupi të parregullt pa e dëmtuar. Si reduktohet gabimi?",
+          "Një objekt ftohet nga 80°C në 50°C për 10 min në dhomë 20°C. Sipas ligjit të ftohjes së Njutonit, parashiko temperaturën pas 20 min."
+        ]
+      }
+    ],
+    "archives": [
+      {
+        "title": "Arkivi i problemave IPhO",
+        "url": "https://www.ipho-new.org/documentations/"
+      }
+    ]
+  },
+  "ok-biologji": {
+    "level": "Gjimnaz – biologji",
+    "kind": "problems",
+    "groups": [
+      {
+        "title": "Qeliza dhe metabolizëm",
+        "items": [
+          "Shpjego rolin e mitokondrive dhe parashiko çfarë ndodh kur mungon oksigjeni.",
+          "Përshkruaj si ndryshon një qelizë bimore në tretësirë hipertonike.",
+          "Një reaksion enzimatik ngadalësohet mbi 55°C. Propozo një shpjegim dhe kontroll eksperimental.",
+          "Krahaso transportin aktiv me difuzionin e lehtësuar.",
+          "Si ndryshon ritmi i fotosintezës kur vetëm drita bëhet faktor kufizues?"
+        ]
+      },
+      {
+        "title": "Gjenetikë",
+        "items": [
+          "Për Aa × Aa gjej raportet gjenotipike e fenotipike me dominim të plotë.",
+          "Nga AaBb × aabb, gjej probabilitetin e pasardhësit aabb me gjene të pavarura.",
+          "Përshkruaj ndryshimet mes mitozës dhe mejozës dhe rolin e crossing-over.",
+          "Një familje ka dy prindër të shëndetshëm dhe fëmijë me tipar recesiv autosomal. Çfarë kupton për gjenotipet?",
+          "Në një popullatë Hardy–Weinberg, frekuenca aa është 0.09. Gjej frekuencën e heterozigotëve."
+        ]
+      },
+      {
+        "title": "Fiziologji",
+        "items": [
+          "Shpjego shkëmbimin e gazeve në alveola dhe rolin e gradientit.",
+          "Përshkruaj përgjigjen hormonale pas ngritjes së glukozës në gjak.",
+          "Shpjego filtrimin dhe ripërthithjen në nefron.",
+          "Pse rriten pulsi dhe frymëmarrja gjatë aktivitetit fizik?",
+          "Si përgjigjet bima ndaj dritës së njëanshme?"
+        ]
+      },
+      {
+        "title": "Ekologji dhe eksperimente",
+        "items": [
+          "Në një zinxhir me 10000 kJ te prodhuesit dhe kalim 10%, vlerëso energjinë te konsumatori i tretë.",
+          "Shpjego përzgjedhjen natyrore në një popullatë bakteresh me rezistencë.",
+          "Projekto eksperiment për ndikimin e dritës te mbirja.",
+          "Përshkruaj një mënyrë të matjes së biodiversitetit në dy habitate.",
+          "Dy popullata rriten me norma të ndryshme nën kufizim ushqimor. Propozo grafik dhe interpretim."
+        ]
+      }
+    ],
+    "archives": [
+      {
+        "title": "Tezat dhe skemat 2025–2026",
+        "url": "https://qsha.gov.al/olimpiada-2025-2026/"
+      }
+    ]
+  },
+  "ok-kimi": {
+    "level": "Gjimnaz – kimi",
+    "kind": "problems",
+    "groups": [
+      {
+        "title": "Stekiometri",
+        "items": [
+          "Barazo Al + O₂ → Al₂O₃.",
+          "Gjej masën e CO₂ nga djegia e plotë e 16 g CH₄.",
+          "Për 0.25 mol NaCl të tretur në 500 mL, gjej përqendrimin molar.",
+          "Reagojnë 2 mol H₂ dhe 2 mol O₂; gjej reaktantin kufizues dhe molët e ujit.",
+          "Një përbërje ka 40% C, 6.7% H dhe 53.3% O. Gjej formulën empirike."
+        ]
+      },
+      {
+        "title": "Strukturë dhe lidhje",
+        "items": [
+          "Shkruaj konfigurimin elektronik të Mg dhe Mg²⁺.",
+          "Krahaso formën dhe polaritetin e CO₂ dhe H₂O.",
+          "Shpjego ndryshimin e pikave të vlimit të etanolit dhe eterit dimetilik.",
+          "Rendit Na, Mg dhe Cl sipas elektronegativitetit.",
+          "Përcakto numrin e oksidimit të Mn në KMnO₄."
+        ]
+      },
+      {
+        "title": "Ekuilibër dhe tretësira",
+        "items": [
+          "Gjej pH e HCl 0.001 M.",
+          "Sa mL NaOH 0.1 M neutralizojnë 25 mL H₂SO₄ 0.1 M?",
+          "Për N₂ + 3H₂ ⇌ 2NH₃, analizo ndryshimin e presionit.",
+          "Shpjego efektin e katalizatorit në shpejtësi dhe ekuilibër.",
+          "Parashiko precipitatin kur përzihen AgNO₃ dhe NaCl."
+        ]
+      },
+      {
+        "title": "Kimi organike dhe laborator",
+        "items": [
+          "Shkruaj izomerët strukturorë të C₄H₁₀.",
+          "Shpjego esterifikimin e etanolit me acid acetik dhe shkruaj ekuacionin.",
+          "Projekto një titrim acid-bazë me kontroll të pasigurisë.",
+          "Si mund të ndash një përzierje rëre, kripe dhe uji?",
+          "Përcakto rendimentin kur priten 12 g produkt dhe merren 9 g."
+        ]
+      }
+    ],
+    "archives": [
+      {
+        "title": "Tezat dhe skemat 2025–2026",
+        "url": "https://qsha.gov.al/olimpiada-2025-2026/"
+      }
+    ]
+  },
+  "ok-informatike": {
+    "level": "Gjimnaz – algoritme përgatitore",
+    "kind": "problems",
+    "groups": [
+      {
+        "title": "Struktura të dhënash dhe kërkim",
+        "items": [
+          "Jepen n≤10000 numra të plotë. Kthe numrin e çifteve i<j me aᵢ+aⱼ=S; trajto dublikatat.",
+          "Jepen n≤10000 intervale [l,r]. Gjej numrin maksimal që mbivendosen në një pikë (skajet përfshihen).",
+          "Për një tekst të gjatë dhe q pyetje [l,r], kthe numrin e zanoreve në çdo nënvarg me O(1) për pyetje pas përpunimit.",
+          "Jepen n pikë në vijë; zgjidh k të tilla që distanca minimale ndërmjet çdo dysheje të jetë sa më e madhe. Jep algoritmin dhe provën.",
+          "Implemento një radhë me prioritet me operacionet shto, hiq minimumin dhe ndrysho prioritetin. Jep kompleksitetet."
+        ]
+      },
+      {
+        "title": "Grafet",
+        "items": [
+          "Graf i papeshuar me n kulme, m brinjë. Kthe distancat dhe një rrugë më të shkurtër nga s.",
+          "Graf i drejtuar: gjej nëse ka cikël; në mungesë të tij kthe një rend topologjik.",
+          "Graf i peshëzuar me kosto jonegative: kthe distancën minimale s→t dhe rrugën; trajto t të paarritshëm.",
+          "Jepen lidhje që shtohen gradualisht. Pas çdo lidhjeje kthe numrin e komponentëve të lidhur.",
+          "Në një pemë me n kulme me peshë njësi gjej diametrin dhe dy skajet. Provo algoritmin."
+        ]
+      },
+      {
+        "title": "Programim dinamik",
+        "items": [
+          "Jepen monedha me vlera pozitive dhe shuma S≤100000. Gjej numrin minimal të monedhave ose -1, me përdorim të pakufizuar.",
+          "Jepen n numra; gjej gjatësinë e nënvargut rritës jo domosdoshmërisht të njëpasnjëshëm në O(n log n).",
+          "Në rrjetë n×m me qeliza të bllokuara, numëro rrugët nga (1,1) në (n,m) duke lëvizur poshtë/djathtas modulo 1000000007.",
+          "Jepen n objekte me peshë dhe vlerë, kapacitet W≤10000. Gjej vlerën maksimale duke marrë çdo objekt maksimumi një herë.",
+          "Dy vargje me gjatësi ≤1000: gjej gjatësinë e nënvargut të përbashkët më të gjatë jo të njëpasnjëshëm."
+        ]
+      },
+      {
+        "title": "Strategji dhe algoritme",
+        "items": [
+          "Jepen n≤10000 çifte (afat,kohëzgjatje), çdo punë bëhet një herë. Gjej numrin maksimal të punëve të përfunduara brenda afatit individual.",
+          "Jepen n numra jonegativë dhe S; gjej segmentin më të shkurtër të njëpasnjëshëm me shumë ≥S ose -1.",
+          "Jepen n intervale gjysmë të hapura. Gjej numrin minimal të sallave për t'i zhvilluar pa përplasje.",
+          "Jepen n numra pozitivë. Për shumë pyetje [l,r] kthe GCD-në e segmentit duke përdorur një strukturë statike.",
+          "Testo një algoritëm që gjen maksimumin në një varg. Ndërto raste kufitare për n=1, dublikatat, numrat negativë dhe kufirin e madhësisë."
+        ]
+      }
+    ],
+    "archives": [
+      {
+        "title": "Tezat dhe skemat 2025–2026",
+        "url": "https://qsha.gov.al/olimpiada-2025-2026/"
+      }
+    ]
+  },
+  "ioi": {
+    "level": "Algoritme – përgatitje, jo simulim i plotë IOI",
+    "kind": "problems",
+    "groups": [
+      {
+        "title": "Struktura të dhënash dhe kërkim",
+        "items": [
+          "Jepen n≤1000000 numra të plotë. Kthe numrin e çifteve i<j me aᵢ+aⱼ=S; trajto dublikatat.",
+          "Jepen n≤1000000 intervale [l,r]. Gjej numrin maksimal që mbivendosen në një pikë (skajet përfshihen).",
+          "Për një tekst të gjatë dhe q pyetje [l,r], kthe numrin e zanoreve në çdo nënvarg me O(1) për pyetje pas përpunimit.",
+          "Jepen n pikë në vijë; zgjidh k të tilla që distanca minimale ndërmjet çdo dysheje të jetë sa më e madhe. Jep algoritmin dhe provën.",
+          "Implemento një radhë me prioritet me operacionet shto, hiq minimumin dhe ndrysho prioritetin. Jep kompleksitetet."
+        ]
+      },
+      {
+        "title": "Grafet",
+        "items": [
+          "Graf i papeshuar me n kulme, m brinjë. Kthe distancat dhe një rrugë më të shkurtër nga s.",
+          "Graf i drejtuar: gjej nëse ka cikël; në mungesë të tij kthe një rend topologjik.",
+          "Graf i peshëzuar me kosto jonegative: kthe distancën minimale s→t dhe rrugën; trajto t të paarritshëm.",
+          "Jepen lidhje që shtohen gradualisht. Pas çdo lidhjeje kthe numrin e komponentëve të lidhur.",
+          "Në një pemë me n kulme me peshë njësi gjej diametrin dhe dy skajet. Provo algoritmin."
+        ]
+      },
+      {
+        "title": "Programim dinamik",
+        "items": [
+          "Jepen monedha me vlera pozitive dhe shuma S≤100000. Gjej numrin minimal të monedhave ose -1, me përdorim të pakufizuar.",
+          "Jepen n numra; gjej gjatësinë e nënvargut rritës jo domosdoshmërisht të njëpasnjëshëm në O(n log n).",
+          "Në rrjetë n×m me qeliza të bllokuara, numëro rrugët nga (1,1) në (n,m) duke lëvizur poshtë/djathtas modulo 1000000007.",
+          "Jepen n objekte me peshë dhe vlerë, kapacitet W≤10000. Gjej vlerën maksimale duke marrë çdo objekt maksimumi një herë.",
+          "Dy vargje me gjatësi ≤1000: gjej gjatësinë e nënvargut të përbashkët më të gjatë jo të njëpasnjëshëm."
+        ]
+      },
+      {
+        "title": "Strategji dhe algoritme",
+        "items": [
+          "Jepen n≤1000000 çifte (afat,kohëzgjatje), çdo punë bëhet një herë. Gjej numrin maksimal të punëve të përfunduara brenda afatit individual.",
+          "Jepen n numra jonegativë dhe S; gjej segmentin më të shkurtër të njëpasnjëshëm me shumë ≥S ose -1.",
+          "Jepen n intervale gjysmë të hapura. Gjej numrin minimal të sallave për t'i zhvilluar pa përplasje.",
+          "Jepen n numra pozitivë. Për shumë pyetje [l,r] kthe GCD-në e segmentit duke përdorur një strukturë statike.",
+          "Testo një algoritëm që gjen maksimumin në një varg. Ndërto raste kufitare për n=1, dublikatat, numrat negativë dhe kufirin e madhësisë."
+        ]
+      }
+    ],
+    "archives": [
+      {
+        "title": "Problemat, testet dhe zgjidhjet IOI 2024",
+        "url": "https://ioinformatics.org/page/ioi-2024/59"
+      }
+    ]
+  },
+  "boi": {
+    "level": "Gjimnaz – algoritme dhe prova korrektësie",
+    "kind": "problems",
+    "groups": [
+      {
+        "title": "Struktura të dhënash dhe kërkim",
+        "items": [
+          "Jepen n≤100000 numra të plotë. Kthe numrin e çifteve i<j me aᵢ+aⱼ=S; trajto dublikatat.",
+          "Jepen n≤100000 intervale [l,r]. Gjej numrin maksimal që mbivendosen në një pikë (skajet përfshihen).",
+          "Për një tekst të gjatë dhe q pyetje [l,r], kthe numrin e zanoreve në çdo nënvarg me O(1) për pyetje pas përpunimit.",
+          "Jepen n pikë në vijë; zgjidh k të tilla që distanca minimale ndërmjet çdo dysheje të jetë sa më e madhe. Jep algoritmin dhe provën.",
+          "Implemento një radhë me prioritet me operacionet shto, hiq minimumin dhe ndrysho prioritetin. Jep kompleksitetet."
+        ]
+      },
+      {
+        "title": "Grafet",
+        "items": [
+          "Graf i papeshuar me n kulme, m brinjë. Kthe distancat dhe një rrugë më të shkurtër nga s.",
+          "Graf i drejtuar: gjej nëse ka cikël; në mungesë të tij kthe një rend topologjik.",
+          "Graf i peshëzuar me kosto jonegative: kthe distancën minimale s→t dhe rrugën; trajto t të paarritshëm.",
+          "Jepen lidhje që shtohen gradualisht. Pas çdo lidhjeje kthe numrin e komponentëve të lidhur.",
+          "Në një pemë me n kulme me peshë njësi gjej diametrin dhe dy skajet. Provo algoritmin."
+        ]
+      },
+      {
+        "title": "Programim dinamik",
+        "items": [
+          "Jepen monedha me vlera pozitive dhe shuma S≤100000. Gjej numrin minimal të monedhave ose -1, me përdorim të pakufizuar.",
+          "Jepen n numra; gjej gjatësinë e nënvargut rritës jo domosdoshmërisht të njëpasnjëshëm në O(n log n).",
+          "Në rrjetë n×m me qeliza të bllokuara, numëro rrugët nga (1,1) në (n,m) duke lëvizur poshtë/djathtas modulo 1000000007.",
+          "Jepen n objekte me peshë dhe vlerë, kapacitet W≤10000. Gjej vlerën maksimale duke marrë çdo objekt maksimumi një herë.",
+          "Dy vargje me gjatësi ≤1000: gjej gjatësinë e nënvargut të përbashkët më të gjatë jo të njëpasnjëshëm."
+        ]
+      },
+      {
+        "title": "Strategji dhe algoritme",
+        "items": [
+          "Jepen n≤100000 çifte (afat,kohëzgjatje), çdo punë bëhet një herë. Gjej numrin maksimal të punëve të përfunduara brenda afatit individual.",
+          "Jepen n numra jonegativë dhe S; gjej segmentin më të shkurtër të njëpasnjëshëm me shumë ≥S ose -1.",
+          "Jepen n intervale gjysmë të hapura. Gjej numrin minimal të sallave për t'i zhvilluar pa përplasje.",
+          "Jepen n numra pozitivë. Për shumë pyetje [l,r] kthe GCD-në e segmentit duke përdorur një strukturë statike.",
+          "Testo një algoritëm që gjen maksimumin në një varg. Ndërto raste kufitare për n=1, dublikatat, numrat negativë dhe kufirin e madhësisë."
+        ]
+      }
+    ],
+    "archives": []
+  },
+  "qkf-durres-une-dhe-kompjuteri": {
+    "level": "Cikli nëntëvjeçar – arsyetim kompjuterik",
+    "kind": "problems",
+    "groups": [
+      {
+        "title": "Logjikë",
+        "items": [
+          "Një robot niset në (0,0), ecën 3 hapa lindje, 2 veri, 1 perëndim. Ku përfundon?",
+          "Tre kuti mbajnë etiketat A, B dhe C, të gjitha të gabuara. Kutia A përmban B. Përcakto dy të tjerat.",
+          "Një kod shifror përdor 0–9, ka 3 shifra dhe nuk lejon përsëritje. Sa kode ka nëse mund të fillojë me 0?",
+          "Një varg ka rregullin: dyfisho dhe shto 1. Gjej tre termat pas 2.",
+          "Katër nxënës duan të kalojnë një urë me një elektrik dore, maksimumi dy njëherësh. Kohët janë 1,2,7,10 minuta. Gjej kohën minimale."
+        ]
+      },
+      {
+        "title": "Algoritme",
+        "items": [
+          "Përshkruaj me hapa si gjen maksimumin në një listë.",
+          "Sa krahasime duhen në rastin më të keq për kërkim në 16 elemente të renditura me përgjysmim?",
+          "Ekzekuto ciklin: nis x=1 dhe përsërit x=2x+1 katër herë. Çfarë afishon?",
+          "Jepen kapacitetet e 5 kutive. Si kontrollon nëse ekziston një kuti me kapacitet të paktën X?",
+          "Një program numëron elementet çift. Testoje me listat bosh, vetëm tek, vetëm çift dhe me numra negativë."
+        ]
+      },
+      {
+        "title": "Të dhëna dhe përfaqësim",
+        "items": [
+          "Shndërro 19 nga dhjetor në binar.",
+          "Sa ngjyra mund të kodohen me 6 bita?",
+          "Një figurë 10×10 përdor 8 bita për piksel. Sa bajte zë pa kompresim?",
+          "Ndërto një pemë vendimmarrjeje që dallon katrorin, drejtkëndëshin jokatror dhe trekëndëshin.",
+          "Në një tabelë notash me kolonat emër, lëndë, pikë, përshkruaj si gjen mesataren për një lëndë."
+        ]
+      },
+      {
+        "title": "Zgjidhje digjitale",
+        "items": [
+          "Përshkruaj si do të klasifikoje emailet sipas dërguesit dhe datës pa humbur të dhënat.",
+          "Një faqe kërkon fjalëkalimin përmes një emaili të dyshimtë. Identifiko tri shenja dhe përshkruaj veprimin e sigurt.",
+          "Krijo formulën e një tabele llogaritëse për mesataren e pesë pikëve dhe kontrollin e pragut 50.",
+          "Një rrjet rrugësh lidh A-B, A-C, B-D, C-D dhe D-E. Gjej rrugën me më pak brinjë nga A në E.",
+          "Propozo rregulla për të planifikuar një orar me tre lëndë dhe dy salla pa përplasje."
+        ]
+      }
+    ],
+    "archives": []
+  },
+  "bebras-kosove": {
+    "level": "Mendim kompjuterik – model orientues",
+    "kind": "problems",
+    "groups": [
+      {
+        "title": "Logjikë",
+        "items": [
+          "Një robot niset në (0,0), ecën 6 hapa lindje, 2 veri, 1 perëndim. Ku përfundon?",
+          "Tre kuti mbajnë etiketat A, B dhe C, të gjitha të gabuara. Kutia A përmban B. Përcakto dy të tjerat.",
+          "Një kod shifror përdor 0–9, ka 3 shifra dhe nuk lejon përsëritje. Sa kode ka nëse mund të fillojë me 0?",
+          "Një varg ka rregullin: dyfisho dhe shto 1. Gjej tre termat pas 2.",
+          "Katër nxënës duan të kalojnë një urë me një elektrik dore, maksimumi dy njëherësh. Kohët janë 1,2,7,10 minuta. Gjej kohën minimale."
+        ]
+      },
+      {
+        "title": "Algoritme",
+        "items": [
+          "Përshkruaj me hapa si gjen maksimumin në një listë.",
+          "Sa krahasime duhen në rastin më të keq për kërkim në 16 elemente të renditura me përgjysmim?",
+          "Ekzekuto ciklin: nis x=1 dhe përsërit x=2x+1 katër herë. Çfarë afishon?",
+          "Jepen kapacitetet e 5 kutive. Si kontrollon nëse ekziston një kuti me kapacitet të paktën X?",
+          "Një program numëron elementet çift. Testoje me listat bosh, vetëm tek, vetëm çift dhe me numra negativë."
+        ]
+      },
+      {
+        "title": "Të dhëna dhe përfaqësim",
+        "items": [
+          "Shndërro 22 nga dhjetor në binar.",
+          "Sa ngjyra mund të kodohen me 6 bita?",
+          "Një figurë 10×10 përdor 8 bita për piksel. Sa bajte zë pa kompresim?",
+          "Ndërto një pemë vendimmarrjeje që dallon katrorin, drejtkëndëshin jokatror dhe trekëndëshin.",
+          "Në një tabelë notash me kolonat emër, lëndë, pikë, përshkruaj si gjen mesataren për një lëndë."
+        ]
+      },
+      {
+        "title": "Zgjidhje digjitale",
+        "items": [
+          "Përshkruaj si do të klasifikoje emailet sipas dërguesit dhe datës pa humbur të dhënat.",
+          "Një faqe kërkon fjalëkalimin përmes një emaili të dyshimtë. Identifiko tri shenja dhe përshkruaj veprimin e sigurt.",
+          "Krijo formulën e një tabele llogaritëse për mesataren e pesë pikëve dhe kontrollin e pragut 50.",
+          "Një rrjet rrugësh lidh A-B, A-C, B-D, C-D dhe D-E. Gjej rrugën me më pak brinjë nga A në E.",
+          "Propozo rregulla për të planifikuar një orar me tre lëndë dhe dy salla pa përplasje."
+        ]
+      }
+    ],
+    "archives": [
+      {
+        "title": "Shembuj detyrash Bebras",
+        "url": "https://www.bebras.org/task-examples"
+      }
+    ]
+  },
+  "ioai": {
+    "level": "Gjimnaz – bazat e AI dhe eksperimente",
+    "kind": "problems",
+    "groups": [
+      {
+        "title": "Të dhëna dhe metrika",
+        "items": [
+          "Një klasifikues ka TP=72, FP=18, FN=8, TN=102. Gjej accuracy, precision, recall dhe F1.",
+          "Një dataset ka 95% klasë negative. Pse accuracy 95% mund të jetë mashtruese?",
+          "Ndaj 1000 shembuj në 70% train, 15% validation, 15% test. Shpjego pse testi mbahet i paprekur.",
+          "Identifiko rrjedhjen e të dhënave kur shkallëzimi llogaritet përpara ndarjes train/test.",
+          "Propozo metrikë dhe ndarje të shtresëzuar për një problem me tri klasa të pabalancuara."
+        ]
+      },
+      {
+        "title": "Modele dhe optimizim",
+        "items": [
+          "Jepen pikat (0,1), (1,3), (2,5). Gjej regresionin linear të saktë.",
+          "Për y=3 dhe parashikim 2.4, gjej humbjen kuadratike dhe derivatin kundrejt parashikimit.",
+          "Shpjego overfitting me grafikun e gabimit në train dhe validation.",
+          "Për peshën w=2, gradientin 0.5 dhe learning rate 0.1, gjej peshën pas një hapi.",
+          "Shpjego si k-NN ndryshon kur k rritet dhe si do ta zgjidhje k."
+        ]
+      },
+      {
+        "title": "Gjuhë dhe pamje",
+        "items": [
+          "Ndërto një vektor bag-of-words për dy fjali të shkurtra dhe krahaso ngjashmërinë.",
+          "Për një imazh 28×28 me 1 kanal, sa elemente ka hyrja e sheshuar?",
+          "Shpjego pse augmentimi duhet aplikuar vetëm në trajnimin e një klasifikuesi imazhesh.",
+          "Në një detektues objektesh, dy drejtkëndësha me sipërfaqe 20 dhe 30 kanë prerje 10. Gjej IoU.",
+          "Propozo mënyrë për të testuar modelin e gjuhës me fjali që kanë të njëjtin kuptim, por fjalë të ndryshme."
+        ]
+      },
+      {
+        "title": "Detyra praktike",
+        "items": [
+          "Ndërto një baseline me regresion logjistik për një dataset publik të klasifikimit; raporto metrikat.",
+          "Krahaso pemë vendimmarrjeje me k-NN nën të njëjtën ndarje të dhënash.",
+          "Projekto eksperiment për të matur ndikimin e zhurmës në tipare.",
+          "Krijo matricën e konfuzionit për një model dhe analizo tri gabime tipike.",
+          "Shkruaj një raport të riprodhueshëm me seed, ndarjen, parametrat, metrikat dhe kufizimet."
+        ]
+      }
+    ],
+    "archives": [
+      {
+        "title": "Detyrat zyrtare IOAI 2024",
+        "url": "https://ioai-official.org/2024-tasks/"
+      }
+    ]
+  },
+  "ok-gjeografi": {
+    "level": "Gjimnaz – gjeografi fizike dhe humane",
+    "kind": "problems",
+    "groups": [
+      {
+        "title": "Hartografi",
+        "items": [
+          "Në hartën 1:250000 dy qytete janë 8 cm larg. Gjej largësinë reale.",
+          "Shpjego çfarë përfaqësojnë izohipset e dendura dhe të rralla.",
+          "Gjej ndryshimin orar teorik midis 15° lindje dhe 45° lindje.",
+          "Përshkruaj si gjen drejtimin nga një hartë me shigjetën e veriut.",
+          "Një rrugë ngjitet 400 m në 4 km horizontalisht. Gjej pjerrësinë në përqindje."
+        ]
+      },
+      {
+        "title": "Gjeografi fizike",
+        "items": [
+          "Shpjego dallimin mes motit dhe klimës duke dhënë shembuj.",
+          "Krahaso kufijtë konvergjentë dhe divergjentë të pllakave tektonike.",
+          "Përshkruaj ciklin e ujit dhe ndikimin e urbanizimit.",
+          "Analizo pse brigjet kanë amplitudë termike më të vogël se brendësia.",
+          "Pse lumenjtë krijojnë meandre në fusha?"
+        ]
+      },
+      {
+        "title": "Popullsi dhe ekonomi",
+        "items": [
+          "Në 800 km² jetojnë 120000 banorë. Gjej dendësinë.",
+          "Një qytet ka 1200 lindje, 900 vdekje, 500 ardhje dhe 800 largime. Gjej ndryshimin e popullsisë.",
+          "Analizo dy faktorë të migrimit rural-urban.",
+          "Shpjego dallimet mes sektorëve primar, sekondar dhe terciar.",
+          "Propozo dy masa për transport të qëndrueshëm në një qytet bregdetar."
+        ]
+      },
+      {
+        "title": "Shqipëri dhe analizë",
+        "items": [
+          "Krahaso klimën e bregdetit shqiptar me zonat malore lindore.",
+          "Shpjego rolin e Drinit për energjinë dhe menaxhimin ujor.",
+          "Përzgjidh tregues për të vlerësuar turizmin e qëndrueshëm në Durrës.",
+          "Interpreto një seri reshjesh mujore 80,60,35,20,10,15 mm: gjej mesataren dhe prirjen.",
+          "Projekto një hartë për të identifikuar zonat me rrezik përmbytjeje duke emërtuar shtresat e nevojshme."
+        ]
+      }
+    ],
+    "archives": [
+      {
+        "title": "Tezat dhe skemat 2025–2026",
+        "url": "https://qsha.gov.al/olimpiada-2025-2026/"
+      }
+    ]
+  },
+  "ok-histori": {
+    "level": "Gjimnaz – kronologji dhe analizë burimesh",
+    "kind": "problems",
+    "groups": [
+      {
+        "title": "Histori e hershme",
+        "items": [
+          "Krahaso organizimin politik të Athinës së lashtë dhe Spartës.",
+          "Përshkruaj dy pasoja të romanizimit në Ballkan.",
+          "Shpjego ndryshimet ndërmjet burimit material dhe burimit të shkruar.",
+          "Ndërto një vijë kohore nga antikiteti në mesjetë me katër ngjarje të argumentuara.",
+          "Analizo marrëdhëniet mes tregtisë dhe zhvillimit të qyteteve mesjetare."
+        ]
+      },
+      {
+        "title": "Shqipëria",
+        "items": [
+          "Shpjego qëllimin e Besëlidhjes së Lezhës të vitit 1444.",
+          "Analizo dy synime të Lidhjes së Prizrenit të vitit 1878.",
+          "Vendos në rend kronologjik Kongresin e Manastirit, shpalljen e pavarësisë dhe Kongresin e Lushnjës.",
+          "Shpjego rëndësinë e Kongresit të Manastirit për arsimin.",
+          "Krahaso dy sfida të ndërtimit të shtetit shqiptar pas vitit 1912."
+        ]
+      },
+      {
+        "title": "Histori botërore",
+        "items": [
+          "Shpjego dy shkaqe dhe dy pasoja të Revolucionit Industrial.",
+          "Krahaso idetë kryesore të Iluminizmit me absolutizmin.",
+          "Analizo rolin e sistemit të aleancave në fillimin e Luftës së Parë Botërore.",
+          "Shpjego kontekstin e themelimit të Kombeve të Bashkuara.",
+          "Krahaso rolin e integrimit rajonal dhe globalizimit pas Luftës së Ftohtë."
+        ]
+      },
+      {
+        "title": "Punë me burime",
+        "items": [
+          "Një kujtim personal dhe një dokument administrativ përshkruajnë të njëjtën ngjarje. Si i vlerëson?",
+          "Për një dokument hipotetik të vitit 1912, harto pesë pyetje për autorin, qëllimin dhe kontekstin.",
+          "Shpjego pse kronologjia nuk mjafton për të vërtetuar shkakun e një ngjarjeje.",
+          "Përzgjidh dy lloje burimesh për historinë e shkollimit në qytetin tënd.",
+          "Shkruaj 150 fjalë argumentuese mbi rëndësinë e kritikës së burimeve."
+        ]
+      }
+    ],
+    "archives": [
+      {
+        "title": "Tezat dhe skemat 2025–2026",
+        "url": "https://qsha.gov.al/olimpiada-2025-2026/"
+      }
+    ]
+  },
+  "ok-gjuhe-shqipe": {
+    "level": "Gjimnaz – gjuhë dhe letërsi",
+    "kind": "problems",
+    "groups": [
+      {
+        "title": "Gramatikë",
+        "items": [
+          "Në fjalinë «Nxënësit që punuan me kujdes e zgjidhën problemin», identifiko kryefjalën, kallëzuesin dhe fjalinë e varur.",
+          "Kthe «Mësuesja shpjegoi ushtrimin» në diatezën pësore.",
+          "Përcakto pjesët e ligjëratës në «Sot disa nxënës lexuan shumë me vëmendje».",
+          "Shkruaj nga një fjali me përemër vetor, dëftor, pronor dhe lidhor.",
+          "Korrigjo drejtshkrimin: «ne durres, nxenesit do te marrin pjese ne olimpiade»."
+        ]
+      },
+      {
+        "title": "Kuptim dhe stil",
+        "items": [
+          "Lexo: «Era shtyu retë dhe qyteti u zgjua nën një dritë të zbehtë.» Identifiko atmosferën dhe elementet përshkruese.",
+          "Shpjego dallimin mes metaforës dhe krahasimit me shembuj të krijuar prej teje.",
+          "Kthe një paragraf përshkrues për shkollën në regjistër formal.",
+          "Gjej dhe shpjego figurën në «Librat janë dritare drejt botës».",
+          "Shkruaj dy fjali ku e njëjta fjalë ka dy kuptime të ndryshme."
+        ]
+      },
+      {
+        "title": "Lexim kritik",
+        "items": [
+          "Lexo: «Një bibliotekë e re nuk vlerësohet vetëm nga numri i librave, por nga numri i lexuesve që kthehen.» Formulo tezën.",
+          "Jep dy argumente dhe një kundërargument ndaj tezës së mësipërme.",
+          "Dallo opinionin nga fakti në «Biblioteka ka 300 libra dhe është vendi më i bukur në qytet».",
+          "Shkruaj një përmbledhje me dy fjali të një tregimi që ke lexuar.",
+          "Krahaso këndvështrimin e rrëfimtarit në vetën e parë dhe të tretë."
+        ]
+      },
+      {
+        "title": "Shkrim",
+        "items": [
+          "Shkruaj një paragraf argumentues për përdorimin e teknologjisë në arsim.",
+          "Përshkruaj një ditë dimri me pesë shqisa, pa përsëritur të njëjtin mbiemër.",
+          "Shkruaj një letër formale për një aktivitet shkollor.",
+          "Rishkruaj: «Ai shkoi te shoku dhe ai i dha librin» në mënyrë të qartë, pa dykuptimësi.",
+          "Krijo një ese të shkurtër me hyrje, tezë, dy argumente dhe përfundim mbi këmbënguljen."
+        ]
+      }
+    ],
+    "archives": [
+      {
+        "title": "Tezat dhe skemat 2025–2026",
+        "url": "https://qsha.gov.al/olimpiada-2025-2026/"
+      }
+    ]
+  },
+  "ok-gjuhe-huaj": {
+    "level": "Gjimnaz – modele sipas gjuhës së zgjedhur",
+    "kind": "problems",
+    "groups": [
+      {
+        "title": "English",
+        "items": [
+          "Complete: If I ___ (know) the answer, I would tell you.",
+          "Rewrite in reported speech: «I have finished my homework,» Maya said.",
+          "Choose the correct form: Neither the teachers nor the student (was/were) ready.",
+          "Read: «The club grew because its members shared their skills.» Explain the main idea and infer one benefit.",
+          "Write 100 words explaining why cooperation matters."
+        ]
+      },
+      {
+        "title": "Français",
+        "items": [
+          "Complète : Si j'avais le temps, je ___ (venir).",
+          "Transforme au passé composé : «Nous allons au musée.»",
+          "Choisis : Je parle à Marie. Je (lui/la) parle.",
+          "Lis : «Le jardin accueille des élèves qui observent les plantes chaque semaine.» Résume l'objectif.",
+          "Rédige 80 mots sur un projet scolaire."
+        ]
+      },
+      {
+        "title": "Italiano",
+        "items": [
+          "Completa: Se avessi tempo, ___ (studiare) di più.",
+          "Trasforma al passato prossimo: «Noi leggiamo il libro.»",
+          "Scegli il pronome: Parlo a Luca. (Gli/Lo) parlo.",
+          "Leggi: «La scuola ha aperto un laboratorio per imparare attraverso gli esperimenti.» Qual è lo scopo?",
+          "Scrivi 80 parole su un'attività che ti piace."
+        ]
+      },
+      {
+        "title": "Deutsch",
+        "items": [
+          "Ergänze: Wenn ich Zeit hätte, ___ ich mehr lesen (würde/werde).",
+          "Bilde das Perfekt: «Wir besuchen das Museum.»",
+          "Ergänze den Artikel: Ich helfe ___ Kind (dem/das).",
+          "Lies: «Die Schüler pflanzen Bäume, um den Schulhof grüner zu machen.» Was ist ihr Ziel?",
+          "Schreibe 80 Wörter über ein Schulprojekt."
+        ]
+      }
+    ],
+    "archives": [
+      {
+        "title": "Tezat dhe skemat 2025–2026",
+        "url": "https://qsha.gov.al/olimpiada-2025-2026/"
+      }
+    ]
+  },
+  "hippo-english": {
+    "level": "English – practice across skills (not an official paper)",
+    "kind": "problems",
+    "groups": [
+      {
+        "title": "Reading comprehension",
+        "items": [
+          "Read: «A school opened a repair club where volunteers help students fix broken objects instead of buying replacements.» What is its purpose?",
+          "In the same passage, what environmental benefit can you infer?",
+          "Read: «Lena missed her bus but arrived early because her neighbour offered a lift.» Why was she early?",
+          "Read: «The museum is free on Sundays but visitors must book in advance.» What must a visitor do?",
+          "Read: «Although the team was inexperienced, it finished the project on time.» Explain the contrast."
+        ]
+      },
+      {
+        "title": "Grammar",
+        "items": [
+          "Complete: By next June, I ___ (finish) the course.",
+          "Choose: I have known him (since/for) 2020.",
+          "Rewrite in the passive: The students solved the puzzle.",
+          "Choose: There are (fewer/less) books on this shelf.",
+          "Complete: If it rains tomorrow, we ___ (stay) indoors."
+        ]
+      },
+      {
+        "title": "Vocabulary",
+        "items": [
+          "Choose the closest meaning of reluctant: unwilling, excited, silent, generous.",
+          "Complete: The scientist carried ___ an experiment (out/off/on).",
+          "Give an antonym for reliable and use it in a sentence.",
+          "Choose: Her explanation was so (clear/clearly) that everyone understood.",
+          "Explain the difference between borrow and lend with two examples."
+        ]
+      },
+      {
+        "title": "Use of English and writing",
+        "items": [
+          "Combine: The road was closed. We found another route. Use although.",
+          "Correct the error: She suggested to go by train.",
+          "Rewrite using too: The box is so heavy that I cannot lift it.",
+          "Write a polite email requesting information about an English competition (60–80 words).",
+          "Write a 100-word response: Is learning a language easier with friends? Give reasons."
+        ]
+      }
+    ],
+    "archives": [
+      {
+        "title": "Modelet zyrtare HIPPO",
+        "url": "https://hippo-thecontest.org/sample-papers/"
+      }
+    ]
+  },
+  "ijso": {
+    "level": "Junior – shkenca të integruara",
+    "kind": "problems",
+    "groups": [
+      {
+        "title": "Fizikë",
+        "items": [
+          "Një biçikletë përshkon 120 m në 15 sekonda. Gjej shpejtësinë mesatare.",
+          "Një trup ka masë 300 g dhe vëllim 100 cm³. Gjej dendësinë dhe parashiko nëse fundoset në ujë.",
+          "Dy llamba identike lidhen në seri dhe më pas paralelisht me të njëjtin burim ideal. Krahaso tensionin në secilën.",
+          "Shpjego pse një lugë metalike duket më e ftohtë se një lugë druri në të njëjtën dhomë.",
+          "Nga një forcë 12 N një trup zhvendoset 5 m në drejtimin e forcës. Gjej punën."
+        ]
+      },
+      {
+        "title": "Kimi",
+        "items": [
+          "Përcakto nëse shkrirja e akullit, djegia e letrës dhe tretja e kripës janë ndryshime fizike apo kimike.",
+          "Barazo reaksionin Mg + O₂ → MgO.",
+          "Një tretësirë ka 10 g kripë në 90 g ujë. Gjej përqindjen në masë.",
+          "Përshkruaj si ndan hekurin pluhur nga rëra dhe kripa.",
+          "Një tregues ndryshon ngjyrën në acid. Propozo si dallon tretësirën acide, bazike dhe neutrale me tregues universal."
+        ]
+      },
+      {
+        "title": "Biologji",
+        "items": [
+          "Përshkruaj rolin e klorofilit në fotosintezë.",
+          "Gjej probabilitetin e fenotipit recesiv te Aa × aa me dominim të plotë.",
+          "Përshkruaj rrugën e oksigjenit nga mushkëritë deri te qeliza.",
+          "Në një ekosistem zvogëlohen insektet. Propozo dy pasoja për rrjetin ushqimor.",
+          "Projekto eksperiment për ndikimin e temperaturës te mbirja; emërto kontrollin."
+        ]
+      },
+      {
+        "title": "Matematikë dhe metoda shkencore",
+        "items": [
+          "Një sasi rritet nga 100 në 125. Gjej rritjen në përqindje.",
+          "Matjet e gjatësisë janë 12.1, 12.4 dhe 12.2 cm. Gjej mesataren dhe diapazonin.",
+          "Në një eksperiment rritet vetëm sasia e dritës. Identifiko variablën e pavarur, të varur dhe dy variabla kontrolli.",
+          "Për një grafik që rritet në mënyrë lineare nga (0,2) në (4,10), gjej pjerrësinë dhe vlerën në x=7.",
+          "Një rezultat bie ndesh me hipotezën. Përshkruaj si do të kontrollosh metodën dhe do të raportosh rezultatin."
+        ]
+      }
+    ],
+    "archives": [
+      {
+        "title": "Tezat dhe zgjidhjet IJSO",
+        "url": "https://ijsoweb.org/downloads"
+      }
+    ]
+  },
+  "neo-science": {
+    "level": "Junior – science practice in English",
+    "kind": "problems",
+    "groups": [
+      {
+        "title": "Physics",
+        "items": [
+          "A cyclist travels 240 m in 20 s. Calculate the average speed.",
+          "A block has mass 150 g and volume 50 cm³. Calculate its density.",
+          "Two identical bulbs are connected in parallel to a 6 V ideal battery. Find the voltage across each bulb.",
+          "Explain why a metal spoon feels colder than a wooden spoon at the same temperature.",
+          "A force of 25 N moves a box 4 m in its direction. Calculate the work."
+        ]
+      },
+      {
+        "title": "Chemistry",
+        "items": [
+          "Classify melting ice and burning paper as physical or chemical changes.",
+          "Balance: H₂ + O₂ → H₂O.",
+          "A solution contains 15 g salt and 85 g water. Find its mass percent of salt.",
+          "Describe a method to separate sand and salt.",
+          "Explain how universal indicator distinguishes an acid from a base."
+        ]
+      },
+      {
+        "title": "Biology",
+        "items": [
+          "Explain the function of chlorophyll.",
+          "In a cross Aa × aa, find the probability of aa.",
+          "Describe the path of oxygen from lungs to body cells.",
+          "Predict one consequence of a decline in pollinating insects.",
+          "Design a fair test of the effect of light on seedling growth."
+        ]
+      },
+      {
+        "title": "Scientific reasoning",
+        "items": [
+          "A population increases from 200 to 250. Find the percentage increase.",
+          "Three measurements are 5.1, 5.0 and 5.2 cm. Calculate the mean.",
+          "Identify the independent and dependent variables when testing how water temperature affects dissolving time.",
+          "A graph passes through (0,1) and (3,7). Determine its slope.",
+          "Explain why repeating an experiment improves the reliability of the result."
+        ]
+      }
+    ],
+    "archives": [
+      {
+        "title": "Pyetje model NEO",
+        "url": "https://neoscience.org/sample_questions/"
+      }
+    ]
+  },
+  "cogito": {
+    "level": "Junior – logjikë, shkencë dhe komunikim",
+    "kind": "problems",
+    "groups": [
+      {
+        "title": "Fizikë",
+        "items": [
+          "Një biçikletë përshkon 160 m në 15 sekonda. Gjej shpejtësinë mesatare.",
+          "Një trup ka masë 400 g dhe vëllim 100 cm³. Gjej dendësinë dhe parashiko nëse fundoset në ujë.",
+          "Dy llamba identike lidhen në seri dhe më pas paralelisht me të njëjtin burim ideal. Krahaso tensionin në secilën.",
+          "Shpjego pse një lugë metalike duket më e ftohtë se një lugë druri në të njëjtën dhomë.",
+          "Nga një forcë 12 N një trup zhvendoset 5 m në drejtimin e forcës. Gjej punën."
+        ]
+      },
+      {
+        "title": "Biologji",
+        "items": [
+          "Përshkruaj rolin e klorofilit në fotosintezë.",
+          "Gjej probabilitetin e fenotipit recesiv te Aa × aa me dominim të plotë.",
+          "Përshkruaj rrugën e oksigjenit nga mushkëritë deri te qeliza.",
+          "Në një ekosistem zvogëlohen insektet. Propozo dy pasoja për rrjetin ushqimor.",
+          "Projekto eksperiment për ndikimin e temperaturës te mbirja; emërto kontrollin."
+        ]
+      },
+      {
+        "title": "Logjikë",
+        "items": [
+          "Një robot niset në (0,0), ecën 4 hapa lindje, 2 veri, 1 perëndim. Ku përfundon?",
+          "Tre kuti mbajnë etiketat A, B dhe C, të gjitha të gabuara. Kutia A përmban B. Përcakto dy të tjerat.",
+          "Një kod shifror përdor 0–9, ka 3 shifra dhe nuk lejon përsëritje. Sa kode ka nëse mund të fillojë me 0?",
+          "Një varg ka rregullin: dyfisho dhe shto 1. Gjej tre termat pas 2.",
+          "Katër nxënës duan të kalojnë një urë me një elektrik dore, maksimumi dy njëherësh. Kohët janë 1,2,7,10 minuta. Gjej kohën minimale."
+        ]
+      },
+      {
+        "title": "Anglisht dhe komunikim",
+        "items": [
+          "Complete: She ___ (visit) her grandmother every Sunday.",
+          "Choose the synonym of clever: smart, slow, weak, empty.",
+          "Read: «The children shared tools to finish the model.» Why did they share the tools?",
+          "Write five sentences explaining how to save water at school.",
+          "Correct the sentence: They was happy with their result."
+        ]
+      }
+    ],
+    "archives": []
+  },
+  "western-balkans-stem": {
+    "level": "Junior dhe gjimnaz – model ndërdisiplinor",
+    "kind": "problems",
+    "groups": [
+      {
+        "title": "Fizikë",
+        "items": [
+          "Një biçikletë përshkon 180 m në 15 sekonda. Gjej shpejtësinë mesatare.",
+          "Një trup ka masë 450 g dhe vëllim 100 cm³. Gjej dendësinë dhe parashiko nëse fundoset në ujë.",
+          "Dy llamba identike lidhen në seri dhe më pas paralelisht me të njëjtin burim ideal. Krahaso tensionin në secilën.",
+          "Shpjego pse një lugë metalike duket më e ftohtë se një lugë druri në të njëjtën dhomë.",
+          "Nga një forcë 12 N një trup zhvendoset 5 m në drejtimin e forcës. Gjej punën."
+        ]
+      },
+      {
+        "title": "Matematikë dhe metoda shkencore",
+        "items": [
+          "Një sasi rritet nga 130 në 170. Gjej rritjen në përqindje.",
+          "Matjet e gjatësisë janë 12.1, 12.4 dhe 12.2 cm. Gjej mesataren dhe diapazonin.",
+          "Në një eksperiment rritet vetëm sasia e dritës. Identifiko variablën e pavarur, të varur dhe dy variabla kontrolli.",
+          "Për një grafik që rritet në mënyrë lineare nga (0,2) në (4,10), gjej pjerrësinë dhe vlerën në x=7.",
+          "Një rezultat bie ndesh me hipotezën. Përshkruaj si do të kontrollosh metodën dhe do të raportosh rezultatin."
+        ]
+      },
+      {
+        "title": "Algoritme",
+        "items": [
+          "Përshkruaj me hapa si gjen maksimumin në një listë.",
+          "Sa krahasime duhen në rastin më të keq për kërkim në 16 elemente të renditura me përgjysmim?",
+          "Ekzekuto ciklin: nis x=1 dhe përsërit x=2x+1 katër herë. Çfarë afishon?",
+          "Jepen kapacitetet e 5 kutive. Si kontrollon nëse ekziston një kuti me kapacitet të paktën X?",
+          "Një program numëron elementet çift. Testoje me listat bosh, vetëm tek, vetëm çift dhe me numra negativë."
+        ]
+      },
+      {
+        "title": "Inxhinieri dhe projektim",
+        "items": [
+          "Projekto një urë prej letre që mban 200 g. Përcakto kriterin e suksesit.",
+          "Skico një sistem që mbledh ujë shiu dhe llogarit sa ujë mbledhin 10 m² në 5 mm reshje.",
+          "Për një sensor drite, përshkruaj si kalibron pragun e ndezjes së një LED.",
+          "Ndërto skemën logjike të një alarmi që ndizet kur dera hapet dhe është errësirë.",
+          "Përzgjidh material për një kuti izoluese duke argumentuar koston, masën dhe izolimin."
+        ]
+      }
+    ],
+    "archives": []
+  },
+  "asef": {
+    "level": "Kërkim shkencor – 20 detyra për projekt",
+    "kind": "projects",
+    "groups": [
+      {
+        "title": "Nga ideja te hipoteza",
+        "items": [
+          "Formulo një pyetje kërkimore të matshme mbi një problem të komunitetit.",
+          "Gjej pesë burime të besueshme dhe përmblidh çfarë dihet.",
+          "Shkruaj hipotezën dhe një parashikim të testueshëm.",
+          "Identifiko variablat e pavarura, të varura dhe kontrolluese.",
+          "Hartëzo kufizimet, sigurinë dhe kërkesat etike të projektit."
+        ]
+      },
+      {
+        "title": "Metodologji",
+        "items": [
+          "Hartim i një protokolli me hapa që mund të përsëritet.",
+          "Propozo madhësi kampioni dhe mënyrën e përzgjedhjes.",
+          "Ndërto një tabelë për regjistrimin e matjeve me njësitë përkatëse.",
+          "Përzgjidh një grup kontrolli ose pikë reference dhe shpjego pse.",
+          "Planifiko një pilot për të identifikuar probleme para eksperimentit kryesor."
+        ]
+      },
+      {
+        "title": "Matje dhe analizë",
+        "items": [
+          "Për 12 matje të krijuara nga një eksperiment simulues, gjej mesataren dhe shpërndarjen.",
+          "Zgjidh grafik të përshtatshëm për dy variabla numerike dhe argumento zgjedhjen.",
+          "Identifiko një vlerë ekstreme dhe shpjego si do ta trajtosh pa e fshehur.",
+          "Përshkruaj pasiguritë sistematike dhe të rastësishme.",
+          "Krahaso rezultatin me hipotezën pa ngatërruar korrelacionin me shkakun."
+        ]
+      },
+      {
+        "title": "Raporti dhe prezantimi",
+        "items": [
+          "Përgatit abstrakt 150 fjalë me pyetjen, metodën, rezultatin dhe përfundimin.",
+          "Krijo poster me vetëm një grafik kryesor dhe tri përfundime.",
+          "Përshkruaj kufizimet e projektit dhe dy hapa të ardhshëm.",
+          "Përgatit përgjigje për tri pyetje kritike nga juria.",
+          "Shkruaj listën e burimeve dhe përshkruaj si mund të riprodhohet studimi."
+        ]
+      }
+    ],
+    "archives": []
+  },
+  "first-global": {
+    "level": "Robotikë – 20 sfida model për ekipin",
+    "kind": "projects",
+    "groups": [
+      {
+        "title": "Mekanikë",
+        "items": [
+          "Projekto një shasi që kalon një pengesë 3 cm, me kufizim mase 2 kg.",
+          "Llogarit raportin e ingranazheve për motor 300 rpm dhe rrotë 100 rpm.",
+          "Krahaso dy modele të kapëses për objekte me forma të ndryshme.",
+          "Shpjego si ndikon qendra e masës te stabiliteti në kthesë.",
+          "Propozo një metodë të shpejtë për zëvendësimin e një moduli të dëmtuar."
+        ]
+      },
+      {
+        "title": "Sensorë dhe kontroll",
+        "items": [
+          "Përshkruaj kalibrimin e një sensori distance në 10, 20 dhe 50 cm.",
+          "Shkruaj pseudokod për robot që ndalon 15 cm para pengesës.",
+          "Projekto rregull kontrolli për ndjekjen e vijës me dy sensorë.",
+          "Shpjego si do të identifikoje lexime të pasakta nga një sensor drite.",
+          "Krijo një kontroll të thjeshtë proporcional për kthim në këndin e synuar."
+        ]
+      },
+      {
+        "title": "Strategji ekipore",
+        "items": [
+          "Projekt model: transporto 5 objekte në një zonë brenda 90 sekondave; përzgjidh rrugën.",
+          "Krahaso robot të shpejtë me kapacitet 1 objekt me robot të ngadaltë me 3 objekte.",
+          "Ndaj rolet e mekanikës, kodimit, operimit dhe testimit.",
+          "Projekto një strategji rezervë nëse mekanizmi i kapjes dështon.",
+          "Planifiko bashkëpunimin e dy robotëve pa përplasje në një arenë të përbashkët."
+        ]
+      },
+      {
+        "title": "Testim dhe përmirësim",
+        "items": [
+          "Përcakto tre metrika për të matur performancën e robotit.",
+          "Përsërit një provë pesë herë dhe regjistro medianën e kohës.",
+          "Hartim i një liste kontrolli para çdo gare.",
+          "Analizo një dështim hipotetik ku rrota rrëshqet dhe propozo test për shkakun.",
+          "Dokumento një ndryshim projektimi dhe provo nëse sjell përmirësim të matshëm."
+        ]
+      }
+    ],
+    "archives": []
+  }
+}

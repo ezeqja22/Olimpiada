@@ -15,6 +15,7 @@ from auth.dependencies import get_verified_user
 from database import get_db
 from library_documents import MAX_PAGES, book_limit, page_count, render_page, watermarked_pdf
 from models import LibraryDocument, LibraryFile, OlympiadGuide, User
+from olympiad_preparation import preparation_summary, preparation_set
 from phase1_service import require_feature, require_staff
 
 router = APIRouter()
@@ -104,8 +105,19 @@ def guide_payload(row):
 
 @router.get("/public/olympiads")
 def public_guides(db: Session = Depends(get_db)):
-    return [guide_payload(row) for row in db.query(OlympiadGuide).filter_by(published=True)
+    return [{**guide_payload(row), "preparation": preparation_summary(row.slug)}
+            for row in db.query(OlympiadGuide).filter_by(published=True)
             .order_by(OlympiadGuide.subject, OlympiadGuide.name).all()]
+
+
+@router.get("/core/olympiads/{slug}/practice")
+def olympiad_practice(slug: str, response: Response, user: User = Depends(get_verified_user),
+                      db: Session = Depends(get_db)):
+    item = preparation_set(slug)
+    if item is None or not db.query(OlympiadGuide).filter_by(slug=slug, published=True).first():
+        raise HTTPException(404, "Materiali përgatitor nuk u gjet.")
+    response.headers.update(PRIVATE)
+    return item
 
 
 @router.get("/core/olympiads/admin")
