@@ -50,3 +50,10 @@ test('a connected parent opens the progress of the child',async()=>{
  render(<MemoryRouter><FamilyPage/></MemoryRouter>);
  expect(await screen.findByRole('link',{name:'See progress'})).toHaveAttribute('href','/progress/2');
 });
+test('a parent who just signed up is told how to connect and is not asked for a parent',async()=>{
+ axios.get.mockResolvedValue({data:[]});
+ render(<MemoryRouter initialEntries={['/family?view=parent']}><FamilyPage/></MemoryRouter>);
+ await screen.findByRole('heading',{name:'My children'});
+ expect(screen.getByText(/not connected to a student yet/)).toBeInTheDocument();
+ expect(screen.queryByLabelText("Parent's email")).not.toBeInTheDocument();
+});

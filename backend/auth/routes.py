@@ -526,7 +526,7 @@ def register(req: RegisterRequest, db: Session = Depends(get_db)):
     if not get_settings_service(db).get_boolean("registration_enabled", True):
         raise HTTPException(status_code=403, detail="Registration is currently closed")
 
-    if req.parent_email.strip().lower() == req.email.strip().lower():
+    if req.parent_email and req.parent_email.strip().lower() == req.email.strip().lower():
         raise HTTPException(422, "Enter your parent's email, not your own")
 
     username = clean_username(req.username)
@@ -578,7 +578,8 @@ def register(req: RegisterRequest, db: Session = Depends(get_db)):
         in_app_comments=True,
         in_app_follows=True
     ))
-    prepare_invitation(db, user, req.parent_email)
+    if req.parent_email:
+        prepare_invitation(db, user, req.parent_email)
     db.commit()
 
     # Send the email after committing, so a slow mail server does not hold the transaction.

@@ -21,14 +21,30 @@ test('registration calls hooks only during render and preserves notification con
  await screen.findByRole('heading',{name:'Verify synthetic@example.org'});
  expect(logout).toHaveBeenCalledTimes(1);expect(axios.post).toHaveBeenCalledWith(expect.stringContaining('/auth/register'),expect.objectContaining({email_notifications:true,marketing_emails:false,parent_email:"parent@example.org"}));
 });
-test('all registrations use one ordinary account and must include a parent email',async()=>{
- const page=(state)=><MemoryRouter initialEntries={[{pathname:'/signup',state}]}><Routes><Route path="/signup" element={<Signup/>}/><Route path="/verify-email" element={<Destination/>}/></Routes></MemoryRouter>;
- const {unmount}=render(page());
+function Verified(){const {state}=useLocation();return <h1>Next {state.redirectTo}</h1>;}
+const page=(state)=><MemoryRouter initialEntries={[{pathname:'/signup',state}]}><Routes><Route path="/signup" element={<Signup/>}/><Route path="/verify-email" element={<Verified/>}/></Routes></MemoryRouter>;
+const fill=(name)=>{for(const [label,value] of [['Username',name],['Email',name+'@example.org'],['Password','test-only-password']])fireEvent.change(screen.getByLabelText(label),{target:{value}});};
+test('students are the default and must give a parent email',()=>{
+ render(page());
+ expect(screen.getByRole('radio',{name:'Student'})).toBeChecked();
  expect(screen.getByLabelText("Parent's email")).toBeRequired();
- expect(screen.queryByLabelText('I am joining as')).not.toBeInTheDocument();unmount();
- render(page({redirectTo:'/teacher/apply',loginIntentAt:Date.now(),email:'someone@example.org'}));
- expect(screen.getByLabelText("Parent's email")).toBeRequired();
- expect(screen.queryByLabelText('I am joining as')).not.toBeInTheDocument();
+});
+test.each([['Teacher','teacher','/teacher/apply'],['Parent','parent','/family?view=parent']])('%s signs up without a parent email or school details',async(name,type,next)=>{
+ axios.post.mockResolvedValue({data:{}});
+ render(page());
+ fireEvent.change(screen.getByLabelText("Parent's email"),{target:{value:'left-behind@example.org'}});
+ fireEvent.click(screen.getByRole('radio',{name}));
+ expect(screen.queryByLabelText("Parent's email")).not.toBeInTheDocument();
+ expect(screen.queryByLabelText('Grade')).not.toBeInTheDocument();
+ fill('adult');fireEvent.click(screen.getByRole('button',{name:'Create account'}));
+ await screen.findByRole('heading',{name:'Next '+next});
+ const sent=axios.post.mock.calls[0][1];
+ expect(sent.account_type).toBe(type);
+ expect(sent).not.toHaveProperty('parent_email');expect(sent).not.toHaveProperty('student_grade');
+});
+test('coming from the teacher application chooses teacher',()=>{
+ render(page({redirectTo:'/teacher/apply',loginIntentAt:Date.now()}));
+ expect(screen.getByRole('radio',{name:'Teacher'})).toBeChecked();
 });
 test('the parent email must differ from the student email',async()=>{
  render(<MemoryRouter initialEntries={['/signup']}><Signup/></MemoryRouter>);

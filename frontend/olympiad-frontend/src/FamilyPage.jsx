@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import axios from "axios";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { useLanguage } from "./context/LanguageContext";
 import { useConfirm } from "./components/ConfirmProvider";
 import { API, authHeaders } from "./catalogue";
@@ -28,6 +28,8 @@ const states = {
 export default function FamilyPage() {
   const { lang } = useLanguage(), t = (sq, en) => (lang === "sq" ? sq : en);
   const { confirm } = useConfirm();
+  // A parent who just signed up lands here. Asking them for their own parent's email would make no sense.
+  const asParent = new URLSearchParams(useLocation().search).get("view") === "parent";
   const [links, setLinks] = useState(null);
   const [failed, setFailed] = useState(false);
   const [notice, setNotice] = useState("");
@@ -89,7 +91,9 @@ export default function FamilyPage() {
                   {["pending", "declined"].includes(link.status) && button(t("Prano", "Accept"), () => answer(`parent/links/${link.id}/accept`), link.status === "declined" ? "route-button--line" : "")}
                   {link.status === "pending" && button(t("Refuzo", "Decline"), () => answer(`parent/links/${link.id}/decline`), "route-button--line")}
                 </>))}</ul></section>}
-              <section><h2>{t("Prindërit e mi", "My parents")}</h2>
+              {asParent && !links.parent.length && <section><h2>{t("Fëmijët e mi", "My children")}</h2>
+                <p>{t("Ende nuk je i lidhur me asnjë nxënës. Kërkoji fëmijës të të ftojë nga faqja “Prindër dhe raporte” me emailin e llogarisë tënde. Ftesa do të shfaqet këtu.", "You are not connected to a student yet. Ask your child to invite you from the “Parents and reports” page, using the email of your account. The invitation will appear here.")}</p></section>}
+              {(!asParent || links.student.length > 0) && <section><h2>{t("Prindërit e mi", "My parents")}</h2>
                 {links.student.length > 0 && <ul className="route-rows">{links.student.map((link) => row("student", link, link.parent, <>
                   {link.status === "parent_accepted" && <>{button(t("Lejo", "Approve"), () => answer(`student/parent-links/${link.id}/approve?approve=true`))}{button(t("Mos lejo", "Do not approve"), () => answer(`student/parent-links/${link.id}/approve?approve=false`), "route-button--line")}</>}
                   {link.status === "pending" && link.email && button(t("Dërgoje përsëri", "Send again"), () => invite(link.email), "text")}
@@ -99,18 +103,18 @@ export default function FamilyPage() {
                   <label className="route-field">{t("Emaili i prindit", "Parent's email")}<input type="email" autoComplete="off" spellCheck={false} maxLength={254} required disabled={busy} value={email} onChange={(event) => setEmail(event.target.value)} /></label>
                   <button className="route-button" disabled={busy}>{t("Fto prindin", "Invite parent")}</button>
                 </form>
-              </section>
+              </section>}
             </>}
       </div>
       <aside className="route-aside"><section>
         <h2>{t("Si funksionon", "How it works")}</h2>
         <ol className="family-steps">
-          <li>{t("Shkruan emailin e prindit.", "You enter your parent's email.")}</li>
-          <li>{t("Prindi e pranon ftesën nga emaili, edhe pa llogari.", "Your parent accepts from the email, even without an account.")}</li>
-          <li>{t("Vetëm pastaj merr raporte. Me një llogari sheh edhe pikët e tua.", "Only then do they receive reports. With an account they also see your scores.")}</li>
+          <li>{asParent ? t("Fëmija shkruan emailin tënd.", "Your child enters your email.") : t("Shkruan emailin e prindit.", "You enter your parent's email.")}</li>
+          <li>{asParent ? t("E pranon ftesën këtu ose nga emaili.", "You accept the invitation here or from the email.") : t("Prindi e pranon ftesën nga emaili, edhe pa llogari.", "Your parent accepts from the email, even without an account.")}</li>
+          <li>{asParent ? t("Shikon pikët e fëmijës dhe merr raporte.", "You see your child's scores and receive reports.") : t("Vetëm pastaj merr raporte. Me një llogari sheh edhe pikët e tua.", "Only then do they receive reports. With an account they also see your scores.")}</li>
         </ol>
-        <p>{t("Je prind? Kërkoji fëmijës të të ftojë me emailin e llogarisë tënde.", "Are you a parent? Ask your child to invite you with the email of your account.")}</p>
-        <Link className="route-link" to="/progress">{t("Shiko progresin tënd", "See your own progress")}</Link>
+        {!asParent && <><p>{t("Je prind? Kërkoji fëmijës të të ftojë me emailin e llogarisë tënde.", "Are you a parent? Ask your child to invite you with the email of your account.")}</p>
+        <Link className="route-link" to="/progress">{t("Shiko progresin tënd", "See your own progress")}</Link></>}
       </section></aside>
     </div>
   </div></main>;
