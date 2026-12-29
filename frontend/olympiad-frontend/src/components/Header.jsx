@@ -11,6 +11,8 @@ import NotificationBell from "./NotificationBell";
 import ForumsSidebar from "./ForumsSidebar";
 import "./UnifiedNavigation.css";
 const API = process.env.REACT_APP_API_URL || "http://127.0.0.1:8000";
+// The live settings still hold this old green icon. The icons in index.html replace it.
+const OLD_FAVICON = "Olimpiada_Logo_green_1_n9agy9";
 export default function Header({ onSun = false }) {
   const { currentUser, logout } = useAuth(),
     { lang, t } = useLanguage(),
@@ -33,7 +35,7 @@ export default function Header({ onSun = false }) {
     forumTrigger = useRef(null);
   const forumsEnabled = siteSettings.forums_enabled !== false;
   useEffect(() => {
-    if (siteSettings.site_favicon) {
+    if (siteSettings.site_favicon && !siteSettings.site_favicon.includes(OLD_FAVICON)) {
       const link =
         document.querySelector('link[rel*="icon"]') ||
         document.createElement("link");

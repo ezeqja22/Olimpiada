@@ -16,7 +16,7 @@ export const useSiteSettings = () => {
     site_name: 'Olimpiada',
     site_description: 'Probleme olimpiade në matematikë e shkenca, materiale mësimore dhe diskutime për nxënësit shqiptarë.',
     site_logo: 'https://res.cloudinary.com/dqmmgk88b/image/upload/v1760809158/Olimpiada_Logo_hosmuj.png',
-    site_favicon: '/favicon.svg?v=20261123',
+    site_favicon: '',
     site_theme: 'light',
     maintenance_mode: false,
     maintenance_message: 'Site under maintenance'

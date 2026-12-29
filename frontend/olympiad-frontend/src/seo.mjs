@@ -69,7 +69,7 @@ export function renderHead(html, head) {
     `<meta property="og:title" content="${title}" />`,
     `<meta property="og:description" content="${description}" />`,
     `<meta property="og:url" content="${url}" />`,
-    `<meta property="og:image" content="${SITE}/logo512.png" />`,
+    `<meta property="og:image" content="${SITE}/share-512.png" />`,
     '<meta name="twitter:card" content="summary" />',
   ];
   if (head.path === "/homepage") {
