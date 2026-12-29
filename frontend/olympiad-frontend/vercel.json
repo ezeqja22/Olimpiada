@@ -3,7 +3,16 @@
   "devCommand": "npm run dev",
   "installCommand": "npm install",
   "outputDirectory": "dist",
+  "functions": {
+    "api/page.mjs": { "includeFiles": "dist/index.html" }
+  },
+  "redirects": [
+    { "source": "/", "destination": "/homepage", "permanent": true }
+  ],
   "rewrites": [
+    { "source": "/sitemap.xml", "destination": "/api/sitemap" },
+    { "source": "/problem/:id", "destination": "/api/page?kind=problem&id=:id" },
+    { "source": "/olympiads/:id", "destination": "/api/page?kind=olympiad&id=:id" },
     {
       "source": "/(.*)",
       "destination": "/index.html"

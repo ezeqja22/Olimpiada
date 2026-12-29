@@ -7,6 +7,7 @@ import {WeeklyFigures} from "./WeeklyFiles";
 import {API} from "./catalogue";
 import {useLanguage} from "./context/LanguageContext";
 import {loginIntent,subjectLabel} from "./navigation";
+import {problemHead} from "./seo.mjs";
 import "./PublicProblem.css";
 
 export default function PublicProblem() {
@@ -27,7 +28,7 @@ export default function PublicProblem() {
   return <RoutePage className="public-problem">
     <header className="sun-head"><div className="route-wrap">
       <Link className="route-link" to="/feed">{t("Kthehu te problemat","Back to problems")}</Link>
-      <h1>{problem?<MathRenderer text={problem.title}/>:t("Problema","Problem")}</h1>
+      <h1 data-page-title={problem?problemHead(problem).title:undefined}>{problem?<MathRenderer text={problem.title}/>:t("Problema","Problem")}</h1>
       {problem&&<p>{[subjectLabel(problem.subject,lang),problem.level!=="Any Level"&&problem.level,problem.year].filter(Boolean).join(" · ")}</p>}
     </div></header>
     <div className="route-wrap route-body route-columns">

@@ -23,6 +23,8 @@ import ConfirmProvider from "./components/ConfirmProvider";
 import PlatformSurface from "./components/PlatformSurface";
 
 import RouteLoadBoundary from "./components/RouteLoadBoundary";
+import { SITE, isListed, pageHead } from "./seo.mjs";
+import { useLanguage } from "./context/LanguageContext";
 const PublicForums = lazy(() => import("./PublicForums"));
 const Signup = lazy(() => import("./Signup"));
 const Login = lazy(() => import("./Login"));
@@ -85,20 +87,29 @@ function ForumsEntry(){const {currentUser,authLoading}=useAuth();return authLoad
 /** Visitors read how Learning works. A link to one of its tabs still asks them to log in first. */
 function LearningEntry(){const {currentUser,authLoading}=useAuth(),{search}=useLocation();return !currentUser&&!authLoading&&!search?<LearningIntro/>:<ProtectedRoute><AcademicLearning/></ProtectedRoute>;}
 function ConnectedPage({children}){return <div className="connected-page"><Header/>{children}<SiteFooter/></div>;}
+/** Pages for members, forms and missing pages stay out of Google; the others name their one address. */
+function setSearchTags(pathname){
+ document.head.querySelectorAll('meta[name="robots"],link[rel="canonical"]').forEach(tag=>tag.remove());
+ const listed=isListed(pathname),tag=document.createElement(listed?'link':'meta');
+ if(listed){tag.rel='canonical';tag.href=SITE+(pathname.replace(/\/+$/,'')||'/homepage');}
+ else{tag.name='robots';tag.content='noindex';}
+ document.head.append(tag);
+}
 function RouteOrientation(){
- const {pathname}=useLocation();
+ const {pathname}=useLocation(),{lang}=useLanguage();
+ useEffect(()=>setSearchTags(pathname),[pathname]);
  useEffect(()=>{
   let focused=false,frame;
   const orient=()=>{
    const main=document.querySelector('main');
    if(main){main.id='main-content';main.tabIndex=-1;if(!focused){main.focus({preventScroll:true});focused=true}}
-   const title=document.querySelector('h1')?.textContent;
-   document.title=title?title+' · Olimpiada':'Olimpiada';
+   const heading=document.querySelector('h1'),title=heading?.textContent;
+   document.title=heading?.dataset.pageTitle||pageHead(pathname,lang)?.title||(title?title+' · Olimpiada':'Olimpiada');
   };
   const observer=new MutationObserver(()=>{cancelAnimationFrame(frame);frame=requestAnimationFrame(orient)});
   observer.observe(document.body,{childList:true,subtree:true,characterData:true});orient();
   return()=>{observer.disconnect();cancelAnimationFrame(frame)};
- },[pathname]);
+ },[pathname,lang]);
  return null;
 }
 function App() {
