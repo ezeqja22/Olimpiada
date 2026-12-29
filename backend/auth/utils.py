@@ -12,7 +12,7 @@ if not SECRET_KEY:
     raise RuntimeError("SECRET_KEY environment variable is not set")
 
 def session_minutes(db) -> int:
-    """Idle time before sign-out: the administrator's setting in hours, two by default."""
+    """Idle time before sign-out: the administrator's setting in hours, seven days by default."""
     from settings_service import get_settings_service
     hours = get_settings_service(db).get_security_settings()["session_timeout_hours"]
     return min(168, max(1, hours)) * 60

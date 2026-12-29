@@ -111,7 +111,9 @@ class WeeklyFileTests(WeeklyCase):
         self.assertEqual(self.answer(week, [("a.png", PNG)] * 6).status_code, 422)
         self.assertEqual(self.answer(week, [("a.pdf", PDF + b"0" * 10 * 1024 * 1024)]).status_code, 413)
         self.storage.broken_after = 1
-        self.assertEqual(self.answer(week, [("a.png", PNG), ("b.png", PNG)]).status_code, 503)
+        refused = self.answer(week, [("a.png", PNG), ("b.png", PNG)])
+        self.assertEqual(refused.status_code, 503)
+        self.assertIn("nuk është i disponueshëm", refused.json()["detail"])
         self.storage.broken_after = None
         week.closes_at = datetime.utcnow()
         self.db.commit()

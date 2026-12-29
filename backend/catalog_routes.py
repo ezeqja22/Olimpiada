@@ -242,7 +242,7 @@ def save_document(metadata, file, user, db, document_id=None):
                 try:
                     stored_key = file_storage.put("library", validated_file[0], "application/pdf")
                 except file_storage.StorageError as exc:
-                    raise HTTPException(503, "PDF-ja nuk u ruajt. Provo përsëri.") from exc
+                    raise HTTPException(503, "PDF-ja nuk u ruajt. " + file_storage.upload_advice(exc)) from exc
     try:
         return write_document(data, validated_file, stored_key, user_id, db, document_id)
     except Exception:

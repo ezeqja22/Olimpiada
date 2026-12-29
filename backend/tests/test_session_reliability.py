@@ -101,3 +101,32 @@ def test_scheduler_exception_rolls_back_and_releases_session(sessions, failing_j
             'weekly': {'opened': 0, 'published': 0}, 'learning_notices': 0,
         }
         assert engine.pool.checkedout() == 0
+
+
+def test_members_stay_signed_in_for_seven_days_unless_an_administrator_shortens_it():
+    from datetime import datetime, timedelta
+    import jwt
+    from fastapi import HTTPException
+    from auth.dependencies import authenticate_token
+    from auth.utils import SECRET_KEY, create_jwt
+    from models import Base, SystemSettings, User, UserSession
+    engine = create_engine('sqlite://', poolclass=QueuePool, pool_size=1, max_overflow=0)
+    Base.metadata.create_all(engine)
+    with sessionmaker(bind=engine)() as db:
+        user = User(username='seven', email='seven@example.org', password_hash='x', is_verified=True, is_active=True)
+        db.add(user); db.commit()
+        token = create_jwt(user.id, db)
+        claims = jwt.decode(token, SECRET_KEY, algorithms=['HS256'])
+        assert claims['exp'] - claims['iat'] == 7 * 24 * 3600
+        session = db.get(UserSession, claims['sid'])
+        session.last_activity_at = datetime.utcnow() - timedelta(days=6, hours=23)
+        db.commit()
+        assert authenticate_token(token, db).id == user.id
+        session.last_activity_at = datetime.utcnow() - timedelta(days=7, minutes=1)
+        db.commit()
+        with pytest.raises(HTTPException):
+            authenticate_token(token, db)
+        db.add(SystemSettings(key='session_timeout_hours', value='3')); db.commit()
+        claims = jwt.decode(create_jwt(user.id, db), SECRET_KEY, algorithms=['HS256'])
+        assert claims['exp'] - claims['iat'] == 3 * 3600
+    engine.dispose()
