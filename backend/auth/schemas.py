@@ -1,4 +1,4 @@
-from pydantic import BaseModel, EmailStr, Field, field_validator
+from pydantic import BaseModel, EmailStr, Field, field_validator, model_validator
 from typing import Literal, Optional, List
 from datetime import datetime
 
@@ -19,8 +19,18 @@ class RegisterRequest(EducationDetails):
     password: str
     email_notifications: bool = False  # Default to False, user opts in
     marketing_emails: bool = False    # Default to False, user opts in
-    # Required for every new ordinary account; the parent follows via email, not an account.
-    parent_email: EmailStr = Field(max_length=254)
+    # Only decides what the form asks for. It never grants a role: every account starts as an ordinary one.
+    account_type: Literal["student", "teacher", "parent"] = "student"
+    # Required from students; the parent follows via email, not an account.
+    parent_email: Optional[EmailStr] = Field(default=None, max_length=254)
+
+    @model_validator(mode="after")
+    def only_students_have_student_details(self):
+        if self.account_type != "student":
+            self.parent_email = self.student_school = self.student_grade = self.student_city = None
+        elif not self.parent_email:
+            raise ValueError("A student needs a parent's email")
+        return self
 
 
 class LoginRequest(BaseModel):

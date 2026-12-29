@@ -107,3 +107,17 @@ class GuestOnboardingTests(unittest.TestCase):
             self.assertEqual(self.client.post("/auth/register",json=body).status_code,200)
         bad={**body,"username":"badstudent","email":"badstudent@example.org","student_grade":13}
         self.assertEqual(self.client.post("/auth/register",json=bad).status_code,422)
+
+    def test_teachers_and_parents_need_no_parent_email_and_get_no_extra_rights(self):
+        for kind in ("teacher", "parent"):
+            n=next(ids)
+            body={"username":f"adult{n}","email":f"adult{n}@example.org","password":"Test-password-123!","account_type":kind}
+            with patch("auth.routes.email_service.send_verification_email",return_value=True):
+                sent=self.client.post("/auth/register",json={**body,"parent_email":"ignored@example.org","student_grade":9})
+            self.assertEqual(sent.status_code,200,sent.text)
+            user=self.db.query(User).filter_by(email=body["email"]).one()
+            self.assertEqual(user.role,"student")
+            self.assertIsNone(user.student_grade)
+            self.assertEqual(self.db.query(ParentStudentLink).filter_by(student_id=user.id).count(),0)
+        for refused in ({"account_type":"admin"},{"account_type":"student"}):
+            self.assertEqual(self.client.post("/auth/register",json={**body,"username":"refused","email":"refused@example.org",**refused}).status_code,422)
