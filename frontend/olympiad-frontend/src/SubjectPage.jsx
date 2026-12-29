@@ -67,6 +67,7 @@ function SubjectPage() {
         `${API_URL}/auth/problems/by-subject/${encodeURIComponent(
           subjectName,
         )}?page=${page}&limit=${PAGE_SIZE}`,
+        guest ? undefined : { headers: { Authorization: `Bearer ${localStorage.getItem("token")}` } },
       );
 
       const fetchedProblems = response.data.problems || [];

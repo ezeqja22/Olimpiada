@@ -99,7 +99,7 @@ class WeeklyQueueTests(WeeklyCase):
         self.assertEqual(private.json()["official_solution"], SOLUTION)
         self.assertEqual(self.client.get(url, headers=self.student.headers).status_code, 403)
         self.assertNotEqual(self.client.get(url).status_code, 200)
-        self.assertNotIn(STATEMENT, self.client.get("/core/weekly").text)
+        self.assertNotIn(STATEMENT, self.client.get("/core/weekly", headers=self.student.headers).text)
 
     def test_insert_shifts_contiguous_chain_preserving_ids_and_contents(self):
         self.assertEqual(self.load(
@@ -222,7 +222,7 @@ class WeeklyQueueTests(WeeklyCase):
         published = self.client.post(f"/core/weekly/admin/{week.id}/publish", headers=self.admin.headers)
         self.assertEqual(published.status_code, 200, published.text)
 
-        best = self.client.get(f"/core/weekly/rankings?week={week.week_date}").json()
+        best = self.client.get(f"/core/weekly/rankings?week={week.week_date}", headers=self.student.headers).json()
         self.assertEqual([(row["username"], row["points"], row["rank"]) for row in best["rankings"]],
                          [(names[2], 10, 1), (names[5], 9, 2), (names[1], 7, 3), (names[3], 7, 3), (names[4], 3, 5)])
         self.assertEqual(best["official_solution"], SOLUTION)

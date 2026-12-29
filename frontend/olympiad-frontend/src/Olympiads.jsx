@@ -11,6 +11,7 @@ import SitePageIntro from "./components/SitePageIntro";
 import { LevelPeak } from "./components/Landscape";
 import { OlympiadRange, SnowPeak } from "./components/OlympiadRange";
 import { Roadmap, EditorialFacts } from "./OlympiadEditorial";
+import { olympiadHead } from "./seo.mjs";
 import "./Olympiads.css";
 
 const scopeOrder = ["national", "regional", "international"];
@@ -50,7 +51,7 @@ function Guide({ guide }) {
       {!photo && <SnowPeak className="guide-head__peak" />}
       <div className="route-wrap">
         <Link className="route-link" to="/olympiads">{sq ? "Të gjitha olimpiadat" : "All olympiads"}</Link>
-        <h1 data-long={guide.acronym.length > 6 || undefined}>{guide.acronym}</h1>
+        <h1 data-long={guide.acronym.length > 6 || undefined} data-page-title={olympiadHead(guide).title}>{guide.acronym}</h1>
         <p>{guide.name}</p>
         {photo && <img className="sun-head__photo" src={photo} alt={guide.name} loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={(event) => { event.currentTarget.hidden = true; }} />}
       </div>

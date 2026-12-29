@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import axios from "axios";
 import { useAuth } from "./context/AuthContext";
+import { visitorHeaders } from "./catalogue";
 import SitePageIntro from "./components/SitePageIntro";
 import SectionIntro from "./components/SectionIntro";
 import { competitionLabel } from "./competition";
@@ -26,7 +27,7 @@ export function Explore() {
     setStatus("loading");
     Promise.all([
       axios.get(API + "/public/forums"),
-      axios.get(API + "/core/weekly"),
+      axios.get(API + "/core/weekly", { headers: visitorHeaders() }),
     ])
       .then(([f, w]) => {
         if (live) {
@@ -53,7 +54,7 @@ export function Explore() {
       ['/learning?tab=tutoring',sq?'Mësim individual':'Tutoring',sq?'Gjej një mësues sipas lëndës.':'Find a tutor by subject.']
     ].map(([to,title,description])=><li key={to}><h2><Link to={to}>{title}</Link></h2><p>{description}</p></li>)}</ul>
     {status==='loading'&&<p role="status">{sq?'Duke ngarkuar…':'Loading…'}</p>}{status==='error'&&<p role="alert">{sq?'Përmbledhja nuk u ngarkua.':'Could not load this overview.'} <button className="route-text-button" onClick={()=>setRetry(x=>x+1)}>{sq?'Provo përsëri':'Retry'}</button></p>}
-    {status==='ready'&&<div className="route-columns"><section><h2>{sq?'Problema e javës':'Problem of the week'}</h2>{weekly?<><h3>{weekly.title}</h3><MathRenderer text={weekly.description}/><p className="route-note">{[subjectLabel(weekly.subject,lang),competitionLabel(weekly.competition_level,lang)||weekly.level].filter(Boolean).join(', ')}</p><Link className="route-button" to="/weekly">{sq?'Provo ta zgjidhësh':'Try to solve it'}</Link></>:<p>{sq?'Problema e radhës nuk është publikuar ende.':'The next weekly problem has not been published yet.'}</p>}</section>
+    {status==='ready'&&<div className="route-columns"><section><h2>{sq?'Problema e javës':'Problem of the week'}</h2>{weekly?<><h3>{weekly.title}</h3>{weekly.description&&<MathRenderer text={weekly.description}/>}<p className="route-note">{[subjectLabel(weekly.subject,lang),competitionLabel(weekly.competition_level,lang)||weekly.level].filter(Boolean).join(', ')}</p><Link className="route-button" to="/weekly">{sq?'Provo ta zgjidhësh':'Try to solve it'}</Link></>:<p>{sq?'Problema e radhës nuk është publikuar ende.':'The next weekly problem has not been published yet.'}</p>}</section>
       <aside className="route-aside"><section><h2>{sq?'Forume publike':'Public forums'}</h2>{forums.length?<ul className="route-rows">{forums.map(f=><li key={f.id}><Link to={canForum?'/forum/'+f.id:'/forums'}>{f.title}</Link></li>)}</ul>:<p>{sq?'Ende nuk ka forume publike.':'No public forums yet.'}</p>}</section></aside>
     </div>}
     </div>

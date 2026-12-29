@@ -74,7 +74,6 @@ function VisitorHome() {
     axios.get(API + "/experience/teachers", { signal: controller.signal }).then(r => setTeachers(Array.isArray(r.data) ? r.data : [])).catch(() => {});
     return () => controller.abort();
   }, []);
-  useEffect(() => { document.title = siteSettings.site_name || "Olimpiada"; }, [siteSettings.site_name]);
   const text = (key, field) => <RichInlineText text={blocks[key]?.[`${field}_${lang}`] || SECTION_DEFAULTS[key]?.[`${field}_${lang}`] || ""} />;
   const saved = key => blocks[key]?.image_url;
   const picture = (key, priority = false) => saved(key) ? <img className="home-cms-image" src={saved(key)} alt="" width="720" height="480" loading={priority ? "eager" : "lazy"} fetchPriority={priority ? "high" : undefined} decoding="async" /> : null;

@@ -26,7 +26,7 @@ import { useToast } from "./components/ToastProvider";
 import { useConfirm } from "./components/ConfirmProvider";
 import { competitionLabel } from "./competition";
 import { useLanguage } from "./context/LanguageContext";
-import { pictureUrl } from "./WeeklyFiles";
+import { openPicture } from "./WeeklyFiles";
 
 const API_URL = process.env.REACT_APP_API_URL || "http://127.0.0.1:8000";
 
@@ -72,6 +72,7 @@ function ProblemDetail() {
   const [problemImages, setProblemImages] = useState([]);
   // Figures added to the weekly problem are managed with the week, not here.
   const [weeklyImages, setWeeklyImages] = useState([]);
+  useEffect(() => () => weeklyImages.forEach((address) => URL.revokeObjectURL(address)), [weeklyImages]);
   const shownImages = [...problemImages, ...weeklyImages];
   const [showMathEditor, setShowMathEditor] = useState(false);
   const [mathEditorTarget, setMathEditorTarget] = useState(null);
@@ -190,7 +191,8 @@ function ProblemDetail() {
           { headers: { Authorization: `Bearer ${token}` } },
         );
         setProblemImages(imagesResponse.data.images || []);
-        setWeeklyImages((imagesResponse.data.weekly_pictures || []).map(pictureUrl));
+        const pictures = await Promise.allSettled((imagesResponse.data.weekly_pictures || []).map(openPicture));
+        setWeeklyImages(pictures.filter((picture) => picture.status === "fulfilled").map((picture) => picture.value));
       } catch {
         setProblemImages([]);
         setWeeklyImages([]);

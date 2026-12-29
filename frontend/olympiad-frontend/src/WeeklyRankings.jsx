@@ -3,6 +3,7 @@ import axios from "axios";
 import MathRenderer from "./MathRenderer";
 import { WeeklyFigures } from "./WeeklyFiles";
 import { shortDate } from "./dates";
+import { visitorHeaders } from "./catalogue";
 
 const API = process.env.REACT_APP_API_URL || "http://127.0.0.1:8000";
 
@@ -14,7 +15,7 @@ function useRankings(path, params, refresh) {
     if (!path) return undefined;
     let active = true;
     setState({ data: null, failed: false });
-    axios.get(API + path, { params: week ? { week } : {} })
+    axios.get(API + path, { params: week ? { week } : {}, headers: visitorHeaders() })
       .then(({ data }) => { if (active) setState({ data, failed: false }); })
       .catch(() => { if (active) setState({ data: null, failed: true }); });
     return () => { active = false; };
@@ -64,11 +65,11 @@ export function WeeklyRankings({ rankings, lang, me }) {
   </>;
 }
 
-/** The chosen week's problem with its solution. The newest week also stands above, so it is not repeated. */
+/** The chosen week's problem with its solution. The newest week also stands above, so it is not repeated. Visitors do not get the text. */
 export function PastWeek({ rankings, current, lang }) {
   const sq = lang === "sq";
   const { best, week } = rankings;
-  if (!best.data?.problem || (current?.status === "published" && current.week_date === week)) return null;
+  if (!best.data?.problem?.description || (current?.status === "published" && current.week_date === week)) return null;
   return <section className="weekly-section" aria-labelledby="weekly-past-title">
     <p className="route-note">{sq ? "Java e" : "Week of"} {shortDate(week, lang)}</p>
     <h2 id="weekly-past-title"><MathRenderer text={best.data.problem.title} /></h2>
