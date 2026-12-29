@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { Menu, Info, X } from "lucide-react";
 import Layout from "./components/Layout";
@@ -15,6 +15,7 @@ import { useAuth } from "./context/AuthContext";
 import { forumCan, forumRequest, isSiteStaff } from "./forums";
 import { useDialogFocus } from "./hooks/useDialogFocus";
 import { useForumActions, useRepeated, useText } from "./hooks/useForum";
+import { useForumLive } from "./hooks/useForumLive";
 import { subjectLabel } from "./navigation";
 import ForumInviteModal from "./ForumInviteModal";
 import MathRenderer from "./MathRenderer";
@@ -26,11 +27,18 @@ export default function ForumDetail() {
   const [forums, setForums] = useState(null);
   // The list outlives a change of forum, so it does not blink while the next chat loads.
   const loadForums = () => forumRequest("get", "/my-forums").then(setForums).catch(() => setForums((current) => current || []));
-  useRepeated(loadForums, 20);
-  return <Forum key={forumId} forumId={forumId} forums={forums} onJoined={loadForums} />;
+  // New messages in the other forums arrive over the open forum's connection.
+  const [session, setSession] = useState(0);
+  useRepeated(loadForums, session ? 120 : 20, true, session);
+  const change = useCallback((id, fields) => setForums((current) => current && current.map((item) => (String(item.id) === String(id) ? { ...item, ...fields(item) } : item))), []);
+  useEffect(() => () => change(forumId, () => ({ unread_count: 0 })), [forumId, change]);
+  const onActivity = ({ forum_id, last_message, own }) => change(forum_id, (item) => ({
+    last_message, unread_count: own || String(forum_id) === forumId ? item.unread_count : (item.unread_count || 0) + 1,
+  }));
+  return <Forum key={forumId} forumId={forumId} forums={forums} onJoined={loadForums} onSession={setSession} onActivity={onActivity} />;
 }
 
-function Forum({ forumId, forums, onJoined }) {
+function Forum({ forumId, forums, onJoined, onSession, onActivity }) {
   const { lang, t } = useText();
   const { currentUser } = useAuth();
   const { showToast } = useToast();
@@ -61,7 +69,22 @@ function Forum({ forumId, forums, onJoined }) {
   const takesPart = isMember || isSiteStaff(currentUser);
   const manages = role === "creator" || isSiteStaff(currentUser);
   const can = (permission) => forumCan(currentUser, role, permission);
-  // Presence lasts one minute on the server, so it is renewed twice a minute.
+  const present = isMember && lastSeen !== undefined;
+  const feed = useRef(null);
+  const live = useForumLive(forumId, {
+    present,
+    onEvent: (event) => {
+      if (event.type === "online") setOnline(event);
+      else if (event.type === "activity") onActivity({ ...event, own: event.author_id === currentUser?.id });
+      else feed.current?.(event);
+    },
+    // Joined, removed, banned, another role, or the forum is gone: ask again, and show what is true now.
+    onAccess: () => { loadForum(); loadMembers(); },
+    onLeave: () => { forumRequest("delete", `/${forumId}/online`).catch(() => {}); },
+  });
+  const { session } = live;
+  useEffect(() => { onSession(session); }, [session, onSession]);
+  // Presence lasts one minute on the server, so it is renewed twice a minute. The live connection does it too.
   useRepeated(async () => {
     try {
       const answer = await forumRequest("post", `/${forumId}/online`);
@@ -70,8 +93,7 @@ function Forum({ forumId, forums, onJoined }) {
     } catch {
       setLastSeen((current) => current || null);
     }
-  }, 30, isMember);
-  useEffect(() => (isMember ? () => { forumRequest("delete", `/${forumId}/online`).catch(() => {}); } : undefined), [forumId, isMember]);
+  }, 30, isMember && !(session && present));
 
   const closePanel = useCallback(() => setPanel(null), []);
   const pane = useDialogFocus(panel === "about", closePanel);
@@ -138,7 +160,7 @@ function Forum({ forumId, forums, onJoined }) {
       </header>
       {topic && <Link className="room-strip" to={`/problem/${topic.id}?from=forum&forumId=${forumId}`}>
         <LevelPeak level={topic.competition_level} /><span>{t("Problemi i bisedës", "Problem under discussion")}<strong><MathRenderer text={topic.title} /></strong></span></Link>}
-      <ForumChat forumId={forumId} forumTitle={forum.title} takesPart={takesPart} canType={isMember} lastSeen={isMember ? lastSeen : null} can={can} currentUser={currentUser}
+      <ForumChat forumId={forumId} forumTitle={forum.title} takesPart={takesPart} canType={isMember} lastSeen={isMember ? lastSeen : null} can={can} currentUser={currentUser} live={live} feed={feed}
         onJoin={forum.is_private ? null : join} onMessages={setMessages} onProblemAdded={loadProblems} />
     </section>
     <aside className={`room-pane${panel === "about" ? " is-open" : ""}`} ref={pane} tabIndex={-1} aria-label={t("Rreth forumit", "About this forum")}>
