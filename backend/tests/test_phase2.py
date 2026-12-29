@@ -184,7 +184,7 @@ class CoreTests(unittest.TestCase):
                                  official_solution="CONFIDENTIAL_ANSWER_1",status="open",
                                  created_by=self.admin.id)
         self.db.add(w);self.db.commit()
-        r=self.client.get("/core/weekly")
+        r=self.client.get("/core/weekly",headers=self.headers(self.student_token))
         self.assertEqual(r.status_code,200,r.text)
         self.assertIsNone(r.json()["challenge"]["official_solution"])
         sub=self.client.post("/core/weekly/"+str(w.id)+"/submit",json={"answer":"x=1"},
@@ -199,7 +199,7 @@ class CoreTests(unittest.TestCase):
             json={"approve":True,"score":11}, headers=self.headers(self.admin_token)).status_code,422)
         w.closes_at=now-timedelta(seconds=1)
         self.db.commit()
-        self.assertIsNone(self.client.get("/core/weekly").json()["challenge"]["official_solution"])
+        self.assertIsNone(self.client.get("/core/weekly",headers=self.headers(self.student_token)).json()["challenge"]["official_solution"])
         self.assertEqual(self.client.get("/core/weekly/rankings").json()["rankings"], [])
         self.assertEqual(self.client.post(f"/core/weekly/admin/{w.id}/publish", headers=self.headers(self.student_token)).status_code, 403)
         result=run_weekly_transitions(self.db)
@@ -212,7 +212,7 @@ class CoreTests(unittest.TestCase):
         self.assertEqual(self.client.get("/core/weekly/rankings").json()["rankings"],weekly["rankings"])
         result=run_weekly_transitions(self.db)
         self.assertEqual(result["published"],0)
-        r=self.client.get("/core/weekly")
+        r=self.client.get("/core/weekly",headers=self.headers(self.student_token))
         self.assertEqual(r.json()["challenge"]["official_solution"],"CONFIDENTIAL_ANSWER_1")
         self.assertTrue(any(u["username"]==self.student.username for u in r.json()["challenge"]["winners"]))
 

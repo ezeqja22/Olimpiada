@@ -8,6 +8,7 @@ import {useLanguage} from "./context/LanguageContext";
 import "./WeeklyWorkspace.css";
 import SitePageIntro from "./components/SitePageIntro";
 import { shortDate } from "./dates";
+import {visitorHeaders} from "./catalogue";
 import WeekClimb from "./components/WeekClimb";
 import {AnswerFiles,WeeklyFigures,submitWeekly} from "./WeeklyFiles";
 import {statusLabel} from "./weeklyCalendar";
@@ -28,10 +29,10 @@ export default function WeeklyPage(){
  const [sending,setSending]=useState(false),[files,setFiles]=useState([]);
  const rankings=useWeeklyRankings(`${challenge?.id}-${challenge?.status}`);
  const [loading,setLoading]=useState(true),[loadError,setLoadError]=useState(false);
- const reload=()=>{setLoading(true);setLoadError(false);return axios.get(API+"/core/weekly").then(r=>setChallenge(r.data.challenge)).catch(()=>setLoadError(true)).finally(()=>setLoading(false));};
+ const reload=()=>{setLoading(true);setLoadError(false);return axios.get(API+"/core/weekly",{headers:visitorHeaders()}).then(r=>setChallenge(r.data.challenge)).catch(()=>setLoadError(true)).finally(()=>setLoading(false));};
  useEffect(()=>{reload();},[]);
  useEffect(()=>{
-  const refresh=()=>axios.get(API+"/core/weekly").then(r=>setChallenge(r.data.challenge)).catch(()=>{});
+  const refresh=()=>axios.get(API+"/core/weekly",{headers:visitorHeaders()}).then(r=>setChallenge(r.data.challenge)).catch(()=>{});
   const timer=setInterval(refresh,60000);
   window.addEventListener("focus",refresh);
   return()=>{clearInterval(timer);window.removeEventListener("focus",refresh);};
@@ -48,12 +49,13 @@ export default function WeeklyPage(){
     {loading?<p role="status">{sq?"Duke ngarkuar…":"Loading…"}</p>:loadError?<div role="alert"><p>{sq?"Sfida nuk u ngarkua.":"Could not load the weekly challenge."}</p><button className="route-button" onClick={reload}>{sq?"Riprovo":"Retry"}</button></div>:!challenge?<section className="weekly-awaiting"><h2>{sq?"Sfida e radhës":"The next challenge"}</h2><p>{sq?"Problema nuk është publikuar ende. Publikimi bëhet të hënën në 08:00.":"The problem has not been published yet. Check back on Monday at 08:00."}</p><Link className="route-link" to="/feed">{sq?"Shfleto problemet ndërkohë":"Browse problems meanwhile"}</Link></section>:<>
      <article className="weekly-statement"><h2><MathRenderer text={challenge.problem.title}/></h2>
       <p className="route-note">{sq?"Java e":"Week of"} {shortDate(challenge.week_date,lang)}, {statusLabel(challenge.status,sq).toLowerCase()}</p>
-      <div className="weekly-text"><MathRenderer text={challenge.problem.description}/></div><WeeklyFigures figures={challenge.problem.figures} pictures={challenge.problem.pictures} sq={sq}/></article>
-     {challenge.status==="open"&&<section className="weekly-section"><h2>{sq?"Zgjidhja jote":"Your solution"}</h2><p>{sq?"Një zgjidhje për çdo nxënës. Çdo zgjidhje vlerësohet nga 0 deri në 10 pikë.":"One solution per student. Each is scored from 0 to 10 points."}</p>
-      {currentUser?<form className="route-form" onSubmit={send}><textarea aria-label={sq?"Zgjidhja jote":"Your solution"} required={!files.length} rows={9} maxLength={20000} value={answer} onChange={e=>setAnswer(e.target.value)} placeholder={sq?"Shpjego si arrite te përgjigjja":"Explain how you reached the answer"}/>{challenge.accepts_files&&<AnswerFiles files={files} onChange={setFiles} disabled={sending} sq={sq}/>}<div className="route-actions"><button className="route-button" type="submit" disabled={sending}>{sending?(sq?"Duke dërguar…":"Sending…"):(sq?"Dërgo zgjidhjen":"Submit solution")}</button></div></form>:<div className="route-actions"><Link to="/login" state={loginIntent("/weekly")} className="route-button">{sq?"Hyr për të dërguar zgjidhjen":"Sign in to submit your solution"}</Link><Link to="/signup" state={loginIntent("/weekly")} className="route-button route-button--line">{sq?"Krijo llogari":"Create an account"}</Link></div>}
+      {currentUser&&<><div className="weekly-text"><MathRenderer text={challenge.problem.description}/></div><WeeklyFigures figures={challenge.problem.figures} pictures={challenge.problem.pictures} sq={sq}/></>}</article>
+     {!currentUser&&<section className="weekly-section"><h2>{sq?"Lexoje me llogari":"Read it with an account"}</h2><p>{sq?"Problema dhe zgjidhja e saj hapen vetëm për anëtarët. Llogaria është falas.":"The problem and its solution are open to members only. An account is free."}</p><div className="route-actions"><Link to="/login" state={loginIntent("/weekly")} className="route-button">{sq?"Hyr për ta lexuar":"Log in to read it"}</Link><Link to="/signup" state={loginIntent("/weekly")} className="route-button route-button--line">{sq?"Krijo llogari":"Create an account"}</Link></div></section>}
+     {currentUser&&challenge.status==="open"&&<section className="weekly-section"><h2>{sq?"Zgjidhja jote":"Your solution"}</h2><p>{sq?"Një zgjidhje për çdo nxënës. Çdo zgjidhje vlerësohet nga 0 deri në 10 pikë.":"One solution per student. Each is scored from 0 to 10 points."}</p>
+      <form className="route-form" onSubmit={send}><textarea aria-label={sq?"Zgjidhja jote":"Your solution"} required={!files.length} rows={9} maxLength={20000} value={answer} onChange={e=>setAnswer(e.target.value)} placeholder={sq?"Shpjego si arrite te përgjigjja":"Explain how you reached the answer"}/>{challenge.accepts_files&&<AnswerFiles files={files} onChange={setFiles} disabled={sending} sq={sq}/>}<div className="route-actions"><button className="route-button" type="submit" disabled={sending}>{sending?(sq?"Duke dërguar…":"Sending…"):(sq?"Dërgo zgjidhjen":"Submit solution")}</button></div></form>
      </section>}
      {challenge.status==="closed"&&<p role="status">{sq?'Dërgimet janë mbyllur. Rezultatet presin përfundimin e vlerësimit.':'Submissions are closed. Results await completion of grading.'}</p>}
-     {challenge.status==="published"&&<section className="weekly-section"><h2>{sq?"Zgjidhja zyrtare":"Official solution"}</h2><div className="weekly-text"><MathRenderer text={challenge.official_solution}/></div><WeeklyFigures pictures={challenge.solution_pictures} sq={sq}/></section>}
+     {currentUser&&challenge.status==="published"&&<section className="weekly-section"><h2>{sq?"Zgjidhja zyrtare":"Official solution"}</h2><div className="weekly-text"><MathRenderer text={challenge.official_solution}/></div><WeeklyFigures pictures={challenge.solution_pictures} sq={sq}/></section>}
     </>}
     <PastWeek rankings={rankings} current={challenge} lang={lang}/>
     {notice&&<p className="weekly-notice" role="status">{notice}</p>}
