@@ -1,4 +1,4 @@
-"""Guest previews and private student registration information."""
+"""What guests may see and private student registration information."""
 import itertools
 import unittest
 from datetime import datetime, timedelta
@@ -34,7 +34,7 @@ class GuestOnboardingTests(unittest.TestCase):
     def headers(self, user):
         return {"Authorization": "Bearer " + create_jwt(user.id, self.db)}
 
-    def test_guest_sees_statement_but_not_future_week_or_forum(self):
+    def test_guest_sees_only_titles_of_public_problems(self):
         author = self.member()
         public = Problem(title="Public statement", description="Read $x^2$", subject="Mathematics", author_id=author.id)
         future = Problem(title="HIDDEN_FUTURE", description="HIDDEN_SECRET", subject="Mathematics", author_id=author.id)
@@ -47,16 +47,19 @@ class GuestOnboardingTests(unittest.TestCase):
             closes_at=datetime.utcnow()+timedelta(days=14), official_solution="NEVER_PUBLIC",
             status="scheduled", problem_id=future.id, created_by=author.id))
         self.db.commit()
-        r = self.client.get(f"/auth/problems/public/{public.id}")
-        self.assertEqual(r.status_code, 200, r.text)
-        self.assertEqual(r.json()["description"], "Read $x^2$")
-        for field in ("author_id", "author", "comments", "official_solution"):
-            self.assertNotIn(field, r.json())
-        self.assertEqual(self.client.get(f"/auth/problems/public/{future.id}").status_code,404)
-        self.assertEqual(self.client.get(f"/auth/problems/public/{forum_problem.id}").status_code,404)
-        # The guest endpoint cannot be used as a substitute for member actions.
-        self.assertIn(self.client.get(f"/auth/problems/id/{public.id}").status_code,(401,403))
-        self.assertEqual(self.client.get("/auth/problems/public/999999").status_code,404)
+        for path in ("/auth/problems/?limit=100", "/auth/problems/by-subject/mathematics?limit=50"):
+            for headers in ({}, {"Authorization": "Bearer not-a-real-token"}):
+                listed = self.client.get(path, headers=headers)
+                self.assertEqual(listed.status_code, 200, listed.text)
+                row = next(p for p in listed.json()["problems"] if p["id"] == public.id)
+                self.assertEqual(row["title"], "Public statement")
+                self.assertFalse({"description", "author", "author_id"} & set(row))
+                for hidden in ("Read $x^2$", author.username, "HIDDEN", "FORUM_ONLY"):
+                    self.assertNotIn(hidden, listed.text)
+            member = self.client.get(path, headers=self.headers(author)).json()["problems"]
+            self.assertEqual(next(p for p in member if p["id"] == public.id)["description"], "Read $x^2$")
+        self.assertEqual(self.client.get(f"/auth/problems/public/{public.id}").status_code, 404)
+        self.assertIn(self.client.get(f"/auth/problems/id/{public.id}").status_code, (401, 403))
 
     def test_private_school_data_registration_edits_and_erasure(self):
         n=next(ids)

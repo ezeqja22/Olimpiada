@@ -3,31 +3,42 @@ import { loadEnv } from "vite";
 import react from "@vitejs/plugin-react";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { PAGES, pageHead, renderHead } from "./src/seo.mjs";
+import { PAGES, olympiadHead, pageHead, renderHead } from "./src/seo.mjs";
 
-/** Writes one HTML file for each public page, so its title and description arrive before the app starts. */
-const publicPages = () => ({
+/**
+ * Writes one HTML file for each public page, so its title and description arrive before the app starts.
+ * An olympiad added after the build still works: the app sets its title until the next build.
+ */
+const publicPages = (api) => ({
   name: "public-pages",
   apply: "build",
-  writeBundle({ dir }) {
+  async writeBundle({ dir }) {
     const html = readFileSync(join(dir, "index.html"), "utf8");
-    for (const path of Object.keys(PAGES)) {
-      const file = join(dir, path, "index.html");
+    const write = (head) => {
+      const file = join(dir, head.path, "index.html");
       mkdirSync(dirname(file), { recursive: true });
-      writeFileSync(file, renderHead(html, pageHead(path)));
+      writeFileSync(file, renderHead(html, head));
+    };
+    Object.keys(PAGES).forEach((path) => write(pageHead(path)));
+    if (!api) return;
+    try {
+      const response = await fetch(`${api}/public/olympiads`, { signal: AbortSignal.timeout(10000) });
+      if (!response.ok) throw new Error(`backend answered ${response.status}`);
+      (await response.json()).filter((guide) => /^[a-z0-9-]+$/.test(guide.slug)).forEach((guide) => write(olympiadHead(guide)));
+    } catch (error) {
+      console.warn(`Olympiad pages keep the general title: ${error.message}`);
     }
   },
 });
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), "REACT_APP_");
+  const api = env.REACT_APP_API_URL || process.env.REACT_APP_API_URL || "";
 
   return {
-    plugins: [react(), publicPages()],
+    plugins: [react(), publicPages(api)],
     define: {
-      "process.env.REACT_APP_API_URL": JSON.stringify(
-        env.REACT_APP_API_URL || process.env.REACT_APP_API_URL || "",
-      ),
+      "process.env.REACT_APP_API_URL": JSON.stringify(api),
     },
     test: {
       globals: true,

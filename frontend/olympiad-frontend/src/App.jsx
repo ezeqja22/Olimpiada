@@ -55,7 +55,6 @@ const FamilyPage = lazy(() => import("./FamilyPage"));
 const ProgressPage = lazy(() => import("./ProgressPage"));
 const ParentInvitation = lazy(() => import("./ParentInvitation"));
 const ProblemDetail = lazy(() => import("./ProblemDetail"));
-const PublicProblem = lazy(() => import("./PublicProblem"));
 const UserProfile = lazy(() => import("./UserProfile"));
 const PublicUserProfile = lazy(() => import("./PublicUserProfile"));
 const EmailVerification = lazy(() => import("./EmailVerification"));
@@ -82,7 +81,6 @@ const SupportPage = lazy(() => import("./HelpPages").then(m => ({default:m.Suppo
 const AdminFAQ = lazy(() => import("./AdminHelp").then(m => ({default:m.AdminFAQ})));
 const AdminSupport = lazy(() => import("./AdminHelp").then(m => ({default:m.AdminSupport})));
 
-function ProblemEntry(){const {currentUser}=useAuth();return currentUser?<ProblemDetail/>:<PublicProblem/>;}
 function ForumsEntry(){const {currentUser,authLoading}=useAuth();return authLoading?null:currentUser?<Forums/>:<PublicForums/>;}
 /** Visitors read how Learning works. A link to one of its tabs still asks them to log in first. */
 function LearningEntry(){const {currentUser,authLoading}=useAuth(),{search}=useLocation();return !currentUser&&!authLoading&&!search?<LearningIntro/>:<ProtectedRoute><AcademicLearning/></ProtectedRoute>;}
@@ -164,7 +162,7 @@ function App() {
               <Route
                 path="/problem/:id"
                 element={
-                  <OpenRoute><ProblemEntry /></OpenRoute>
+                  <ProtectedRoute><ProblemDetail /></ProtectedRoute>
                 }
               />
               <Route

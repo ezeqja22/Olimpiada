@@ -28,30 +28,11 @@ export const PAGES = {
   "/subject/computer-science": problemsOf("informatikë", "Computer science", "informatike"),
 };
 
-const SUBJECTS = { Mathematics: "Matematikë", Physics: "Fizikë", Chemistry: "Kimi", Biology: "Biologji", "Computer Science": "Informatikë" };
-const SYMBOLS = { geq: "≥", ge: "≥", leq: "≤", le: "≤", neq: "≠", ne: "≠", times: "×", cdot: "·", to: "→", rightarrow: "→", in: "∈", infty: "∞", pi: "π", alpha: "α", beta: "β", gamma: "γ", angle: "∠", triangle: "△", ldots: "…", dots: "…", cdots: "…", circ: "°", pm: "±", sqrt: "√", sum: "∑" };
-
 export const withSite = title => (title.includes("Olimpiada") ? title : `${title} · Olimpiada`);
 const cleanPath = pathname => pathname.replace(/\/+$/, "") || "/";
 
-const group = part => (/^\\?[\p{L}\d]*$/u.test(part) ? `{${part}}` : `(${part})`);
-
-/** Formulas written in LaTeX, as plain text a search result can show. */
-export function plainText(value) {
-  return String(value || "")
-    .replace(/\\(?:mathbb|mathrm|mathbf|text|textbf|operatorname|overline)\s*\{([^{}]*)\}/g, "{$1}") // The braces keep the next command apart.
-    .replace(/([_^])\s*\{([^{}]*)\}/g, (_, mark, part) => mark + group(part).replace(/[{}]/g, ""))
-    .replace(/\\[dt]?frac\s*\{([^{}]*)\}\s*\{([^{}]*)\}/g, (_, top, bottom) => `${group(top)}/${group(bottom)}`)
-    .replace(/\\(?:begin|end)\s*\{[^{}]*\}/g, " ")
-    .replace(/\\([a-zA-Z]+)/g, (_, name) => SYMBOLS[name] ?? (/^(?:left|right|quad|qquad|displaystyle)$/.test(name) ? " " : name))
-    .replace(/\\[,;:! \\]/g, " ")
-    .replace(/[$\\{}]/g, "")
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
 export function shorten(value, max = 155) {
-  const text = plainText(value);
+  const text = String(value || "").replace(/\s+/g, " ").trim();
   if (text.length <= max) return text;
   const cut = text.slice(0, max - 1);
   const end = text[max - 1] === " " ? cut.length : Math.max(cut.lastIndexOf(" "), max / 2);
@@ -63,25 +44,15 @@ export function pageHead(pathname, lang = "sq") {
   return page && { path, title: withSite(page.title[lang === "en" ? 1 : 0]), description: page.description };
 }
 
-/** Never add the author here: many members are minors. */
-export function problemHead(problem) {
-  const about = [SUBJECTS[problem.subject], problem.year].filter(Boolean).join(" ");
-  return {
-    path: `/problem/${problem.id}`,
-    title: withSite([shorten(problem.title, 60), about].filter(Boolean).join(", ")),
-    description: shorten(problem.description) || "Problem olimpiade për nxënësit shqiptarë.",
-  };
-}
-
 export function olympiadHead(guide) {
   const name = guide.acronym && !guide.name.includes(guide.acronym) && !guide.acronym.startsWith("OK ") ? `${guide.name} (${guide.acronym})` : guide.name;
   return { path: `/olympiads/${guide.slug}`, title: `${name} · Olimpiada`, description: shorten(guide.importance) };
 }
 
-/** Pages Google may list. Everything else is private, a form, or does not exist. */
+/** Pages Google may list. Everything else is for members (problems too), a form, or does not exist. */
 export const isListed = pathname => {
   const path = cleanPath(pathname);
-  return path === "/" || Object.hasOwn(PAGES, path) || /^\/problem\/\d+$/.test(path) || /^\/olympiads\/[a-z0-9-]+$/.test(path);
+  return path === "/" || Object.hasOwn(PAGES, path) || /^\/olympiads\/[a-z0-9-]+$/.test(path);
 };
 
 const escapeHtml = value => String(value).replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
@@ -104,16 +75,14 @@ export function renderHead(html, head) {
   if (head.path === "/homepage") {
     tags.push(`<script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", "@type": "WebSite", name: "Olimpiada", url: `${SITE}/` })}</script>`);
   }
-  // Functions as replacements, because a problem's text may contain "$&".
+  // Functions as replacements, because an olympiad's text may contain "$&".
   return html
     .replace(/<meta\s+name="description"[^>]*>\s*/, "")
     .replace(/<title>[^<]*<\/title>/, () => `<title>${title}</title>\n    ${tags.join("\n    ")}`);
 }
 
-export const markMissing = html => html.replace("</head>", '  <meta name="robots" content="noindex" />\n  </head>');
-
-export function sitemapXml(entries) {
-  const urls = entries.map(({ path, updated }) =>
-    `  <url><loc>${escapeHtml(SITE + path)}</loc>${/^\d{4}-\d{2}-\d{2}/.test(updated || "") ? `<lastmod>${updated.slice(0, 10)}</lastmod>` : ""}</url>`);
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join("\n")}\n</urlset>\n`;
-}
+export const sitemapXml = paths => `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${paths.map(path => `  <url><loc>${escapeHtml(SITE + path)}</loc></url>`).join("\n")}
+</urlset>
+`;

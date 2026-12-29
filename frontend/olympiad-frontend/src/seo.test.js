@@ -1,79 +1,40 @@
-import { PAGES, isListed, olympiadHead, pageHead, plainText, problemHead, renderHead, shorten, sitemapXml } from "./seo.mjs";
-import page from "../api/page.mjs";
+import { PAGES, isListed, olympiadHead, pageHead, renderHead, shorten } from "./seo.mjs";
 import sitemap from "../api/sitemap.mjs";
 
-vi.mock("node:fs/promises", async (original) => {
-  const readFile = async () => '<head><meta\n name="description"\n content="old" /><title>Olimpiada</title></head>';
-  return { ...(await original()), default: { readFile }, readFile };
-});
-
-const response = () => {
-  const res = { headers: {}, setHeader: (name, value) => { res.headers[name] = value; } };
-  res.status = (code) => { res.code = code; return res; };
-  res.send = (body) => { res.body = body; return res; };
-  return res;
-};
-const answer = (status, data) => ({ ok: status === 200, status, json: async () => data });
-const problem = { id: 5, title: "Teori numri", description: 'Gjeni $\\frac{a}{b} \\geq 2$ "<b>" $&', subject: "Mathematics", year: 2024, author: { username: "secret_member" }, updated_at: "2026-12-29T12:12:21.435092" };
-
 afterEach(() => vi.unstubAllGlobals());
+const guide = { slug: "imo", name: "Olimpiada Ndërkombëtare e Matematikës", acronym: "IMO", importance: 'Gara "më" <e madhe> $& në botë' };
 
-test("formulas become readable text and long text ends at a word", () => {
-  expect(plainText("$f:\\mathbb{N}\\rightarrow\\mathbb{N}$, $\\frac{1}{1-x}$")).toBe("f:N→N, 1/(1-x)");
-  expect(plainText("$a_{n+2}=\\frac{a_{n+1}^2}{a_{n}}$")).toBe("a_(n+2)=(a_(n+1)^2)/(a_n)");
-  expect(shorten("një dy tre katër", 11)).toBe("një dy tre…");
-});
-
-test("every public page has its own title and description", () => {
+test("every public page has its own title and a description that fits in a search result", () => {
   const heads = Object.keys(PAGES).map((path) => pageHead(path));
   expect(new Set(heads.map((head) => head.title)).size).toBe(heads.length);
   heads.forEach((head) => expect(head.description.length).toBeLessThanOrEqual(160));
   expect(pageHead("/feed/", "en").title).toContain("olympiad problems");
+  expect(shorten("një dy tre katër", 11)).toBe("një dy tre…");
 });
 
-test("private, form and unknown pages are not listed", () => {
-  ["/", "/feed", "/problem/12", "/olympiads/imo"].forEach((path) => expect(isListed(path)).toBe(true));
-  ["/login", "/user/someone", "/forum/3", "/progress/4", "/admin", "/nonsense", "/constructor"].forEach((path) => expect(isListed(path)).toBe(false));
+test("problems, private pages, forms and unknown pages are not listed", () => {
+  ["/", "/feed", "/olympiads/imo"].forEach((path) => expect(isListed(path)).toBe(true));
+  ["/problem/12", "/login", "/user/someone", "/forum/3", "/progress/4", "/admin", "/nonsense", "/constructor"].forEach((path) => expect(isListed(path)).toBe(false));
 });
 
-test("a problem's page carries its escaped text and never its author", () => {
-  const html = renderHead("<title>x</title>", problemHead(problem));
-  expect(html).toContain("<title>Teori numri, Matematikë 2024 · Olimpiada</title>");
-  expect(html).toContain("a/b ≥ 2 &quot;&lt;b&gt;&quot; &amp;");
-  expect(html).not.toContain("secret_member");
+test("an olympiad's page carries its escaped text and its short name once", () => {
+  const html = renderHead('<head><meta\n name="description"\n content="old" /><title>x</title></head>', olympiadHead(guide));
+  expect(html).toContain("<title>Olimpiada Ndërkombëtare e Matematikës (IMO) · Olimpiada</title>");
+  expect(html).toContain("&quot;më&quot; &lt;e madhe&gt; $&amp; në botë");
+  expect(html).toContain('rel="canonical" href="https://science-pioneers.vercel.app/olympiads/imo"');
+  expect(html).not.toContain("old");
+  expect(olympiadHead({ ...guide, name: "Olimpiada COGITO", acronym: "COGITO" }).title).toBe("Olimpiada COGITO · Olimpiada");
 });
 
-test("an olympiad's title shows its short name once", () => {
-  expect(olympiadHead({ slug: "imo", name: "Olimpiada Ndërkombëtare e Matematikës", acronym: "IMO", importance: "" }).title).toBe("Olimpiada Ndërkombëtare e Matematikës (IMO) · Olimpiada");
-  expect(olympiadHead({ slug: "cogito", name: "Olimpiada COGITO", acronym: "COGITO", importance: "" }).title).toBe("Olimpiada COGITO · Olimpiada");
-});
-
-test("the page function answers found, missing and backend trouble", async () => {
-  const open = async (reply) => { vi.stubGlobal("fetch", vi.fn(reply)); const res = response(); await page({ query: { kind: "problem", id: "5" } }, res); return res; };
-  const found = await open(async () => answer(200, problem));
-  expect(found.code).toBe(200);
-  expect(found.body).toContain('rel="canonical" href="https://science-pioneers.vercel.app/problem/5"');
-  expect(found.body).not.toContain("old");
-  const missing = await open(async () => answer(404));
-  expect(missing.code).toBe(404);
-  expect(missing.body).toContain("noindex");
-  const down = await open(async () => { throw new Error("down"); });
-  expect(down.code).toBe(200);
-  expect(down.body).not.toContain("noindex");
-  expect(down.headers["Cache-Control"]).toBe("no-store");
-});
-
-test("the sitemap reads every page of problems and is never cut short", async () => {
-  vi.stubGlobal("fetch", vi.fn(async (url) => answer(200, url.includes("olympiads") ? [{ slug: "imo" }]
-    : { total_pages: 2, problems: [{ ...problem, id: url.endsWith("page=2") ? 6 : 5 }] })));
-  const res = response();
-  await sitemap({}, res);
-  ["/homepage", "/olympiads/imo", "/problem/5", "/problem/6"].forEach((path) => expect(res.body).toContain(path + "</loc>"));
-  expect(res.body).toContain("<lastmod>2026-12-29</lastmod>");
-  expect(res.body).not.toContain("secret_member");
-  vi.stubGlobal("fetch", vi.fn(async () => answer(500)));
-  const failed = response();
-  await sitemap({}, failed);
-  expect(failed.code).toBe(503);
-  expect(sitemapXml([{ path: "/feed" }])).not.toContain("lastmod");
+test("the sitemap lists public pages and olympiads, and fails rather than being cut short", async () => {
+  const open = async (reply) => {
+    vi.stubGlobal("fetch", vi.fn(async () => reply));
+    const res = { setHeader() {}, status(code) { this.code = code; return this; }, send(body) { this.body = body; return this; } };
+    await sitemap({}, res);
+    return res;
+  };
+  const found = await open({ ok: true, json: async () => [guide] });
+  ["/homepage", "/subject/physics", "/olympiads/imo"].forEach((path) => expect(found.body).toContain(path + "</loc>"));
+  expect(found.body).not.toContain("/problem/");
+  expect((await open({ ok: false, status: 500 })).code).toBe(503);
 });
