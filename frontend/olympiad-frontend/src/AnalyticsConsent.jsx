@@ -1,22 +1,25 @@
-import React,{useEffect,useState} from "react";
+import React, { useEffect } from "react";
 import axios from "axios";
-const API=process.env.REACT_APP_API_URL||"http://127.0.0.1:8000";
-export default function AnalyticsConsent(){
- const [id,setId]=useState("");
- const [choice,setChoice]=useState(localStorage.getItem("olimpiada_analytics_consent"));
- useEffect(()=>{axios.get(API+"/site-info").then(r=>{if(/^G-[A-Z0-9]+$/.test(r.data.ga4_measurement_id||""))setId(r.data.ga4_measurement_id);}).catch(()=>{});},[]);
- useEffect(()=>{if(!id||choice!=="granted")return;
-  const script=document.createElement("script");
-  script.async=true;script.src="https://www.googletagmanager.com/gtag/js?id="+encodeURIComponent(id);
-  document.head.appendChild(script);
-  window.dataLayer=window.dataLayer||[];
-  window.gtag=function(){window.dataLayer.push(arguments);};
-  window.gtag("js",new Date());
-  window.gtag("config",id,{anonymize_ip:true});
-  return()=>{script.remove();};
- },[id,choice]);
- if(!id||choice)return null;
- return <aside role="region" aria-label="Preferencat analitike" style={{position:"fixed",bottom:12,left:12,right:12,zIndex:9999,maxWidth:620,padding:18,borderRadius:14,background:"#fff",boxShadow:"0 6px 38px #0002",border:"1px solid #d9e3df"}}>
-  <strong>Preferencat e privatësisë</strong><p>Me lejen tënde përdorim Google Analytics 4 për të përmirësuar përvojën. Nuk aktivizohet pa pëlqimin tënd.</p>
-  <div style={{display:"flex",gap:12}}>{[["granted","Pranoj"],["denied","Refuzoj"]].map(([value,label])=><button type="button" key={value} onClick={()=>{localStorage.setItem("olimpiada_analytics_consent",value);setChoice(value);}} style={{padding:"10px 16px",cursor:"pointer"}}>{label}</button>)}</div></aside>;
+import { useLocation } from "react-router-dom";
+import { chooseAnalytics, countVisit, setAnalyticsId, useAnalytics } from "./analytics";
+import { API } from "./catalogue";
+import { useLanguage } from "./context/LanguageContext";
+
+/** Asks before any visit is counted, and counts pages only after a yes. The footer opens the question again. */
+export default function AnalyticsConsent() {
+  const { id, choice, asking } = useAnalytics();
+  const { lang } = useLanguage(), sq = lang === "sq";
+  const { pathname, search } = useLocation();
+  useEffect(() => { axios.get(`${API}/site-info`).then(({ data }) => setAnalyticsId(data.ga4_measurement_id)).catch(() => {}); }, []);
+  useEffect(() => { if (id && choice === "granted") countVisit(id, { pathname, search }); }, [id, choice, pathname]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!id || (choice && !asking)) return null;
+  return <aside className="analytics-choice" role="region" aria-labelledby="analytics-choice-title">
+    <h2 id="analytics-choice-title">{sq ? "Të numërojmë vizitën tënde?" : "May we count your visit?"}</h2>
+    <p>{sq ? "Me lejen tënde, Google Analytics vendos cookies dhe na tregon cilat faqe hapen, nga cili vend dhe me çfarë pajisjeje. Emrin, emailin dhe fjalët që kërkon nuk ia dërgojmë. Faqja punon njësoj edhe nëse refuzon."
+      : "If you agree, Google Analytics sets cookies and shows us which pages are opened, from which country and on what kind of device. We do not send it your name, email or searches. The site works the same if you refuse."}</p>
+    <div>
+      <button type="button" className="route-button" onClick={() => chooseAnalytics("granted")}>{sq ? "Pranoj" : "Accept"}</button>
+      <button type="button" className="route-button" onClick={() => chooseAnalytics("denied")}>{sq ? "Refuzoj" : "Refuse"}</button>
+    </div>
+  </aside>;
 }

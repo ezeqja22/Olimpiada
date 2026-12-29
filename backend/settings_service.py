@@ -1,3 +1,4 @@
+import re
 from datetime import datetime
 from typing import Any, Dict, List, Optional
 
@@ -55,7 +56,7 @@ MANAGED_SETTINGS = {
         "reports_enabled": ("boolean", "true"),
     },
     "integration": {
-        "google_analytics_id": ("text", ""),
+        "google_analytics_id": ("analytics_id", ""),
     },
 }
 SETTING_RULES = {key: rule for group in MANAGED_SETTINGS.values() for key, rule in group.items()}
@@ -79,6 +80,10 @@ def clean_setting(key: str, value: Any) -> str:
         low, high = limits[0]
         if not (text.isascii() and text.isdigit()) or not low <= int(text) <= high:
             raise ValueError(f"{key} must be a whole number between {low} and {high}")
+    if kind == "analytics_id":
+        text = text.upper()
+        if text and not re.fullmatch(r"G-[A-Z0-9]{4,20}", text):
+            raise ValueError("The Google Analytics ID starts with G-, such as G-AB12CD34EF")
     if len(text) > MAX_SETTING_LENGTH:
         raise ValueError(f"{key} is too long")
     return text

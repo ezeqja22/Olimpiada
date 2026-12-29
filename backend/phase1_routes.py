@@ -1,5 +1,6 @@
 """Account access, learning catalogue, tutoring and admin finance API."""
 from datetime import datetime
+from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 import jwt
@@ -187,7 +188,7 @@ def revoke_session(credentials: HTTPAuthorizationCredentials = Depends(HTTPBeare
 
 
 @router.get("/access/admin/ga4")
-def admin_ga4(user: User = Depends(get_current_user)):
+def admin_ga4(range: Literal["1d", "7d", "30d", "90d", "1y"] = "7d", user: User = Depends(get_current_user)):
     require_staff(user)
     from ga4_service import get_ga4_summary
-    return get_ga4_summary()
+    return get_ga4_summary(range)
