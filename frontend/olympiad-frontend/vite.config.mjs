@@ -3,7 +3,7 @@ import { loadEnv } from "vite";
 import react from "@vitejs/plugin-react";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { PAGES, olympiadHead, pageHead, renderHead } from "./src/seo.mjs";
+import { PAGES, SITE, olympiadHead, pageHead, renderHead } from "./src/seo.mjs";
 
 /**
  * Writes one HTML file for each public page, so its title and description arrive before the app starts.
@@ -20,6 +20,7 @@ const publicPages = (api) => ({
       writeFileSync(file, renderHead(html, head));
     };
     Object.keys(PAGES).forEach((path) => write(pageHead(path)));
+    writeFileSync(join(dir, "robots.txt"), `User-agent: *\nDisallow:\n\nSitemap: ${SITE}/sitemap.xml\n`);
     if (!api) return;
     try {
       const response = await fetch(`${api}/public/olympiads`, { signal: AbortSignal.timeout(10000) });

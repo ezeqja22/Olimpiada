@@ -1,7 +1,7 @@
 // What Google and link previews are told about each public page.
 // Shared by the site, the build (vite.config.mjs) and the Vercel functions in api/.
 
-/** Change this when the site gets its own domain. */
+/** The only place to change when the site gets its own domain: sitemap, robots.txt and page addresses follow. */
 export const SITE = "https://science-pioneers.vercel.app";
 
 const problemsOf = (sq, en, more) => ({
