@@ -73,3 +73,5 @@ def revoke_sessions(user_id, db, keep_session_id=None):
     if keep_session_id:
         query = query.filter(UserSession.id != keep_session_id)
     query.update({"revoked_at": datetime.utcnow()}, synchronize_session=False)
+    from forum_live import after_commit, drop_user
+    after_commit(db, drop_user, user_id)

@@ -120,8 +120,12 @@ def cleanup_unverified_accounts(db, older_than=timedelta(hours=24)):
 def delete_problem_rows(problem, db):
     """Delete a problem with everything attached to it. Caller commits."""
     # Forum threads that only announce this problem go with it, including their replies.
-    messages = [row.id for row in db.query(ForumMessage.id).filter(ForumMessage.problem_id == problem.id)]
+    from forum_live import after_commit, publish
+    rows = db.query(ForumMessage.id, ForumMessage.forum_id).filter(ForumMessage.problem_id == problem.id).all()
+    messages = [row.id for row in rows]
     if messages:
+        for row in rows:
+            after_commit(db, publish, row.forum_id, "deleted", id=row.id)
         db.query(ForumReply).filter(ForumReply.parent_message_id.in_(messages)).delete(synchronize_session=False)
         db.query(ForumMessage).filter(ForumMessage.id.in_(messages)).delete(synchronize_session=False)
     db.query(Comment).filter(Comment.problem_id == problem.id).update(

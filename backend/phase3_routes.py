@@ -314,7 +314,10 @@ def create_meeting(data:MeetData,user:User=Depends(get_verified_user),db:Session
             enqueue_notice(db,recipient,"forum_meeting",
                            {"name":recipient.username,"forum_name":forum.title,
                             "title":data.title,"link":"/forum/"+str(forum.id)})
-    db.commit();return {"message_id":message.id}
+    db.commit()
+    from forum_live import publish_message
+    publish_message(message)
+    return {"message_id":message.id}
 
 def authorize_course_grading(user,item,db):
     from learning import classroom_owner, require_teacher, is_admin

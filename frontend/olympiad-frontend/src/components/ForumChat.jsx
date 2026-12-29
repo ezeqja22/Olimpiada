@@ -12,6 +12,7 @@ import ReportModal from "../ReportModal";
 import { clock, dateTime, shortDate, utcMillis } from "../dates";
 import { forumRequest } from "../forums";
 import { useForumActions, useRepeated, useText } from "../hooks/useForum";
+import { applyChatEvent } from "../hooks/useForumLive";
 import { getDisplayName } from "../utils";
 import "../MathEditor.css";
 
@@ -37,15 +38,39 @@ function useReplyCounts(forumId, messages) {
 const sameDay = (a, b) => a.toDateString() === b.toDateString();
 const FIVE_MINUTES = 5 * 60 * 1000;
 
-/** The conversation: messages as bubbles, the reader's own on the right, and the writing box. */
-export default function ForumChat({ forumId, forumTitle, takesPart, canType, lastSeen, can, currentUser, onJoin, onMessages, onProblemAdded }) {
+const TYPING_SHOWN = 6000;  // the writer's page repeats the sign every 3 seconds
+
+/** Names of those who write now, from live events. Each name goes by itself if no new sign comes. */
+function useTyping(ownId) {
+  const [typing, setTyping] = useState([]);
+  const timers = useRef({});
+  useEffect(() => () => Object.values(timers.current).forEach(clearTimeout), []);
+  const stop = (id) => {
+    clearTimeout(timers.current[id]);
+    setTyping((current) => (current.some((user) => user.user_id === id) ? current.filter((user) => user.user_id !== id) : current));
+  };
+  const note = ({ user_id, username, active }) => {
+    if (user_id === ownId) return;
+    if (!active) { stop(user_id); return; }
+    clearTimeout(timers.current[user_id]);
+    timers.current[user_id] = setTimeout(() => stop(user_id), TYPING_SHOWN);
+    setTyping((current) => (current.some((user) => user.user_id === user_id) ? current : [...current, { user_id, username }]));
+  };
+  return { typing, setTyping, note, stop };
+}
+
+/**
+ * The conversation: messages as bubbles, the reader's own on the right, and the writing box.
+ * `live` is the connection from useForumLive. Its events arrive through `feed`, which this component fills.
+ */
+export default function ForumChat({ forumId, forumTitle, takesPart, canType, lastSeen, can, currentUser, live, feed, onJoin, onMessages, onProblemAdded }) {
   const { lang, t } = useText();
   const { showToast } = useToast();
   const { confirm } = useConfirm();
   const attempt = useForumActions();
   const [messages, setMessages] = useState(null);
   const [failed, setFailed] = useState(false);
-  const [typing, setTyping] = useState([]);
+  const { typing, setTyping, note, stop } = useTyping(currentUser?.id);
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
   const [dialog, setDialog] = useState(null);
@@ -56,18 +81,38 @@ export default function ForumChat({ forumId, forumTitle, takesPart, canType, las
   const atEnd = useRef(true), lastId = useRef(null), typingSince = useRef(0);
   const replies = useReplyCounts(forumId, messages);
 
+  // An answer may be older than an event that arrived while it was on its way, so those events are applied to it again.
+  const loading = useRef(0), meanwhile = useRef([]);
+  const apply = (event) => {
+    if (loading.current) meanwhile.current.push(event);
+    setMessages((current) => current && applyChatEvent(current, event));
+  };
   const load = async () => {
+    if (!loading.current++) meanwhile.current = [];
     try {
-      const rows = (await forumRequest("get", `/${forumId}/messages`)).reverse();
+      const rows = meanwhile.current.reduce(applyChatEvent, (await forumRequest("get", `/${forumId}/messages`)).reverse());
       // Unchanged answers keep the same list, so nothing on the page is drawn again.
       setMessages((current) => (JSON.stringify(current) === JSON.stringify(rows) ? current : rows));
       setFailed(false);
     } catch {
       setFailed(true);
+    } finally {
+      loading.current--;
     }
   };
-  useRepeated(load, 3);
-  useRepeated(() => forumRequest("get", `/${forumId}/typing`).then((data) => setTyping(data.typing_users || [])).catch(() => {}), 3, canType);
+  // With a live connection this only catches up: at once on every new connection, then rarely.
+  useRepeated(load, live.session ? 60 : 3, true, live.session);
+  feed.current = (event) => {
+    if (event.type === "typing") { note(event); return; }
+    if (event.type === "message") {
+      stop(event.message.author_id);
+      if (event.message.author_id === currentUser?.id) atEnd.current = true;
+      if (event.message.message_type === "problem") onProblemAdded();
+    }
+    apply(event);
+  };
+  useRepeated(() => forumRequest("get", `/${forumId}/typing`).then((data) => setTyping(data.typing_users || [])).catch(() => {}), 3, canType && !live.session);
+  useEffect(() => { setTyping([]); }, [live.session, setTyping]);
 
   const report = useRef(onMessages);
   report.current = onMessages;
@@ -115,17 +160,23 @@ export default function ForumChat({ forumId, forumTitle, takesPart, canType, las
   const tellTyping = (active) => {
     if (!canType || (active && Date.now() - typingSince.current < 3000) || (!active && !typingSince.current)) return;
     typingSince.current = active ? Date.now() : 0;
+    if (live.send({ type: "typing", active })) return;
     const form = new FormData();
     form.append("is_typing", String(active));
     forumRequest("post", `/${forumId}/typing`, form).catch(() => {});
   };
-  const post = (content, type = "text") => attempt(() => forumRequest("post", `/${forumId}/messages`, { content, message_type: type }), "Mesazhi nuk u dërgua. Teksti yt është ende këtu.", "The message was not sent. Your text is still here.");
+  const post = (content, type = "text") => attempt(async () => {
+    const message = await forumRequest("post", `/${forumId}/messages`, { content, message_type: type });
+    atEnd.current = true;
+    if (message?.id) apply({ type: "message", message });
+    else await load();
+  }, "Mesazhi nuk u dërgua. Teksti yt është ende këtu.", "The message was not sent. Your text is still here.");
   const send = async (event) => {
     event?.preventDefault();
     const content = draft.trim();
     if (!content || sending) return;
     setSending(true);
-    if (await post(content)) { setDraft(""); atEnd.current = true; tellTyping(false); await load(); }
+    if (await post(content)) { setDraft(""); tellTyping(false); }
     setSending(false);
     input.current?.focus();
   };
@@ -139,15 +190,15 @@ export default function ForumChat({ forumId, forumTitle, takesPart, canType, las
     form.append("file", picture);
     form.append("forum_id", forumId);
     let url;
-    if (await attempt(async () => { url = (await forumRequest("post", "/upload-image", form)).file_path; }, "Figura nuk u ngarkua.", "The picture could not be uploaded.") && await post(url, "image")) { atEnd.current = true; await load(); }
+    await attempt(async () => { url = (await forumRequest("post", "/upload-image", form)).file_path; }, "Figura nuk u ngarkua.", "The picture could not be uploaded.") && await post(url, "image");
     setSending(false);
   };
   const pin = async (message) => {
-    if (await attempt(() => forumRequest(message ? "post" : "delete", message ? `/${forumId}/messages/${message.id}/pin` : `/${forumId}/messages/unpin`), "Mesazhi i fiksuar nuk u ndryshua.", "The pinned message could not be changed.")) load();
+    if (await attempt(() => forumRequest(message ? "post" : "delete", message ? `/${forumId}/messages/${message.id}/pin` : `/${forumId}/messages/unpin`), "Mesazhi i fiksuar nuk u ndryshua.", "The pinned message could not be changed.")) apply({ type: "pinned", id: message?.id ?? null });
   };
   const remove = async (message) => {
     if (!await confirm({ title: t("Ta fshish mesazhin?", "Delete this message?"), message: t("Bashkë me të fshihen edhe përgjigjet.", "Its replies are deleted too."), confirmText: t("Fshi", "Delete"), cancelText: t("Anulo", "Cancel") })) return;
-    if (await attempt(() => forumRequest("delete", `/${forumId}/messages/${message.id}`), "Mesazhi nuk u fshi.", "The message could not be deleted.")) load();
+    if (await attempt(() => forumRequest("delete", `/${forumId}/messages/${message.id}`), "Mesazhi nuk u fshi.", "The message could not be deleted.")) apply({ type: "deleted", id: message.id });
   };
   const dayName = (date) => {
     const now = new Date(), yesterday = new Date(now);

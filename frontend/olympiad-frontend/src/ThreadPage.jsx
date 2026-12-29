@@ -6,6 +6,7 @@ import ForumMessage from "./components/ForumMessage";
 import { API, authHeaders } from "./catalogue";
 import { forumCan } from "./forums";
 import { useLanguage } from "./context/LanguageContext";
+import { applyChatEvent, useForumLive } from "./hooks/useForumLive";
 import "./Forums.css";
 
 /** One message of a forum with its replies. */
@@ -47,7 +48,22 @@ export default function ThreadPage() {
     justSent.current = false;
   }, [replies]);
 
-  const refresh = () => get(`${thread}/replies`).then(setReplies).catch(() => setError(t("Përgjigjet e reja nuk u ngarkuan.", "New replies could not be loaded.")));
+  // Only the newest question counts: an older answer may arrive later.
+  const asked = useRef(0);
+  const refresh = () => {
+    const turn = ++asked.current;
+    return get(`${thread}/replies`).then((rows) => { if (turn === asked.current) setReplies(rows); }).catch(() => setError(t("Përgjigjet e reja nuk u ngarkuan.", "New replies could not be loaded.")));
+  };
+  const { session } = useForumLive(forumId, {
+    onEvent: (event) => {
+      if (event.id !== Number(messageId)) return;
+      if (event.type === "replies") refresh();
+      else if (event.type === "deleted") setState("missing");
+      else setMessage((current) => current && applyChatEvent([current], event)[0]);
+    },
+    onAccess: (refused) => { if (refused) load(); },
+  });
+  useEffect(() => { if (session) refresh(); }, [session]); // eslint-disable-line react-hooks/exhaustive-deps
   const send = async (event) => {
     event?.preventDefault();
     if (!draft.trim() || sending) return;
