@@ -3,6 +3,7 @@ import axios from "axios";
 import { Link, useSearchParams } from "react-router-dom";
 import RoutePage from "./components/RoutePage";
 import MemberHeader from "./components/MemberHeader";
+import ActivityHeatmap from "./components/ActivityHeatmap";
 import ProfileDialog from "./components/ProfileDialog";
 import ImageViewer from "./components/ImageViewer";
 import ProblemCard from "./components/feed/ProblemCard";
@@ -111,6 +112,7 @@ export default function UserProfile() {
     </MemberHeader>
     <div className="route-wrap route-body">
       <EducationProfile key={user.id} user={user} onSaved={fields=>setProfile(old=>({...old,user:{...old.user,...fields}}))}/>
+      <ActivityHeatmap key={user.id} />
       <div className="profile-bar">
         <nav className="route-tabs" aria-label={t("Pjesët e profilit", "Profile sections")}>
           {tabs.map(([key, name, count]) => <Link key={key} to={key === "problems" ? "/profile" : `/profile?tab=${key}`} aria-current={tab === key ? "page" : undefined}>{name}<span>{count}</span></Link>)}

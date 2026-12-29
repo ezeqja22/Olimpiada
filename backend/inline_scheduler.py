@@ -11,6 +11,7 @@ import os
 from database import SessionLocal
 from phase2_service import run_weekly_transitions
 from phase3_jobs import send_due_learning_notices
+from parent_results import send_pending_parent_results
 
 logger = logging.getLogger(__name__)
 
@@ -24,7 +25,8 @@ def run_scheduled_cycle():
     with SessionLocal() as db:
         transitions = run_weekly_transitions(db)
         notifications = send_due_learning_notices(db)
-        return {"weekly": transitions, "learning_notices": notifications}
+        return {"weekly": transitions, "learning_notices": notifications,
+                "parent_results": send_pending_parent_results(db)}
 
 
 async def inline_scheduler_loop():
@@ -33,7 +35,7 @@ async def inline_scheduler_loop():
         await asyncio.sleep(60)
         try:
             result = await asyncio.to_thread(run_scheduled_cycle)
-            if result["weekly"]["opened"] or result["weekly"]["published"] or result["learning_notices"]:
+            if result["weekly"]["opened"] or result["weekly"]["published"] or result["learning_notices"] or result["parent_results"]:
                 logger.info("Scheduled work completed: %s", result)
         except asyncio.CancelledError:
             raise

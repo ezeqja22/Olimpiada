@@ -4,9 +4,9 @@ from database import engine
 
 with engine.connect() as conn:
     assert engine.url.host == "127.0.0.1" and engine.url.database == "learning_ci", "Disposable CI database only"
-    assert conn.execute(text("select version_num from alembic_version")).scalar_one() == "88f2713"
+    assert conn.execute(text("select version_num from alembic_version")).scalar_one() == "88f2714"
     inspector=inspect(conn)
-    tables={"learning_classrooms","learning_enrollments","learning_lessons","learning_calendar_events","learning_rate_buckets","course_files"}
+    tables={"learning_classrooms","learning_enrollments","learning_lessons","learning_calendar_events","learning_rate_buckets","course_files","parent_result_deliveries"}
     assert tables <= set(inspector.get_table_names())
     assert {"classroom_id","lesson_id"} <= {c["name"] for c in inspector.get_columns("course_items")}
     assert "editorial" in {c["name"] for c in inspector.get_columns("olympiad_guides")}
@@ -20,6 +20,7 @@ with engine.connect() as conn:
     assert "object_key" in {c["name"] for c in inspector.get_columns("library_files")}
     assert "student_click_count" in {c["name"] for c in inspector.get_columns("library_documents")}
     assert "from_file" in {c["name"] for c in inspector.get_columns("weekly_challenges")}
+    assert {"parent_link_id", "attempt_id", "graded_at", "next_attempt_at", "status"} <= {c["name"] for c in inspector.get_columns("parent_result_deliveries")}
     for name in tables | {"weekly_files"}:
         assert conn.execute(text("select relrowsecurity from pg_class where oid = to_regclass(:name)"),{"name":name}).scalar_one()
     print("Verified learning schema, migration head and RLS on disposable PostgreSQL")

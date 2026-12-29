@@ -77,7 +77,7 @@ def test_periodic_cleanup_dispatches_cycle_without_blocking_event_loop():
         worker.assert_awaited_once_with(main.run_cleanup_cycle)
 
 
-@pytest.mark.parametrize('failing_job', ['run_weekly_transitions', 'send_due_learning_notices'])
+@pytest.mark.parametrize('failing_job', ['run_weekly_transitions', 'send_due_learning_notices', 'send_pending_parent_results'])
 def test_scheduler_exception_rolls_back_and_releases_session(sessions, failing_job):
     import inline_scheduler
     factory, engine = sessions
@@ -90,7 +90,8 @@ def test_scheduler_exception_rolls_back_and_releases_session(sessions, failing_j
 
     with patch.object(inline_scheduler, 'SessionLocal', factory), \
          patch.object(inline_scheduler, 'run_weekly_transitions', return_value={'opened': 0, 'published': 0}), \
-         patch.object(inline_scheduler, 'send_due_learning_notices', return_value=0):
+         patch.object(inline_scheduler, 'send_due_learning_notices', return_value=0), \
+         patch.object(inline_scheduler, 'send_pending_parent_results', return_value=0):
         with patch.object(inline_scheduler, failing_job, side_effect=fail_after_write):
             with pytest.raises(RuntimeError, match='synthetic scheduler failure'):
                 inline_scheduler.run_scheduled_cycle()
@@ -98,7 +99,7 @@ def test_scheduler_exception_rolls_back_and_releases_session(sessions, failing_j
         with engine.connect() as connection:
             assert connection.execute(text('SELECT count(*) FROM scheduler_probe')).scalar() == 0
         assert inline_scheduler.run_scheduled_cycle() == {
-            'weekly': {'opened': 0, 'published': 0}, 'learning_notices': 0,
+            'weekly': {'opened': 0, 'published': 0}, 'learning_notices': 0, 'parent_results': 0,
         }
         assert engine.pool.checkedout() == 0
 

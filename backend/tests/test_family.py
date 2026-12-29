@@ -235,6 +235,11 @@ class FamilyTests(unittest.TestCase):
         seen = self.call("GET", path, first).json()
         self.assertEqual(set(states(seen)), {"Graded", "Waiting", "Late", "Open"})
         self.assertEqual((seen["viewer"], seen["average"], seen["weekly"]), ("teacher", 90, []))
+        activity_path = f"/experience/activity/{self.student.id}"
+        activity = self.call("GET", activity_path, first).json()
+        self.assertEqual({entry["title"] for day in activity["days"] for entry in day["activities"]},
+                         {"Graded", "Waiting"})
+        self.assertEqual(self.call("GET", activity_path, self.user("activity_stranger")).status_code, 404)
         self.assertEqual(self.call("GET", path, self.user("admin", "admin")).json()["average"], 70)
         for outsider in (self.user("stranger"), self.user("reviewer", "reviewer")):
             self.assertEqual(self.call("GET", path, outsider).status_code, 404)

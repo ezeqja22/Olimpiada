@@ -111,7 +111,7 @@ export default function FamilyPage() {
         <ol className="family-steps">
           <li>{asParent ? t("Fëmija shkruan emailin tënd.", "Your child enters your email.") : t("Shkruan emailin e prindit.", "You enter your parent's email.")}</li>
           <li>{asParent ? t("E pranon ftesën këtu ose nga emaili.", "You accept the invitation here or from the email.") : t("Prindi e pranon ftesën nga emaili, edhe pa llogari.", "Your parent accepts from the email, even without an account.")}</li>
-          <li>{asParent ? t("Shikon pikët e fëmijës dhe merr raporte.", "You see your child's scores and receive reports.") : t("Vetëm pastaj merr raporte. Me një llogari sheh edhe pikët e tua.", "Only then do they receive reports. With an account they also see your scores.")}</li>
+          <li>{asParent ? t("Shikon pikët e fëmijës dhe merr një email për çdo rezultat të publikuar të detyrave dhe testeve.", "You see your child's scores and receive an email for each published homework and test result.") : t("Vetëm pas pranimit prindi merr me email çdo rezultat të detyrave dhe testeve. Me një llogari sheh edhe progresin tënd.", "Only after accepting does your parent receive each homework and test result by email. With an account they can also see your progress.")}</li>
         </ol>
         {!asParent && <><p>{t("Je prind? Kërkoji fëmijës të të ftojë me emailin e llogarisë tënde.", "Are you a parent? Ask your child to invite you with the email of your account.")}</p>
         <Link className="route-link" to="/progress">{t("Shiko progresin tënd", "See your own progress")}</Link></>}

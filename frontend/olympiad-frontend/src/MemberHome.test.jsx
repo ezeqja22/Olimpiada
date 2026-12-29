@@ -15,6 +15,7 @@ const later = (hours) => new Date(Date.now() + hours * 3600000).toISOString();
 const empty = {
   "/learning/overview": { classrooms: [], invitations: [], events: [], can_teach: false },
   "/core/courses/items": [], "/experience/progress": { average: null, coursework: [], weekly: [] },
+  "/experience/activity": { today: "2026-12-29", start: "2026-11-16", end: "2027-01-03", year: 2026, years: [2026], active_days: 0, current_streak: 0, longest_streak: 0, subjects: [], topics: [], days: [] },
   "/core/weekly": { challenge: null }, "/core/weekly/rankings": { rankings: [] }, "/experience/parent/links": [],
   "/auth/problems/?page=1&limit=4": { problems: [] },
 };

@@ -346,19 +346,27 @@ def teacher_submissions(item_id:int,user:User=Depends(get_verified_user),db:Sess
              .order_by(CourseAttempt.submitted_at).all()]
 
 @router.post("/teacher/submissions/{attempt_id}/grade")
-def grade_submission(attempt_id:int,data:GradeData,user:User=Depends(get_verified_user),
+def grade_submission(attempt_id:int,data:GradeData,background:BackgroundTasks,user:User=Depends(get_verified_user),
                      db:Session=Depends(get_db)):
     a=db.query(CourseAttempt).filter_by(id=attempt_id).with_for_update().first()
     item=db.get(CourseItem,a.item_id) if a else None
     if not item or not a.submitted_at:
         raise HTTPException(404,"Submitted assignment not found")
     authorize_course_grading(user,item,db)
+    from parent_results import queue_parent_results, deliver_parent_results
+    # A retried save of the same result must not send identical emails.
+    if a.score == data.score and (a.feedback or "") == data.feedback and a.graded_at:
+        return {"attempt_id":a.id,"score":a.score}
     a.score=data.score;a.feedback=data.feedback;a.graded_at=datetime.utcnow()
+    queued = queue_parent_results(db, a)
     student=db.get(User,a.student_id)
     if student:enqueue_notice(db,student,"new_result",
                               {"name":student.username,"title":item.title,
-                               "result":f"{data.score}/100 — {data.feedback}","link":"/courses"})
-    db.commit();return {"attempt_id":a.id,"score":a.score}
+                               "result":f"{data.score}/100 — {data.feedback}","link":"/progress"})
+    db.commit()
+    if queued:
+        background.add_task(deliver_parent_results, db.get_bind(), queued)
+    return {"attempt_id":a.id,"score":a.score}
 
 @router.get("/teacher/courses")
 def teacher_course_list(user:User=Depends(get_verified_user),db:Session=Depends(get_db)):
