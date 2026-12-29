@@ -94,6 +94,8 @@ app.add_middleware(
 
 app.include_router(auth_router, prefix="/auth", tags=["auth"])
 app.include_router(admin_router, tags=["admin"])
+from forum_live import router as forum_live_router
+app.include_router(forum_live_router)
 from phase1_routes import router as phase1_router
 app.include_router(phase1_router)
 from phase2_routes import router as phase2_router

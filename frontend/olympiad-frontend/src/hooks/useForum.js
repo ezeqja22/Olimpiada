@@ -23,8 +23,8 @@ export function useForumActions() {
   };
 }
 
-/** Calls `task` now and then every `seconds`, but not while the browser tab is hidden. */
-export function useRepeated(task, seconds, enabled = true) {
+/** Calls `task` now and then every `seconds`, but not while the browser tab is hidden. A new `restart` begins again. */
+export function useRepeated(task, seconds, enabled = true, restart = 0) {
   const latest = useRef(task);
   latest.current = task;
   useEffect(() => {
@@ -32,5 +32,5 @@ export function useRepeated(task, seconds, enabled = true) {
     latest.current();
     const timer = setInterval(() => { if (!document.hidden) latest.current(); }, seconds * 1000);
     return () => clearInterval(timer);
-  }, [seconds, enabled]);
+  }, [seconds, enabled, restart]);
 }

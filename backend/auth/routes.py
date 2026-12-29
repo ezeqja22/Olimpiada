@@ -29,7 +29,7 @@ from auth.schemas import (
     CommentResponse, ThreadedCommentResponse, VoteCreate, VoteResponse,
     VoteStatusResponse, NotificationPreferencesCreate,
     NotificationPreferencesResponse, NotificationResponse,
-    ForumCreate, ForumPreview, ForumUpdate, Forum as ForumSchema, PublicUser,
+    ForumCreate, ForumUpdate, Forum as ForumSchema,
     ForumMembership as ForumMembershipSchema, ForumMessageCreate,
     ForumMessage as ForumMessageSchema, ForumInvitationCreate,
     ForumInvitation as ForumInvitationSchema,
@@ -40,6 +40,9 @@ from auth.schemas import (
 from auth.utils import hash_password, verify_password, create_jwt
 from database import get_db
 from email_service import email_service, public_site_url
+from forum_live import (
+    count_replies, drop_forum, enter_chat, forum_preview, leave_chat, online_members, publish, publish_message
+)
 from family_service import attach_new_account, deliver_first_invitations, prepare_invitation
 from learning import throttle
 from models import (
@@ -369,9 +372,7 @@ def add_chat_previews(forums: List[ForumSchema], user: User, db: Session) -> Lis
     ids = [forum.id for forum in forums]
     newest = db.query(func.max(ForumMessage.id)).filter(
         ForumMessage.forum_id.in_(ids)).group_by(ForumMessage.forum_id)
-    previews = {message.forum_id: ForumPreview(
-        author=message.author.username, message_type=message.message_type or "text", created_at=message.created_at,
-        text="" if message.message_type in ("image", "problem") else " ".join(message.content.split())[:140])
+    previews = {message.forum_id: forum_preview(message)
         for message in db.query(ForumMessage).options(selectinload(ForumMessage.author)).filter(
             ForumMessage.id.in_(newest.scalar_subquery()))}
     seen_until = func.coalesce(UserOnlineStatus.last_heartbeat, ForumMembership.joined_at)
@@ -395,8 +396,10 @@ def remove_forum(forum: Forum, actor: User, background: BackgroundTasks, db: Ses
     member_ids = [row.user_id for row in db.query(ForumMembership.user_id).filter(
         ForumMembership.forum_id == forum.id, ForumMembership.is_active.is_(True))]
     title, actor_name, actor_id = forum.title, actor.username, actor.id
+    forum_id = forum.id
     delete_forum_rows(forum, db)
     db.commit()
+    drop_forum(forum_id)
     for user_id in member_ids:
         if user_id != actor_id:
             notify_later(background, db, "send_forum_deleted_notification", user_id=user_id,
@@ -2158,6 +2161,8 @@ def send_message(
     forum.last_activity = datetime.utcnow()
     db.commit()
     db.refresh(db_message)
+    db_message.reply_count = 0
+    publish_message(db_message)
     return db_message
 
 @router.get("/forums/{forum_id}/messages", response_model=List[ForumMessageSchema])
@@ -2205,6 +2210,7 @@ def edit_message(
     message.is_edited = True
     message.edited_at = datetime.utcnow()
     db.commit()
+    publish(forum_id, "edited", id=message_id, content=new_content, edited_at=iso(message.edited_at))
     return {"message": "Message updated successfully"}
 
 # Forum Invitation Endpoints
@@ -2722,27 +2728,7 @@ def mark_user_online(
     if not membership:
         raise HTTPException(status_code=403, detail="Not a member of this forum")
     
-    # Update or create online status
-    online_status = db.query(UserOnlineStatus).filter(
-        UserOnlineStatus.user_id == current_user.id,
-        UserOnlineStatus.forum_id == forum_id
-    ).first()
-    
-    last_seen = online_status.last_heartbeat if online_status else None
-    if online_status:
-        online_status.last_heartbeat = datetime.utcnow()
-        online_status.is_online = True
-    else:
-        online_status = UserOnlineStatus(
-            user_id=current_user.id,
-            forum_id=forum_id,
-            last_heartbeat=datetime.utcnow(),
-            is_online=True
-        )
-        db.add(online_status)
-    
-    db.commit()
-    
+    last_seen = enter_chat(current_user.id, forum_id, db)
     # The chat marks the messages that arrived after this moment as new.
     return {"message": "Marked as online", "last_seen": last_seen}
 
@@ -2753,18 +2739,8 @@ def mark_user_offline(
     db: Session = Depends(get_db)
 ):
     """Mark user as offline in a forum"""
-    online_status = db.query(UserOnlineStatus).filter(
-        UserOnlineStatus.user_id == current_user.id,
-        UserOnlineStatus.forum_id == forum_id
-    ).first()
-    
-    if online_status:
-        # Everything until this moment was on the member's screen.
-        if online_status.is_online:
-            online_status.last_heartbeat = datetime.utcnow()
-        online_status.is_online = False
-        db.commit()
-    
+    # Everything until this moment was on the member's screen.
+    leave_chat(current_user.id, forum_id, db)
     return {"message": "Marked as offline"}
 
 @router.get("/forums/{forum_id}/online-count")
@@ -2784,31 +2760,7 @@ def get_online_count(
     if not membership:
         raise HTTPException(status_code=403, detail="Not a member of this forum")
     
-    # Production-ready cleanup and counting
-    cutoff_time = datetime.utcnow() - timedelta(minutes=1)  # 1 minute for testing
-    
-    # Clean up old online statuses (mark as offline if no heartbeat in 1 minute)
-    old_online_users = db.query(UserOnlineStatus).filter(
-        UserOnlineStatus.forum_id == forum_id,
-        UserOnlineStatus.is_online == True,
-        UserOnlineStatus.last_heartbeat <= cutoff_time
-    ).all()
-    
-    if old_online_users:
-        for user_status in old_online_users:
-            user_status.is_online = False
-    
-    # Count online users (active within last 1 minute)
-    online = db.query(User).join(UserOnlineStatus, UserOnlineStatus.user_id == User.id).filter(
-        UserOnlineStatus.forum_id == forum_id,
-        UserOnlineStatus.is_online == True,
-        UserOnlineStatus.last_heartbeat > cutoff_time
-    ).order_by(User.username).all()
-    members = [PublicUser.model_validate(member) for member in online]
-    
-    db.commit()
-    
-    return {"online_count": len(members), "members": members}
+    return online_members(forum_id, db)
 
 @router.post("/forums/{forum_id}/typing")
 def set_typing_status(
@@ -2838,6 +2790,7 @@ def set_typing_status(
         db.add(typing_status)
 
     db.commit()
+    publish(forum_id, "typing", user_id=current_user.id, username=current_user.username, active=is_typing)
 
     return {"message": "Typing status updated"}
 
@@ -2897,6 +2850,7 @@ async def pin_message(
         # Pin the new message
         message.is_pinned = True
         db.commit()
+        publish(forum_id, "pinned", id=message_id)
         
         return {"message": "Message pinned successfully"}
     except HTTPException:
@@ -2934,6 +2888,7 @@ async def unpin_message(
             raise HTTPException(status_code=404, detail="No pinned message found")
         
         db.commit()
+        publish(forum_id, "pinned", id=None)
         
         return {"message": "Message unpinned successfully"}
     except HTTPException:
@@ -2966,6 +2921,7 @@ def delete_message(
     db.query(ForumReply).filter(ForumReply.parent_message_id == message_id).delete(synchronize_session=False)
     db.delete(message)
     db.commit()
+    publish(forum_id, "deleted", id=message_id)
     return {"message": "Message deleted successfully"}
 
 
@@ -3211,6 +3167,7 @@ def create_message_reply(
     forum.last_activity = datetime.utcnow()
     db.commit()
     db.refresh(reply)
+    publish(forum_id, "replies", id=message_id, count=count_replies(message_id, db))
 
     if parent_message.author_id != current_user.id:
         notify_later(background, db, "send_forum_reply_notification", user_id=parent_message.author_id,
@@ -3240,6 +3197,7 @@ def delete_reply(
     # Soft delete
     reply.is_deleted = True
     db.commit()
+    publish(forum_id, "replies", id=reply.parent_message_id, count=count_replies(reply.parent_message_id, db))
     return {"message": "Reply deleted successfully"}
 
 @router.get("/forums/{forum_id}/messages/{message_id}/reply-count")
