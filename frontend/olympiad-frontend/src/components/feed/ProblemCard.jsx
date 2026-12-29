@@ -19,7 +19,7 @@ const renderMathContent = (text) => (text || "").split(/(\$\$[\s\S]+?\$\$|\$[\s\
   return <span key={index}>{part}</span>;
 });
 
-/** `guest` is a visitor without an account: no voting, saving or following, and no member names. */
+/** `guest` is a visitor without an account: no voting, saving or following, no member names, and only the title of the problem. */
 export default function ProblemCard({problem,activeTab,currentUser,voteData,bookmarkData,followStatus,onVote,onBookmark,onFollow,onUnfollow,problemHref,showFollow=true,guest=false}) {
  const {lang}=useLanguage(), sq=lang==='sq';
  const href=problemHref||`/problem/${problem.id}?from=feed&tab=${activeTab}`;
@@ -29,7 +29,7 @@ export default function ProblemCard({problem,activeTab,currentUser,voteData,book
   <div className="problem-entry__peak"><LevelPeak level={problem.competition_level} label={competitionLabel(problem.competition_level,lang)}/></div>
   <div className="problem-entry__body">
    <h2><Link to={href}>{renderMathContent(problem.title)}</Link></h2>
-   <div className="problem-entry__statement">{renderMathContent(problem.description)}</div>
+   {problem.description&&<div className="problem-entry__statement">{renderMathContent(problem.description)}</div>}
    {tags.length>0&&<p className="problem-entry__tags">{tags.join(', ')}</p>}
    <footer>
     <div className="problem-entry__reactions">

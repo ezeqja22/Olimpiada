@@ -6,7 +6,7 @@ from sqlalchemy import func, or_
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
 from database import get_db
-from auth.dependencies import get_current_user, get_verified_user
+from auth.dependencies import get_current_user, get_verified_user, get_visitor
 from models import (User, Problem, Forum, WeeklyChallenge, WeeklySubmission,
                     CourseItem, CourseAttempt, ForumMembership, ProblemImage, WeeklyFile)
 from phase1_service import require_staff, require_feature, is_staff
@@ -58,6 +58,11 @@ def shown_problem(problem, challenge, db):
                 problem_id=problem.id).order_by(ProblemImage.id)],
             "pictures": weekly_pictures(db, challenge.id, "problem")}
 
+def for_visitor(week):
+    """The same week for someone without an account: only the title of the problem, and no solution."""
+    problem = {field: week["problem"][field] for field in ("id", "title", "subject", "level") if field in week["problem"]}
+    return {**week, "problem": problem, "official_solution": None, "solution_pictures": []}
+
 def safe_challenge(challenge, db):
     if not challenge:
         return None
@@ -92,8 +97,9 @@ def active_week(db):
         WeeklyChallenge.starts_at.desc()).first()
 
 @router.get("/weekly")
-def public_weekly(db: Session = Depends(get_db)):
-    return {"challenge": safe_challenge(active_week(db), db)}
+def public_weekly(visitor: User | None = Depends(get_visitor), db: Session = Depends(get_db)):
+    week = safe_challenge(active_week(db), db)
+    return {"challenge": week if visitor or not week else for_visitor(week)}
 
 def rank_students(rows):
     ranked = []
@@ -107,8 +113,9 @@ def rank_students(rows):
 
 
 @router.get("/weekly/rankings")
-def weekly_rankings(week: date | None = None, db: Session = Depends(get_db)):
-    """The overall table, or one published week: its five best, its problem and its solution."""
+def weekly_rankings(week: date | None = None, visitor: User | None = Depends(get_visitor),
+                    db: Session = Depends(get_db)):
+    """The overall table, or one published week: its five best and, for members, its problem and solution."""
     now = datetime.utcnow()
     visible = (WeeklyChallenge.starts_at <= now,
                WeeklyChallenge.status == "published")
@@ -129,10 +136,11 @@ def weekly_rankings(week: date | None = None, db: Session = Depends(get_db)):
             User.id, User.username, WeeklySubmission.submitted_at).order_by(
             total.desc(), WeeklySubmission.submitted_at.asc(), User.id.asc()).limit(5)
         problem = db.get(Problem, challenge.problem_id)
-        return {"weeks": published, "rankings": rank_students(best.all()),
-                "problem": shown_problem(problem, challenge, db),
-                "solution_pictures": weekly_pictures(db, challenge.id, "solution"),
-                "official_solution": challenge.official_solution}
+        result = {"weeks": published, "rankings": rank_students(best.all()),
+                  "problem": shown_problem(problem, challenge, db),
+                  "solution_pictures": weekly_pictures(db, challenge.id, "solution"),
+                  "official_solution": challenge.official_solution}
+        return result if visitor else for_visitor(result)
     rows = rows.group_by(User.id, User.username).order_by(total.desc(), User.username.asc(), User.id.asc())
     return {"weeks": published, "rankings": rank_students(rows.all())}
 

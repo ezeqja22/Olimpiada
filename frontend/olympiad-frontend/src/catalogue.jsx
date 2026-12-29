@@ -4,6 +4,8 @@ import { useLanguage } from "./context/LanguageContext";
 
 export const API = process.env.REACT_APP_API_URL || "http://127.0.0.1:8000";
 export const authHeaders = () => ({ Authorization: "Bearer " + localStorage.getItem("token") });
+/** The login if there is one: some pages answer visitors too, with less. */
+export const visitorHeaders = () => (localStorage.getItem("token") ? authHeaders() : {});
 /** Lowercase text without accents, for comparing search words. */
 export const textKey = (value) => String(value ?? "").normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 

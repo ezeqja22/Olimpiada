@@ -64,17 +64,23 @@ class WeeklyFileTests(WeeklyCase):
 
         week.starts_at = datetime.utcnow() - timedelta(hours=1)
         self.db.commit()
-        self.assertEqual([self.read(problem), self.read(solution), self.read(solution, self.student)], [200, 404, 404])
-        shown = self.client.get("/core/weekly").json()["challenge"]
+        self.assertEqual([self.read(problem), self.read(problem, self.student), self.read(solution, self.student)], [404, 200, 404])
+        shown = self.client.get("/core/weekly", headers=self.student.headers).json()["challenge"]
         self.assertEqual([row["id"] for row in shown["problem"]["pictures"]], [problem])
         self.assertEqual(shown["solution_pictures"], [])
         self.assertEqual(self.client.get(detail, headers=self.student.headers).json()["weekly_pictures"], [problem])
 
         week.status, week.closes_at = "published", datetime.utcnow()
         self.db.commit()
-        self.assertEqual(self.read(solution), 200)
-        past = self.client.get(f"/core/weekly/rankings?week={week.week_date}").json()
+        self.assertEqual([self.read(solution), self.read(solution, self.student)], [404, 200])
+        past = self.client.get(f"/core/weekly/rankings?week={week.week_date}", headers=self.student.headers).json()
         self.assertEqual([row["id"] for row in past["solution_pictures"]], [solution])
+        for path in ("/core/weekly", f"/core/weekly/rankings?week={week.week_date}", "/public/problem-of-week"):
+            visitor = self.client.get(path).json()
+            seen = visitor.get("challenge", visitor)
+            self.assertTrue(seen["problem"]["title"])
+            self.assertFalse({"description", "figures", "pictures"} & set(seen["problem"]), path)
+            self.assertEqual((seen["official_solution"], seen["solution_pictures"]), (None, []), path)
 
     def test_only_staff_manage_pictures_and_only_real_pictures_are_kept(self):
         week = self.open_week()

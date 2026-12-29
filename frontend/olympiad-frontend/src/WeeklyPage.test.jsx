@@ -6,7 +6,8 @@ import axios from "axios";
 import WeeklyPage from "./WeeklyPage";
 vi.mock('./context/LanguageContext',()=>({useLanguage:()=>({lang:'sq'})}));
 vi.mock("axios",()=>({default:{get:vi.fn(),post:vi.fn()}}));
-vi.mock("./context/AuthContext",()=>({useAuth:()=>({currentUser:{id:1}})}));
+let currentUser={id:1};
+vi.mock("./context/AuthContext",()=>({useAuth:()=>({currentUser})}));
 vi.mock("./components/SitePageIntro",()=>({default:()=>null}));
 vi.mock("./MathRenderer",()=>({default:({text})=><span>{text}</span>}));
 test("weekly text submission works without uploads and leaving the page is safe",async()=>{
@@ -20,4 +21,12 @@ test("weekly text submission works without uploads and leaving the page is safe"
  await waitFor(()=>expect(axios.post).toHaveBeenCalledWith(expect.stringContaining("/core/weekly/7/submit"),{answer:"My reasoned solution"},expect.any(Object)));
  await screen.findByRole("status");
  expect(()=>view.unmount()).not.toThrow();
+});
+test("a visitor sees only the title of the weekly problem and is asked to log in",async()=>{
+ currentUser=null;
+ axios.get.mockResolvedValue({data:{challenge:{id:7,status:"open",week_date:"2026-11-02",problem:{title:"Test problem"}}}});
+ render(<MemoryRouter><WeeklyPage/></MemoryRouter>);
+ expect(await screen.findByText("Test problem")).toBeInTheDocument();
+ expect(screen.getByRole("link",{name:"Hyr për ta lexuar"})).toHaveAttribute("href","/login");
+ expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
 });

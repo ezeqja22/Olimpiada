@@ -20,7 +20,7 @@ from account_service import (
 from auth.account_security import (
     ban_expires_at, check_one_time_code, lift_expired_ban, revoke_sessions, validate_new_password
 )
-from auth.dependencies import get_current_user, get_verified_user
+from auth.dependencies import get_current_user, get_verified_user, get_visitor
 from auth.schemas import (
     RegisterRequest, LoginRequest, TokenResponse, UserOut, UserUpdate, FollowUser, EducationDetails,
     PasswordVerifyRequest, PasswordChangeRequest, ForgotPasswordRequest,
@@ -186,6 +186,15 @@ def problem_cards(problems: List[Problem], db: Session) -> List[dict]:
             } if author else None
         }
     return [card(problem) for problem in problems]
+
+
+# What a visitor without an account may know about a problem: never its statement or its author.
+VISITOR_FIELDS = ("id", "title", "tags", "subject", "level", "competition_level", "year", "comment_count", "created_at")
+
+
+def listed_problems(problems: List[Problem], visitor: Optional[User], db: Session) -> List[dict]:
+    cards = problem_cards(problems, db)
+    return cards if visitor else [{field: card[field] for field in VISITOR_FIELDS} for card in cards]
 
 
 def problem_card(problem: Problem, db: Session) -> dict:
@@ -683,6 +692,7 @@ def create_problem(
 def get_problems(
     page: int = Query(1, ge=1),
     limit: int = Query(10, ge=1, le=100),
+    visitor: Optional[User] = Depends(get_visitor),
     db: Session = Depends(get_db)
 ):
     """Get public problems with pagination, newest first"""
@@ -692,7 +702,7 @@ def get_problems(
         (page - 1) * limit).limit(limit).all()
 
     return {
-        "problems": problem_cards(problems, db),
+        "problems": listed_problems(problems, visitor, db),
         "total": total_problems,
         "page": page,
         "limit": limit,
@@ -720,6 +730,7 @@ def get_problems_by_subject(
     subject: str,
     page: int = Query(1, ge=1),
     limit: int = Query(10, ge=1, le=50),
+    visitor: Optional[User] = Depends(get_visitor),
     db: Session = Depends(get_db)
 ):
     query = db.query(Problem).filter(func.lower(Problem.subject) == func.lower(subject), public_problems_filter())
@@ -728,33 +739,13 @@ def get_problems_by_subject(
         (page - 1) * limit).limit(limit).all()
 
     return {
-        "problems": problem_cards(problems, db),
+        "problems": listed_problems(problems, visitor, db),
         "total": total_problems,
         "total_problems": total_problems,
         "page": page,
         "limit": limit,
         "total_pages": page_count(total_problems, limit)
     }
-
-
-@router.get("/problems/public/{problem_id}")
-def public_problem_preview(problem_id: int, db: Session = Depends(get_db)):
-    """Only an already public statement and its figures; no authors, comments or solutions."""
-    if not get_settings_service(db).is_feature_enabled("problems"):
-        raise HTTPException(404, "Problem not found")
-    problem = db.query(Problem).filter(Problem.id == problem_id, public_problems_filter()).first()
-    if problem is None:
-        raise HTTPException(404, "Problem not found")
-    figures = [row.filename for row in db.query(ProblemImage).filter(
-        ProblemImage.problem_id == problem.id).order_by(ProblemImage.id)]
-    pictures = db.query(WeeklyFile.id).join(WeeklyChallenge,
-        WeeklyChallenge.id == WeeklyFile.challenge_id).filter(
-            WeeklyChallenge.problem_id == problem.id, WeeklyChallenge.starts_at <= datetime.utcnow(),
-            WeeklyFile.purpose == "problem").order_by(WeeklyFile.id)
-    return {"id": problem.id, "title": problem.title, "description": problem.description,
-            "subject": problem.subject, "level": problem.level, "year": problem.year,
-            "competition_level": problem.competition_level, "figures": figures,
-            "pictures": [{"id": row.id} for row in pictures]}
 
 
 @router.get("/problems/id/{problem_id}", response_model=ProblemResponse)

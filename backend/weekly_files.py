@@ -5,19 +5,17 @@ from typing import Annotated, List, Literal
 from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Response, UploadFile
-from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy import event
 from sqlalchemy.orm import Session
 
 import file_storage
-from auth.dependencies import authenticate_token, get_verified_user
+from auth.dependencies import get_verified_user, get_visitor
 from database import get_db
 from models import User, WeeklyChallenge, WeeklyFile, WeeklySubmission
 from phase1_service import is_staff, require_staff
 from phase2_service import add_weekly_submission, require_open_week, weekly_status
 
 router = APIRouter(prefix="/core/weekly", tags=["weekly files"])
-optional_login = HTTPBearer(auto_error=False)
 MAX_FILE_SIZE = 10 * 1024 * 1024
 MAX_FILES = 5
 # Each type is recognised by its content; the name alone proves nothing.
@@ -163,8 +161,8 @@ def submit_with_files(challenge_id: int, files: Annotated[List[UploadFile], File
     return {"id": submission.id, "status": "pending"}
 
 
-def is_public(row, db):
-    """Pictures appear together with the text they belong to."""
+def is_shown(row, db):
+    """Members see pictures together with the text they belong to."""
     if row.purpose == "answer":
         return False
     status = weekly_status(db.get(WeeklyChallenge, row.challenge_id), datetime.utcnow())
@@ -172,14 +170,12 @@ def is_public(row, db):
 
 
 @router.get("/files/{file_id}")
-def read_file(file_id: int, login: HTTPAuthorizationCredentials | None = Depends(optional_login),
-              db: Session = Depends(get_db)):
-    row = db.get(WeeklyFile, file_id)
-    public = row is not None and is_public(row, db)
-    if row is not None and not public:
-        user = authenticate_token(login.credentials, db) if login else None
-        owner = user is not None and row.purpose == "answer" and row.uploaded_by == user.id
-        if not user or not (is_staff(user) or owner):
+def read_file(file_id: int, user: User | None = Depends(get_visitor), db: Session = Depends(get_db)):
+    row = db.get(WeeklyFile, file_id) if user else None
+    shown = row is not None and is_shown(row, db)
+    if row is not None and not shown:
+        owner = row.purpose == "answer" and row.uploaded_by == user.id
+        if not (is_staff(user) or owner):
             row = None
     if row is None:
         raise HTTPException(404, "Skedari nuk u gjet.")
@@ -190,6 +186,6 @@ def read_file(file_id: int, login: HTTPAuthorizationCredentials | None = Depends
     except file_storage.StorageError as exc:
         raise HTTPException(503, "Skedari nuk u lexua. Provo përsëri.") from exc
     return Response(content, media_type=kind, headers={
-        "Cache-Control": "public, max-age=300" if public else "private, no-store",
+        "Cache-Control": "private, max-age=300" if shown else "private, no-store",
         "X-Content-Type-Options": "nosniff",
-        "Content-Disposition": f"{'inline' if public else 'attachment'}; filename*=UTF-8''{quote(name)}"})
+        "Content-Disposition": f"{'inline' if shown else 'attachment'}; filename*=UTF-8''{quote(name)}"})
