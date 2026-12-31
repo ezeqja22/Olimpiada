@@ -1,5 +1,6 @@
 import React from "react";
-import { competitionLevels } from "../competition";
+import { competitionLabel, competitionLevels } from "../competition";
+import { difficultyPeak } from "./difficultyPeak";
 import "./Landscape.css";
 
 const TREES = [[84, 790, 90], [146, 790, 120], [210, 790, 64], [1318, 800, 100], [1388, 810, 134]];
@@ -54,4 +55,33 @@ export function LevelPeak({ level, label }) {
     <path d={reach ? `M0 62 32 53 62 ${top} 88 51 120 62Z` : "M0 62Q60 44 120 62Z"} fill={PEAK_FILL[reach]} />
     {reach === competitionLevels.length && <path d={`M62 ${top}L52 ${top + 14}L61 ${top + 11}L71 ${top + 15}Z`} fill="#f5cf7a" />}
   </svg>;
+}
+
+/** Only actual problems use the learned difficulty. Other competition/draft icons stay unchanged. */
+export function ProblemPeak({ problem, lang = "sq", showRate = false }) {
+  const estimate = problem?.difficulty;
+  const score = estimate?.score;
+  const rate = estimate?.success_rate;
+  const ready = estimate?.provisional === false && Number.isInteger(score) && Number.isInteger(rate)
+    && score >= 0 && score <= 100 && rate === 100 - score;
+  const sq = lang === "sq";
+  const level = problem?.competition_level;
+  if (!ready) {
+    const levelLabel = competitionLabel(level, lang);
+    const initialLabel = sq ? "Vlerësim fillestar; ende nuk ka të dhëna të mjaftueshme" : "Initial estimate; not enough data yet";
+    return <LevelPeak level={level} label={levelLabel ? `${levelLabel} · ${initialLabel}` : initialLabel} />;
+  }
+  const peak = difficultyPeak(score);
+  const label = sq ? `Vështirësia ${score}/100 · Suksesi i vlerësuar ${rate}%` : `Difficulty ${score}/100 · Estimated success ${rate}%`;
+  return <>
+    <svg className="level-peak level-peak--difficulty" data-difficulty={peak.score} viewBox="0 0 120 62" role="img" aria-label={label} focusable="false">
+      <title>{label}</title>
+      <g className="level-peak__terrain" style={{ transform: `scaleY(${peak.scale})` }}>
+        <path d="M0 62 22 50 32 52 49 18 62 2 75 22 85 19 100 44 120 62Z" fill={peak.fill} />
+        <path d="M62 2 75 22 85 19 100 44 120 62H76L68 43 73 32 63 20Z" fill={peak.shade} />
+        <path d="M62 2 76 24 66 20 61 28 55 19 48 21Z" fill="#fffaf0" opacity={peak.snow} />
+      </g>
+    </svg>
+    {showRate && <span className="level-peak__rate" title={label} aria-hidden="true">{rate}% {sq ? "sukses" : "success"}</span>}
+  </>;
 }

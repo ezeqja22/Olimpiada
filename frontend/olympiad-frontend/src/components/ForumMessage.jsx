@@ -3,7 +3,7 @@ import axios from "axios";
 import { Link } from "react-router-dom";
 import MathRenderer from "../MathRenderer";
 import ImageViewer from "./ImageViewer";
-import { LevelPeak } from "./Landscape";
+import { ProblemPeak } from "./Landscape";
 import { UserAvatar } from "./problem-detail/commentUi";
 import { API, authHeaders } from "../catalogue";
 import { subjectLabel } from "../navigation";
@@ -26,7 +26,7 @@ function SharedProblem({ id, forumId }) {
   if (!problem) return <p className="route-note">{sq ? "Duke ngarkuar problemin…" : "Loading the problem…"}</p>;
   const facts = [subjectLabel(problem.subject, lang), problem.level !== "Any Level" && problem.level, problem.year].filter(Boolean);
   return <div className="forum-problem">
-    <LevelPeak level={problem.competition_level} />
+    <ProblemPeak problem={problem} lang={lang} />
     <div><h3><Link to={`/problem/${problem.id}?from=forum&forumId=${forumId}`}><MathRenderer text={problem.title} /></Link></h3>
       <div className="forum-problem__text"><MathRenderer text={problem.description} /></div>
       <p className="route-note">{facts.join(", ")}</p></div>

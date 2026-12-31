@@ -55,6 +55,7 @@ from notification_feed import count_lines, describe
 from notification_service import notify_later
 from phase1_service import is_staff, is_super_admin
 from phase2_service import can_enter_forum, is_teacher_or_staff
+from problem_difficulty import difficulty_for_problems, record_difficulty_view
 from settings_service import get_settings_service
 
 logger = logging.getLogger(__name__)
@@ -158,13 +159,15 @@ def page_count(total: int, limit: int) -> int:
 
 
 def problem_cards(problems: List[Problem], db: Session) -> List[dict]:
-    """Serialize problems, loading all authors and comment counts in two queries."""
+    """Serialize problems with batched author, comment and difficulty queries."""
     if not problems:
         return []
     authors = {user.id: user for user in db.query(User).filter(
         User.id.in_({problem.author_id for problem in problems}))}
     comments = dict(db.query(Comment.problem_id, func.count(Comment.id)).filter(
         Comment.problem_id.in_({problem.id for problem in problems})).group_by(Comment.problem_id).all())
+
+    difficulty = difficulty_for_problems(db, problems)
 
     def card(problem):
         author = authors.get(problem.author_id)
@@ -176,6 +179,7 @@ def problem_cards(problems: List[Problem], db: Session) -> List[dict]:
             "subject": problem.subject,
             "level": problem.level,
             "competition_level": problem.competition_level,
+            "difficulty": difficulty[problem.id],
             "year": problem.year,
             "view_count": problem.view_count or 0,
             "author_id": problem.author_id,
@@ -193,7 +197,7 @@ def problem_cards(problems: List[Problem], db: Session) -> List[dict]:
 
 
 # What a visitor without an account may know about a problem: never its statement or its author.
-VISITOR_FIELDS = ("id", "title", "tags", "subject", "level", "competition_level", "year", "comment_count", "created_at")
+VISITOR_FIELDS = ("id", "title", "tags", "subject", "level", "competition_level", "difficulty", "year", "comment_count", "created_at")
 
 
 def listed_problems(problems: List[Problem], visitor: Optional[User], db: Session) -> List[dict]:
@@ -1741,6 +1745,8 @@ def increment_view_count(
 ):
     """Increment view count for a problem"""
     problem = get_visible_problem(problem_id, current_user, db)
+    # Keep the existing raw popularity counter separate from the deduplicated rating sample.
+    record_difficulty_view(db, problem, current_user)
     # Counted by the database, so simultaneous readers are not lost.
     problem.view_count = func.coalesce(Problem.view_count, 0) + 1
     db.commit()

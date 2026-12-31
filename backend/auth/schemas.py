@@ -118,6 +118,13 @@ class ProblemCreate(BaseModel):
     year: Optional[int] = None
     forum_id: Optional[int] = None  # Link to forum if posted in forum
 
+class ProblemDifficultyResponse(BaseModel):
+    # No estimate is returned until the sample is sufficiently large.
+    score: Optional[int] = Field(default=None, ge=0, le=100)
+    success_rate: Optional[int] = Field(default=None, ge=0, le=100)
+    provisional: bool = True
+
+
 class ProblemResponse(BaseModel):
     id: int
     title: str
@@ -126,6 +133,7 @@ class ProblemResponse(BaseModel):
     subject: str
     level: Optional[str]
     competition_level: Optional[str] = None
+    difficulty: Optional[ProblemDifficultyResponse] = None
     year: Optional[int]
     author_id: int
     forum_id: Optional[int] = None

@@ -7,7 +7,7 @@ import ForumChat from "./components/ForumChat";
 import ForumForm from "./components/ForumForm";
 import { Banned, Members, Problems } from "./components/ForumLists";
 import ForumRail from "./components/ForumRail";
-import { LevelPeak, PeakScene } from "./components/Landscape";
+import { ProblemPeak, PeakScene } from "./components/Landscape";
 import { UserAvatar } from "./components/problem-detail/commentUi";
 import { useConfirm } from "./components/ConfirmProvider";
 import { useToast } from "./components/ToastProvider";
@@ -159,7 +159,7 @@ function Forum({ forumId, forums, onJoined, onSession, onActivity }) {
         <button type="button" className="room-icon room-open-pane" onClick={() => setPanel("about")} aria-label={t("Rreth forumit", "About this forum")}><Info size={24} aria-hidden="true" /></button>
       </header>
       {topic && <Link className="room-strip" to={`/problem/${topic.id}?from=forum&forumId=${forumId}`}>
-        <LevelPeak level={topic.competition_level} /><span>{t("Problemi i bisedës", "Problem under discussion")}<strong><MathRenderer text={topic.title} /></strong></span></Link>}
+        <ProblemPeak problem={topic} lang={lang} /><span>{t("Problemi i bisedës", "Problem under discussion")}<strong><MathRenderer text={topic.title} /></strong></span></Link>}
       <ForumChat forumId={forumId} forumTitle={forum.title} takesPart={takesPart} canType={isMember} lastSeen={isMember ? lastSeen : null} can={can} currentUser={currentUser} live={live} feed={feed}
         onJoin={forum.is_private ? null : join} onMessages={setMessages} onProblemAdded={loadProblems} />
     </section>
@@ -174,7 +174,7 @@ function Forum({ forumId, forums, onJoined, onSession, onActivity }) {
       {tab === "banned" && <Banned forumId={forumId} onChange={refresh} />}
       {tab === "about" && <>
         {topic && <section className="room-topic"><h2>{t("Problemi i bisedës", "Problem under discussion")}</h2>
-          <LevelPeak level={topic.competition_level} />
+          <ProblemPeak problem={topic} lang={lang} />
           <h3><Link to={`/problem/${topic.id}?from=forum&forumId=${forumId}`}><MathRenderer text={topic.title} /></Link></h3>
           <div className="room-topic__text"><MathRenderer text={topic.description} /></div>
           <p className="route-note">{[subjectLabel(topic.subject, lang), topic.level !== "Any Level" && topic.level, topic.year].filter(Boolean).join(", ")}</p>

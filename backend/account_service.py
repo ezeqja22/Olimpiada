@@ -8,7 +8,7 @@ from auth.utils import hash_password
 from database import Base
 from models import (Bookmark, Comment, Draft, Follow, ForumInvitation, ForumJoinRequest, ForumMessage,
                     ForumMembership, ForumReply, Notification, NotificationPreferences,
-                    PasswordResetToken, Problem, ProblemImage, TeacherApplication,
+                    PasswordResetToken, Problem, ProblemDifficultyView, ProblemImage, TeacherApplication,
                     TeacherForumAssignment, TeacherSubject, User, UserOnlineStatus, UserSession, Vote,
                     WeeklyChallenge, ParentStudentLink)
 from learning_models import Enrollment, LearningRateBucket
@@ -16,6 +16,7 @@ from learning_models import Enrollment, LearningRateBucket
 DELETED_USERNAME = "__deleted_user_{}__"
 # Rows that only describe the account itself and may disappear with it.
 PRIVATE_ROWS = (
+    (ProblemDifficultyView, ProblemDifficultyView.user_id),
     (UserSession, UserSession.user_id), (NotificationPreferences, NotificationPreferences.user_id),
     (Notification, Notification.user_id), (PasswordResetToken, PasswordResetToken.user_id),
     (LearningRateBucket, LearningRateBucket.user_id),
@@ -130,7 +131,7 @@ def delete_problem_rows(problem, db):
         db.query(ForumMessage).filter(ForumMessage.id.in_(messages)).delete(synchronize_session=False)
     db.query(Comment).filter(Comment.problem_id == problem.id).update(
         {"parent_comment_id": None}, synchronize_session=False)
-    for model in (Comment, Vote, Bookmark, ProblemImage):
+    for model in (Comment, Vote, Bookmark, ProblemImage, ProblemDifficultyView):
         db.query(model).filter(model.problem_id == problem.id).delete(synchronize_session=False)
     db.query(Problem).filter(Problem.id == problem.id).delete(synchronize_session=False)
 

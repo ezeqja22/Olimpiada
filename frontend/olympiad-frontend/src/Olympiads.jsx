@@ -3,12 +3,11 @@ import axios from "axios";
 import { Link, useParams } from "react-router-dom";
 import { useAuth } from "./context/AuthContext";
 import { useLanguage } from "./context/LanguageContext";
-import { competitionLabel } from "./competition";
 import { guideSubjectLabel, subjects, subjectLabel } from "./navigation";
 import { API, authHeaders, CatalogueState, textKey, useCatalogue } from "./catalogue";
 import MathRenderer from "./MathRenderer";
 import SitePageIntro from "./components/SitePageIntro";
-import { LevelPeak } from "./components/Landscape";
+import { ProblemPeak } from "./components/Landscape";
 import { OlympiadRange, SnowPeak } from "./components/OlympiadRange";
 import { Roadmap, EditorialFacts } from "./OlympiadEditorial";
 import OlympiadPreparation from "./OlympiadPreparation";
@@ -39,7 +38,7 @@ function PracticeProblems({ guide }) {
   return <section>
     <h2>{lang === "sq" ? "Ushtrime nga platforma" : "Platform problems"}</h2>
     <ul className="route-rows guide-problems">{problems.map((problem) => <li key={problem.id}>
-      <Link to={"/problem/" + problem.id}><LevelPeak level={problem.competition_level} label={competitionLabel(problem.competition_level, lang)} /><span><MathRenderer text={problem.title} /></span></Link>
+      <Link to={"/problem/" + problem.id}><ProblemPeak problem={problem} lang={lang} /><span><MathRenderer text={problem.title} /></span></Link>
     </li>)}</ul>
   </section>;
 }
