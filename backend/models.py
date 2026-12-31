@@ -74,6 +74,13 @@ class Problem(Base):
     bookmarks = relationship("Bookmark", back_populates="problem")
     images = relationship("ProblemImage", back_populates="problem")
 
+class ProblemDifficultyView(Base):
+    """One verified reader per problem. Never exposed as individual events through the API."""
+    __tablename__ = "problem_difficulty_views"
+    problem_id = Column(Integer, ForeignKey("problems.id", ondelete="CASCADE"), primary_key=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), primary_key=True, index=True)
+
+
 class Comment(Base):
     __tablename__ = "comments"
     id = Column(Integer, primary_key=True, index=True)

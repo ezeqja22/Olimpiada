@@ -4,11 +4,10 @@ import { InlineMath } from "react-katex";
 import { Bookmark, ThumbsUp, ThumbsDown, MessageSquare } from "lucide-react";
 import "katex/dist/katex.min.css";
 import FollowButton from "../FollowButton";
-import { LevelPeak } from "../Landscape";
+import { ProblemPeak } from "../Landscape";
 import { getDisplayName } from "../../utils";
 import { subjectLabel, loginIntent } from "../../navigation";
 import { shortDate } from "../../dates";
-import { competitionLabel } from "../../competition";
 import { useLanguage } from "../../context/LanguageContext";
 import "./ProblemEntry.css";
 
@@ -26,7 +25,7 @@ export default function ProblemCard({problem,activeTab,currentUser,voteData,book
  const vote=voteData[problem.id]||{}, saved=!!bookmarkData[problem.id]?.isBookmarked;
  const tags=(problem.tags||'').split(',').map(tag=>tag.trim()).filter(Boolean);
  return <article className="problem-entry"><div className="problem-entry__row">
-  <div className="problem-entry__peak"><LevelPeak level={problem.competition_level} label={competitionLabel(problem.competition_level,lang)}/></div>
+  <div className="problem-entry__peak"><ProblemPeak problem={problem} lang={lang} showRate/></div>
   <div className="problem-entry__body">
    <h2><Link to={href}>{renderMathContent(problem.title)}</Link></h2>
    {problem.description&&<div className="problem-entry__statement">{renderMathContent(problem.description)}</div>}

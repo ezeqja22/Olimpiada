@@ -12,7 +12,7 @@ import { isEdited, renderMathContent, UserAvatar } from "./components/problem-de
 import { shortDate } from "./dates";
 import RoutePage, { BackLink } from "./components/RoutePage";
 import { ProblemFields, ProblemPreview } from "./components/ProblemFields";
-import { LevelPeak } from "./components/Landscape";
+import { ProblemPeak } from "./components/Landscape";
 import { ThumbsUp, ThumbsDown } from "lucide-react";
 import { subjectLabel } from "./navigation";
 import { getDisplayName } from "./utils";
@@ -24,7 +24,6 @@ import CommentComposer from "./components/problem-detail/CommentComposer";
 import CommentThread from "./components/problem-detail/CommentThread";
 import { useToast } from "./components/ToastProvider";
 import { useConfirm } from "./components/ConfirmProvider";
-import { competitionLabel } from "./competition";
 import { useLanguage } from "./context/LanguageContext";
 import { openPicture } from "./WeeklyFiles";
 
@@ -876,7 +875,7 @@ function ProblemDetail() {
           )}
         </section>
         {related.length > 0 && <aside className="route-aside"><section><h2>{t("Vazhdo me", "Continue with")}</h2>
-          <ul className="route-rows problem-related">{related.map((item) => <li key={item.id}><Link to={`/problem/${item.id}`}><LevelPeak level={item.competition_level} label={competitionLabel(item.competition_level, lang)}/><span>{renderMathContent(item.title)}</span></Link></li>)}</ul></section></aside>}
+          <ul className="route-rows problem-related">{related.map((item) => <li key={item.id}><Link to={`/problem/${item.id}`}><ProblemPeak problem={item} lang={lang}/><span>{renderMathContent(item.title)}</span></Link></li>)}</ul></section></aside>}
         </div>
 
         <MathEditor

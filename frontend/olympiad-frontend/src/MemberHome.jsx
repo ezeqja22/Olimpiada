@@ -6,7 +6,7 @@ import SiteFooter from "./components/SiteFooter";
 import MathRenderer from "./MathRenderer";
 import TrailAhead from "./components/TrailAhead";
 import ActivityHeatmap from "./components/ActivityHeatmap";
-import { LevelPeak } from "./components/Landscape";
+import { ProblemPeak } from "./components/Landscape";
 import { useAuth } from "./context/AuthContext";
 import { useLanguage } from "./context/LanguageContext";
 import { useSiteSettings } from "./hooks/useSiteSettings";
@@ -224,7 +224,7 @@ export default function MemberHome() {
       <section className="member-problems" aria-labelledby="member-problems-title"><div className="route-wrap">
         <h2 id="member-problems-title">{t("Probleme të reja", "New problems")}</h2>
         {failed.problems && <Failed retry={reload} t={t} />}
-        <ul>{problems.map((problem) => <li key={problem.id}><LevelPeak level={problem.competition_level} label={competitionLabel(problem.competition_level, lang)} />
+        <ul>{problems.map((problem) => <li key={problem.id}><ProblemPeak problem={problem} lang={lang} />
           <div><h3><Link to={`/problem/${problem.id}`}><MathRenderer text={problem.title} /></Link></h3><p>{[subjectLabel(problem.subject, lang), competitionLabel(problem.competition_level, lang)].filter(Boolean).join(", ")}</p></div></li>)}</ul>
         <nav aria-label={t("Lëndët", "Subjects")}><Link to="/feed">{t("Të gjitha", "All")}</Link>{subjects.map((subject) => <Link to={subjectPath(subject)} key={subject}>{subjectLabel(subject, lang)}</Link>)}</nav>
       </div></section>

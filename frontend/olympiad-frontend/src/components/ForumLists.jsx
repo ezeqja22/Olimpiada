@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { LevelPeak } from "./Landscape";
+import { ProblemPeak } from "./Landscape";
 import { UserAvatar } from "./problem-detail/commentUi";
 import { useConfirm } from "./ConfirmProvider";
 import MathRenderer from "../MathRenderer";
@@ -32,7 +32,7 @@ export function Problems({ problems, forumId }) {
       <label className="route-field">{t("Renditja", "Order")}<select value={order} onChange={(event) => setOrder(event.target.value)}><option value="newest">{t("Më të rejat", "Newest first")}</option><option value="oldest">{t("Më të vjetrat", "Oldest first")}</option></select></label>
     </div>}
     {visible.length ? <ul className="route-rows">{visible.map((problem) => <li key={problem.id} className="forum-problem">
-      <LevelPeak level={problem.competition_level} />
+      <ProblemPeak problem={problem} lang={lang} />
       <div><h3><Link to={`/problem/${problem.id}?from=forum&forumId=${forumId}`}><MathRenderer text={problem.title} /></Link></h3>
         <div className="forum-problem__text"><MathRenderer text={problem.description} /></div>
         <p className="route-note">{[subjectLabel(problem.subject, lang), problem.level !== "Any Level" && problem.level, problem.year, getDisplayName(problem.author?.username, lang), shortDate(problem.created_at, lang)].filter(Boolean).join(", ")}</p></div>
