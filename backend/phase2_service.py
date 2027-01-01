@@ -5,7 +5,7 @@ from fastapi import HTTPException
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 from models import ForumMembership, Notification, Problem, User, WeeklyChallenge, WeeklySubmission
-from phase1_service import is_staff
+from phase1_service import is_staff, is_forum_admin
 from settings_service import get_settings_service
 
 TIRANA = ZoneInfo("Europe/Tirane")
@@ -16,6 +16,8 @@ def is_teacher_or_staff(user):
 def can_enter_forum(user, forum, db):
     if not user or not forum:
         return False
+    if is_forum_admin(user):
+        return True
     denied = db.query(ForumMembership).filter(
         ForumMembership.user_id == user.id,
         ForumMembership.forum_id == forum.id,

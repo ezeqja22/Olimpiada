@@ -47,6 +47,17 @@ class ApiTest(unittest.TestCase):
         self.db.commit()
         return user
 
+    def designated_admin(self):
+        admin = self.user("admin")
+        original = admin.email
+        def restore_email():
+            self.db.query(models.User).filter_by(id=admin.id).update({"email":original})
+            self.db.commit()
+        self.addCleanup(restore_email)
+        admin.email = "lbejko21@epoka.edu.al"
+        self.db.commit()
+        return admin
+
     def retire(self, user_id):
         self.db.query(models.User).filter_by(id=user_id).update({"is_active": False})
         self.db.commit()
@@ -288,13 +299,25 @@ class ForumTests(ApiTest):
         self.call("POST", f"/auth/problems/{second}/comments", owner, json={"text": "One"})
         self.call("DELETE", f"/auth/problems/{second}", owner, expect=404)
         self.call("DELETE", f"/auth/problems/{second}", guest)
-        self.call("DELETE", f"/auth/forums/{forum}", owner)
+        self.call("DELETE", f"/auth/forums/{forum}", owner, expect=403)
+        self.call("DELETE", f"/admin/forums/{forum}", self.user("admin"), expect=403)
+        self.call("DELETE", f"/auth/forums/{forum}", self.designated_admin())
         self.call("GET", f"/auth/forums/{forum}", owner, expect=404)
         self.call("GET", f"/auth/problems/id/{problem}", guest, expect=404)
         self.assertIn("forum_deleted", [row["type"] for row in self.call("GET", "/auth/notifications", guest)])
 
 
 class ModerationTests(ApiTest):
+    def test_designated_promotions(self):
+        actor, student = self.designated_admin(), self.user()
+        self.assertTrue(self.call("GET", "/auth/me", actor)["can_delete_forums"])
+        url = f"/admin/users/{student.id}"
+        self.call("PUT", url, self.user("admin"), expect=403, json={"role":"teacher"})
+        self.call("PUT", url, actor, expect=403, json={"role":"super_admin"})
+        for role in ["teacher", "admin"]:
+            self.call("PUT", url, actor, json={"role":role})
+            self.assertEqual(student.role, role)
+
     def report(self, kind, field, target_id):
         self.call("POST", f"/auth/reports/{kind}", self.user(), json={field: target_id, "category": "Spam"})
         return self.db.query(models.SiteReport).filter_by(report_type=kind, target_id=target_id).one().id
@@ -443,8 +466,9 @@ class LearningTests(ApiTest):
             self.assertEqual({row["subject"] for row in rows}, {"Mathematics"})
         student = self.user()
         for teacher in (english, albanian):
-            self.call("POST", "/access/tutoring/requests", student,
-                      json={"teacher_id": teacher.id, "subject": "Matematikë"})
+            body = {"teacher_id": teacher.id, "subject": "Matematikë"}
+            result = self.call("POST", "/access/tutoring/requests", student, json=body)
+            self.assertEqual(result, self.call("POST", "/access/tutoring/requests", student, json=body))
         self.call("POST", "/access/tutoring/requests", student, expect=422,
                   json={"teacher_id": physics.id, "subject": "Matematikë"})
 

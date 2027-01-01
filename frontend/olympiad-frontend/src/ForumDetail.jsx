@@ -192,7 +192,7 @@ function Forum({ forumId, forums, onJoined, onSession, onActivity }) {
           {manages && <><button type="button" className="route-text-button" onClick={() => setDialog("invite")}>{t("Fto anëtarë", "Invite members")}</button>
             <button type="button" className="route-text-button" onClick={() => setDialog("edit")}>{t("Ndrysho forumin", "Edit forum")}</button></>}
           {isMember && role !== "creator" && <button type="button" className="route-text-button" onClick={leave}>{t("Dil nga forumi", "Leave forum")}</button>}
-          {manages && <button type="button" className="route-text-button route-text-button--danger" onClick={remove}>{t("Fshi forumin", "Delete forum")}</button>}
+          {currentUser?.can_delete_forums && <button type="button" className="route-text-button route-text-button--danger" onClick={remove}>{t("Fshi forumin", "Delete forum")}</button>}
         </section>}
       </>}
     </aside>

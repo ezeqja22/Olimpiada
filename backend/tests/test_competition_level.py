@@ -44,7 +44,7 @@ class CompetitionLevelTests(ApiTest):
         owner = self.user()
         forum = self.call("POST", "/auth/forums", owner, json={"title": "Algebra", "description": "Notes"})["id"]
         self.call("POST", f"/auth/forums/{forum}/problems", owner, json=self.body(competition_level="school"))
-        self.call("DELETE", f"/auth/forums/{forum}", owner)
+        self.call("DELETE", f"/auth/forums/{forum}", self.designated_admin())
         draft = self.db.query(models.Draft).filter_by(author_id=owner.id).one()
         self.assertEqual(draft.competition_level, "school")
 

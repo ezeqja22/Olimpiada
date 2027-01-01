@@ -55,6 +55,11 @@ class LessonInput(BaseModel):
             raise ValueError("End must follow start")
         return self
 
+class NewLesson(LessonInput):
+    repeat_count: int = Field(default=1, ge=1, le=52)
+    interval_days: int = Field(default=7, ge=1, le=365)
+
+
 class EventInput(BaseModel):
     title: str = Field(min_length=1, max_length=150)
     start_date: date
@@ -355,17 +360,28 @@ def archive_classroom(classroom_id: int, db: Session = Depends(get_db), user: Us
     return {"ok": True}
 
 @router.post("/classrooms/{classroom_id}/lessons", status_code=201)
-def create_lesson(classroom_id: int, data: LessonInput, db: Session = Depends(get_db), user: User = Depends(get_verified_user)):
+def create_lesson(classroom_id: int, data: NewLesson, db: Session = Depends(get_db), user: User = Depends(get_verified_user)):
     throttle(db, user)
     classroom_owner(db, classroom_id, user)
     db.query(Classroom.id).filter_by(id=classroom_id).with_for_update().one()
-    if db.query(Lesson).filter_by(classroom_id=classroom_id).count() >= 200:
+    from datetime import timedelta
+    from phase2_service import TIRANA
+    if db.query(Lesson).filter_by(classroom_id=classroom_id).count() + data.repeat_count > 200:
         raise HTTPException(409, "Lesson limit reached")
-    lesson = Lesson(classroom_id=classroom_id, **data.model_dump())
-    db.add(lesson)
+    fields = data.model_dump(exclude={"repeat_count", "interval_days", "starts_at", "ends_at"})
+    first = data.starts_at.astimezone(TIRANA)
+    duration = data.ends_at.astimezone(timezone.utc) - data.starts_at.astimezone(timezone.utc)
+    lessons = []
+    for index in range(data.repeat_count):
+        local = first + timedelta(days=index * data.interval_days) if index else first
+        start = local.astimezone(timezone.utc)
+        lessons.append(Lesson(classroom_id=classroom_id, starts_at=start,
+                              ends_at=start + duration, **fields))
+    db.add_all(lessons)
+    db.flush()
+    ids = [lesson.id for lesson in lessons]
     db.commit()
-    db.refresh(lesson)
-    return {"id": lesson.id}
+    return {"id": ids[0], "ids": ids}
 
 @router.put("/classrooms/{classroom_id}/lessons/{lesson_id}")
 def update_lesson(classroom_id: int, lesson_id: int, data: LessonInput, db: Session = Depends(get_db), user: User = Depends(get_verified_user)):

@@ -6,7 +6,7 @@ from sqlalchemy import and_, or_, select
 
 from account_service import is_deleted_account
 from models import Forum, ForumMembership, Problem, User, WeeklyChallenge
-from phase1_service import is_staff, is_super_admin
+from phase1_service import is_staff, is_super_admin, is_forum_admin
 from phase2_service import can_enter_forum
 
 
@@ -56,7 +56,9 @@ def visible_problems_filter(user):
     """SQL counterpart of can_view_problem, for lists."""
     membership = select(ForumMembership.forum_id).where(ForumMembership.user_id == user.id)
     banned = membership.where(ForumMembership.is_banned.is_(True))
-    if is_staff(user):
+    if is_forum_admin(user):
+        forums = select(Forum.id)
+    elif is_staff(user):
         forums = select(Forum.id).where(Forum.id.not_in(banned))
     else:
         joined = membership.where(ForumMembership.is_active.is_(True))

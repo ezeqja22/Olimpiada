@@ -41,6 +41,7 @@ class TokenResponse(BaseModel):
     token: str
 
 class UserOut(EducationDetails):
+    can_delete_forums: bool = False
     id: int
     username: str
     email: EmailStr

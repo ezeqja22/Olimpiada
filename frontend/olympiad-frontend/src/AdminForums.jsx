@@ -1,3 +1,4 @@
+import {useAuth} from "./context/AuthContext";
 import React, { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import axios from "axios";
@@ -11,6 +12,7 @@ import { shortDate, timeAgo, utcMillis } from "./dates";
 const noFilters = { search: "", privacy: "", page: 1 };
 
 export default function AdminForums() {
+  const {currentUser} = useAuth();
   const { lang, t } = useAdminText();
   const { showToast } = useToast();
   const { confirm } = useConfirm();
@@ -86,7 +88,7 @@ export default function AdminForums() {
         forum.last_activity ? timeAgo(forum.last_activity, lang) : t("ende pa mesazhe", "no messages yet"),
         <div className="admin-actions">
           {forum.is_approved === false && <button type="button" className="route-text-button" onClick={() => approve(forum)}>{t("Mirato", "Approve")}</button>}
-          <button type="button" className="route-text-button route-text-button--danger" onClick={() => remove(forum)}>{t("Fshi", "Delete")}</button>
+          {currentUser?.can_delete_forums && <button type="button" className="route-text-button route-text-button--danger" onClick={() => remove(forum)}>{t("Fshi", "Delete")}</button>}
         </div>,
       ] }))} />}
     <AdminPages page={filters.page} pages={pagination.pages} onChange={(page) => setFilters((previous) => ({ ...previous, page }))} />

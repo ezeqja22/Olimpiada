@@ -173,3 +173,21 @@ def test_admin_classroom_with_multiple_teachers(actors):
     assert c.get(f"/experience/progress/{a['student']['id']}", headers=h("teacher")).status_code == 404
     assert c.get(f"/core/courses/items?classroom_id={rid}", headers=h("student")).json()[0]["id"] == iid
     assert c.get(f"/experience/teacher/courses/{iid}/submissions", headers=h("other")).status_code == 200
+
+def test_recurring_lessons_and_combined_publication(actors):
+    client, db, accounts = actors
+    headers = accounts["teacher"]["headers"]
+    rid = client.post("/learning/classrooms", json=ROOM, headers=headers).json()["id"]
+    response = client.post(f"/learning/classrooms/{rid}/lessons", headers=headers,
+                           json={**lesson(True), "repeat_count": 3, "interval_days": 7})
+    assert response.status_code == 201, response.text
+    assert len(response.json()["ids"]) == 3
+    data = dict(kind="material", classroom_id=rid, lesson_id=response.json()["id"],
+                title="Algebra", subject="Mathematics", body="Lesson", homework="Exercises",
+                published_at=datetime.utcnow().isoformat())
+    response = client.post("/core/courses/admin/items", json=data, headers=headers)
+    assert response.status_code == 200, response.text
+    from models import CourseItem
+    task = db.get(CourseItem, response.json()["homework_id"])
+    assert task.kind == "homework" and task.lesson_id == data["lesson_id"]
+    assert task.body == "Exercises" and task.classroom_id == rid

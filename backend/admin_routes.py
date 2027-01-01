@@ -15,7 +15,7 @@ from database import get_db
 from email_service import email_service, plain_text_to_html
 from models import User, Forum, Problem, Comment, AdminAction, EmailCampaign, SiteReport, UserModerationHistory, ForumMembership, ForumMessage, ForumReply
 from notification_service import notify_later
-from phase1_service import is_super_admin
+from phase1_service import is_super_admin, is_forum_admin
 from settings_service import SETTING_RULES, list_settings, save_settings
 # Removed notification cleanup service
 try:
@@ -343,8 +343,10 @@ def update_user(
     if user_update.role is not None and user_update.role != user.role:
         # Keep legacy user/moderator roles assignable alongside the new records.
         allowed_roles = {"user", "student", "teacher", "moderator", "reviewer", "admin", "super_admin"}
-        if not super_admin:
-            raise HTTPException(status_code=403, detail="Only Super Admin may assign roles")
+        promotion = (is_forum_admin(current_user) and user.role in ("student", "user", "teacher")
+                     and not user.is_superuser and user_update.role in ("admin", "teacher"))
+        if not (promotion or super_admin):
+            raise HTTPException(status_code=403, detail="Insufficient role permissions")
         if user_update.role not in allowed_roles:
             raise HTTPException(status_code=422, detail="Invalid role")
         user.role = user_update.role
@@ -436,6 +438,8 @@ def delete_forum(
 ):
     """Delete a forum (admin only). Its problems return to their authors as private drafts."""
     from auth.routes import remove_forum
+    if not is_forum_admin(current_user):
+        raise HTTPException(403, "Forum deletion restricted")
 
     forum = db.get(Forum, forum_id)
     if not forum:

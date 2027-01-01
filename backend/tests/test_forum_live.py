@@ -159,7 +159,7 @@ class ForumLiveTest(Base):
         with self.live(self.stranger) as socket:
             self.assertEqual(self.closed(socket), forum_live.REFUSED)
         with self.ready(self.reader) as socket:
-            self.call("DELETE", self.path(), self.owner)
+            self.call("DELETE", self.path(), self.designated_admin())
             self.assertEqual(self.closed(socket), forum_live.CHANGED)
 
     def test_signing_out_a_site_ban_and_a_new_password_end_the_connection(self):

@@ -23,11 +23,18 @@ export function OpenRoute({ children }) {
 }
 
 function ProtectedRoute({ children }) {
-  const { currentUser, authLoading } = useAuth();
+  const { currentUser, authLoading, refreshUser } = useAuth();
+  const {lang}=useLanguage();
   const location = useLocation();
 
   if (authLoading) return <CheckingSession />;
 
+  if (!currentUser && localStorage.getItem("token")) {
+    return <main className="route-wrap route-body" role="alert">
+      <p>{lang==="sq"?"Sesioni nuk u ngarkua.":"The session could not load."}</p>
+      <button className="route-button" onClick={()=>refreshUser()}>{lang==="sq"?"Riprovo":"Retry"}</button>
+    </main>;
+  }
   if (!currentUser) {
     return (
       <Navigate

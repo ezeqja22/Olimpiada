@@ -8,7 +8,7 @@ import { loginDestination, loginIntent } from "./navigation";
 import { accountError } from "./accountText";
 import { API } from "./catalogue";
 import { EducationFields, emptyEducation, educationPayload } from "./EducationFields";
-import SignupPhoto from "./SignupPhoto";
+import SignupPhoto from "./SignupPhoto.jsx";
 import { rememberSignupPhoto } from "./signupPhoto";
 import { rememberPendingVerification } from "./verificationIntent";
 import "./SignupDetails.css";

@@ -18,6 +18,16 @@ class EmailRelayTests(unittest.TestCase):
         self.addCleanup(patcher.stop)
         return EmailService()
 
+    def test_brevo_first_and_resend_only_on_failure(self):
+        service = self.service(BREVO_API_KEY="test", BREVO_FROM_EMAIL="sender@example.org")
+        with patch("email_service.requests.post", side_effect=[
+                Mock(status_code=201), Mock(status_code=503), Mock(status_code=200)]) as post:
+            self.assertTrue(service.send_verification_email("member@example.org","student","123456"))
+            self.assertEqual(post.call_count,1)
+            self.assertTrue(service.send_notification_email("member@example.org","Homework","Solve"))
+            self.assertEqual([call.args[0] for call in post.call_args_list],
+                             ["https://api.brevo.com/v3/smtp/email"]*2+["https://api.resend.com/emails"])
+
     def test_sends_through_the_relay_only(self):
         service = self.service()
         answer = Mock(status_code=200, json=lambda: {"sent": True})

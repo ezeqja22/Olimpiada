@@ -33,3 +33,8 @@ def require_feature(user, feature):
     if not has_feature(user, feature):
         raise HTTPException(status_code=403, detail="Active account required")
     return user
+
+def is_forum_admin(user):
+    return bool(user and user.is_active and user.is_verified and not user.is_banned
+                and (user.role == "admin" or is_super_admin(user))
+                and (user.email or "").strip().casefold() == "lbejko21@epoka.edu.al")

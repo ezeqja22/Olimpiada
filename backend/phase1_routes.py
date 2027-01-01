@@ -1,5 +1,5 @@
 """Account access, learning catalogue, tutoring and admin finance API."""
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
@@ -76,7 +76,7 @@ def set_weekly_problem(data: WeeklyProblemSet, user: User = Depends(get_current_
 @router.get("/access/teachers")
 def list_teachers(subject: str = "", db: Session = Depends(get_db)):
     q = db.query(TeacherSubject, User).join(User, TeacherSubject.teacher_id == User.id).filter(
-        User.is_active.is_(True), User.role == "teacher")
+        User.is_active.is_(True), User.is_banned.is_not(True), User.role == "teacher")
     found = {}
     for record, teacher in q.order_by(User.username, TeacherSubject.id).all():
         if not subject.strip() or same_subject(record.subject, subject):
@@ -102,11 +102,19 @@ def request_tutoring(data: TutoringCreate, user: User = Depends(get_verified_use
                      db: Session = Depends(get_db)):
     require_feature(user, "tutoring")
     taught = db.query(TeacherSubject.subject).join(User, TeacherSubject.teacher_id == User.id).filter(
-        TeacherSubject.teacher_id == data.teacher_id, User.role == "teacher", User.is_active.is_(True)).all()
+        TeacherSubject.teacher_id == data.teacher_id, User.role == "teacher",
+        User.is_banned.is_not(True), User.is_active.is_(True)).all()
     if not any(same_subject(name, data.subject) for name, in taught):
         raise HTTPException(422, "Teacher does not teach this subject")
-    req = TutoringRequest(student_id=user.id, teacher_id=data.teacher_id,
-                          subject=canonical_subject(data.subject), message=data.message, status="pending")
+    # A retry after a lost response should return the same pending request.
+    db.query(User.id).filter_by(id=user.id).with_for_update().one()
+    fields = dict(student_id=user.id, teacher_id=data.teacher_id, subject=canonical_subject(data.subject),
+                  message=data.message.strip(), status="pending")
+    recent = db.query(TutoringRequest).filter_by(**fields).filter(
+        TutoringRequest.created_at >= datetime.utcnow() - timedelta(minutes=1)).first()
+    if recent:
+        return {"id": recent.id, "status": recent.status}
+    req = TutoringRequest(**fields)
     db.add(req)
     db.commit()
     db.refresh(req)

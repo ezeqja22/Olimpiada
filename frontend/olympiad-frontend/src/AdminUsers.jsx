@@ -19,7 +19,8 @@ export default function AdminUsers() {
   const { confirm } = useConfirm();
   const { showToast } = useToast();
   const { currentUser: staffUser } = useAuth();
-  const canAssignRoles = staffUser?.role === "super_admin" || staffUser?.is_superuser === true;
+  const canPromote = staffUser?.can_delete_forums;
+  const superAdmin = staffUser?.role === "super_admin" || staffUser?.is_superuser === true;
   const requestVersion = useRef(0);
   const [users, setUsers] = useState([]);
   const [pagination, setPagination] = useState({});
@@ -87,8 +88,8 @@ export default function AdminUsers() {
       head={[t("Anëtari", "Member"), t("Roli", "Role"), t("Statusi", "Status"), t("Regjistruar", "Joined"), ""]}
       rows={users.map((user) => ({ key: user.id, cells: [
         <><Link to={`/user/${encodeURIComponent(user.username)}`}><strong>{user.username}</strong></Link><small>{user.email}</small></>,
-        <select aria-label={t(`Roli i ${user.username}`, `Role for ${user.username}`)} value={user.role || "user"} disabled={!canAssignRoles}
-          onChange={(event) => update(user, { role: event.target.value })}>{roles.map((role) => <option key={role} value={role}>{adminRoleLabel(role, lang)}</option>)}</select>,
+        <select aria-label={t(`Roli i ${user.username}`, `Role for ${user.username}`)} value={user.role || "user"} disabled={!superAdmin && !(canPromote && ["user","student","teacher"].includes(user.role))}
+          onChange={(event) => update(user, { role: event.target.value })}>{roles.map((role) => <option disabled={!superAdmin && !["teacher","admin"].includes(role)} key={role} value={role}>{adminRoleLabel(role, lang)}</option>)}</select>,
         statusOf(user),
         shortDate(utcMillis(user.created_at), lang),
         <div className="admin-actions">
@@ -102,7 +103,7 @@ export default function AdminUsers() {
         </div>,
       ] }))} />}
     <AdminPages page={filters.page} pages={pagination.pages} onChange={(page) => setFilters((previous) => ({ ...previous, page }))} />
-    {!canAssignRoles && <p className="route-note">{t("Vetëm superadministratorët ndryshojnë rolet.", "Only super administrators can change roles.")}</p>}
+    {!superAdmin && !canPromote && <p className="route-note">{t("Vetëm superadministratorët ndryshojnë rolet.", "Only super administrators can change roles.")}</p>}
     {banning && <ReasonDialog optional danger title={t(`Blloko ${banning.username}`, `Ban ${banning.username}`)} confirm={t("Blloko anëtarin", "Ban member")}
       text={t("Anëtari nuk hyn dot më, derisa ta zhbllokosh. Arsyeja i shfaqet kur provon të hyjë.", "The member cannot sign in until you lift the ban. They see the reason when they try.")}
       onClose={() => setBanning(null)} onConfirm={(reason) => { update(banning, { is_banned: true, ban_reason: reason || "Banned by admin" }); setBanning(null); }} />}

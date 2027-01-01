@@ -47,6 +47,9 @@ class EmailService:
         # Providers such as SendGrid log in with "apikey", which is not a sender address.
         login_address = self.sender_email if '@' in (self.sender_email or '') else None
         self.email_from_address = os.getenv('EMAIL_FROM_ADDRESS') or login_address
+        self.brevo_key = os.getenv("BREVO_API_KEY", "").strip()
+        self.brevo_from = (os.getenv("BREVO_FROM_EMAIL") or self.email_from_address
+                           or os.getenv("RESEND_FROM_EMAIL") or "").strip()
         self.resend_api_key = os.getenv('RESEND_API_KEY')
         self.resend_from_email = os.getenv('RESEND_FROM_EMAIL', 'onboarding@resend.dev')
 
@@ -55,7 +58,7 @@ class EmailService:
 
     def is_configured(self):
         """True if at least one delivery method can be used."""
-        return bool(self.relay_secret or self.resend_api_key or (self.smtp_server and self.sender_email and self.sender_password))
+        return bool((self.brevo_key and self.brevo_from) or self.relay_secret or self.resend_api_key or (self.smtp_server and self.sender_email and self.sender_password))
 
     def generate_verification_code(self) -> str:
         """Generate an unpredictable 6-digit verification code"""
@@ -166,6 +169,23 @@ class EmailService:
             return self._staging_email(to_email, subject, html_content)
         # A header value must stay on one line.
         subject = " ".join(subject.split())
+        if self.brevo_key:
+            if self.brevo_from:
+                try:
+                    result = requests.post(
+                        "https://api.brevo.com/v3/smtp/email",
+                        headers={"api-key": self.brevo_key},
+                        json={"sender": {"email": self.brevo_from, "name": self.email_from_name},
+                              "to": [{"email": to_email}], "subject": subject,
+                              "htmlContent": html_content},
+                        timeout=8, allow_redirects=False)
+                    if 200 <= result.status_code < 300:
+                        return True
+                    logger.warning("Brevo refused a message (%s)", result.status_code)
+                except (requests.RequestException, ValueError) as exc:
+                    logger.warning("Brevo request failed: %s", type(exc).__name__)
+            return self._send_via_resend(to_email, subject, html_content)
+        # Preserve existing delivery until the Brevo credential is installed.
         if self.relay_secret:
             # No fallback: the other routes are the ones that do not work, and SMTP makes sign-up wait.
             return self._send_via_relay(to_email, subject, html_content)

@@ -22,3 +22,5 @@ test('cancelled deletion leaves the forum intact and its reader reachable',async
 });
 
 vi.mock("./context/LanguageContext",()=>({useLanguage:()=>({lang:"en"})}));
+
+vi.mock("./context/AuthContext",()=>({useAuth:()=>({currentUser:{can_delete_forums:true}})}));

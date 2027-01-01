@@ -22,7 +22,7 @@ const toLocal = (millis) => {
 export default function AdminCourses({ rooms = [], initialRoom = null, initialLesson = null, approvedSubjects = null, embedded = false }) {
   const { lang } = useLanguage(), { confirm } = useConfirm();
   const t = (sq, en) => (lang === "en" ? en : sq);
-  const kinds = { material: t("Material", "Material"), homework: t("Detyrë", "Assignment"), test: t("Test me kohëmatës", "Timed test") };
+  const kinds = { material: t("Material", "Material"), homework: t("Detyrë", "Assignment"), test: "Test" };
   const blank = (values = {}) => {
     const room = rooms.find((r) => r.id === Number(initialRoom));
     return { forum_id: null, classroom_id: room?.id || null, lesson_id: room && initialLesson ? Number(initialLesson) : null, kind: "material",
@@ -82,9 +82,11 @@ export default function AdminCourses({ rooms = [], initialRoom = null, initialLe
     }
     setBusy(true);
     setNotice(null);
-    const { files, ...values } = item;
+    const { files, homework, ...values } = item;
+    const task = !editing && item.kind === "material" && homework?.trim();
     const payload = { ...values, file_ids: files.map((f) => f.id), published_at: toUTC(item.published_at),
-      due_at: item.kind !== "material" && item.due_at ? toUTC(item.due_at) : null,
+      ...(task ? {homework: task} : {}),
+      due_at: (item.kind !== "material" || task) && item.due_at ? toUTC(item.due_at) : null,
       duration_minutes: item.kind === "test" ? Number(item.duration_minutes) : null };
     const url = API + "/core/courses/admin/items";
     try {
@@ -93,7 +95,7 @@ export default function AdminCourses({ rooms = [], initialRoom = null, initialLe
         : new Date(item.published_at) > new Date() ? t("U programua. Do të shfaqet në datën që zgjodhe.", "Scheduled. It appears on the date you chose.")
           : t("U publikua.", "Published.") });
       // The next one usually goes to the same class and topic.
-      reset({ classroom_id: item.classroom_id, lesson_id: item.lesson_id, forum_id: item.forum_id, kind: item.kind, subject: item.subject, topic: item.topic });
+      reset({ classroom_id: item.classroom_id, lesson_id: item.lesson_id, forum_id: item.forum_id, kind: item.kind === "homework" ? "material" : item.kind, subject: item.subject, topic: item.topic });
       reload();
     } catch (error) {
       const detail = error.response?.data?.detail;
@@ -133,7 +135,7 @@ export default function AdminCourses({ rooms = [], initialRoom = null, initialLe
           <header><h2>{editing ? t("Ndrysho", "Edit") + ": " + editing.title : t("Publikim i ri", "New publication")}</h2>
             {started && <p className="route-note">{t("Nxënësit e kanë nisur, prandaj lloji, grupi dhe kohëzgjatja janë të kyçura.", "Students have started this, so the type, class and duration are locked.")}</p>}</header>
           <label>{t("Format", "Format")}
-            <select value={item.kind} disabled={started} onChange={(e) => set({ kind: e.target.value })}>{Object.entries(kinds).map(([key, name]) => <option key={key} value={key}>{name}</option>)}</select></label>
+            <select value={item.kind} disabled={started} onChange={(e) => set({ kind: e.target.value })}>{Object.entries(kinds).filter(([key]) => key !== "homework" || editing?.kind === "homework").map(([key, name]) => <option key={key} value={key}>{name}</option>)}</select></label>
           {rooms.length > 0 && <label>{t("Grupi mësimor", "Classroom")}<select value={item.classroom_id || ""} disabled={started} onChange={(e) => {
             const room = rooms.find((r) => r.id === Number(e.target.value));
             set({ classroom_id: room?.id || null, lesson_id: null, forum_id: null, subject: room?.subject || approvedSubjects?.[0] || item.subject });
@@ -155,7 +157,11 @@ export default function AdminCourses({ rooms = [], initialRoom = null, initialLe
           <label>{t("Udhëzimet (opsionale)", "Instructions (optional)")}<textarea rows={2} maxLength={2000} value={item.instructions} onChange={(e) => set({ instructions: e.target.value })} /></label>
           <fieldset className="publishing-details"><legend>{t("Orari dhe afati", "Schedule and deadline")}</legend>
             <label>{t("Publikimi", "Publication")}<input type="datetime-local" required value={item.published_at} onChange={(e) => set({ published_at: e.target.value })} /></label>
-            {item.kind !== "material" && <label>{t("Afati (opsional)", "Deadline (optional)")}<input type="datetime-local" value={item.due_at} onChange={(e) => set({ due_at: e.target.value })} /></label>}
+            {!editing && item.kind === "material" && <label>{t("Detyrat e leksionit (opsionale)", "Lesson homework (optional)")}
+            <textarea rows={5} maxLength={100000} value={item.homework || ""} onChange={e=>set({homework:e.target.value})}
+              placeholder={t("Shkruaj ushtrimet këtu.", "Enter the exercises here.")}/>
+          </label>}
+          {(item.kind !== "material" || (!editing && !!item.homework?.trim())) && <label>{t("Afati (opsional)", "Deadline (optional)")}<input type="datetime-local" value={item.due_at} onChange={(e) => set({ due_at: e.target.value })} /></label>}
             {item.kind === "test" && <label>{t("Kohëzgjatja (minuta)", "Duration (minutes)")}<input required type="number" min="1" max="360" disabled={started} value={item.duration_minutes} onChange={(e) => set({ duration_minutes: Number(e.target.value) })} /></label>}
           </fieldset>
           <div className="publishing-actions">

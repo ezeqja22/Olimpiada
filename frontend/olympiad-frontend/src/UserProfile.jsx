@@ -72,10 +72,19 @@ export default function UserProfile() {
   useEffect(() => {
     let active = true;
     setFailed(false);
-    axios.get(`${API}/auth/user/profile`, { headers: authHeaders() })
-      .then(({ data }) => { if (active) setProfile(data); }).catch(() => { if (active) setFailed(true); });
+    const getProfile = () => axios.get(API + "/auth/user/profile", {headers:authHeaders(), timeout:20000});
+    getProfile().catch(async error => {
+      if (!active || (error.response && error.response.status < 500)) throw error;
+      await new Promise(resolve => setTimeout(resolve, 600));
+      if (!active) throw error;
+      return getProfile();
+    })
+      .then(({ data }) => { if (!active) return;
+        if (!data?.user) { setFailed(true); return; }
+        const rows = list => Array.isArray(list) ? list.filter(Boolean) : [];
+        setProfile({...data, problems:rows(data.problems), bookmarks:rows(data.bookmarks), comments:rows(data.comments)}); }).catch(() => { if (active) setFailed(true); });
     axios.get(`${API}/auth/drafts`, { headers: authHeaders() })
-      .then(({ data }) => { if (active) setDrafts(data); }).catch(() => {});
+      .then(({ data }) => { if (active && Array.isArray(data)) setDrafts(data.filter(Boolean)); }).catch(() => {});
     return () => { active = false; };
   }, [version]);
 

@@ -10,6 +10,18 @@ import './index.css';
 import App from './App';
 import reportWebVitals from './reportWebVitals';
 
+// A tab opened before a release can still request a retired page bundle.
+// Reload the same URL once, and retain the manual retry on persistent errors.
+window.addEventListener("vite:preloadError", event => {
+  try {
+    const key = "olimpiada:bundle-recovery";
+    if (!navigator.onLine || Date.now() - Number(sessionStorage.getItem(key)) < 60000) return;
+    sessionStorage.setItem(key, String(Date.now()));
+    event.preventDefault();
+    window.location.reload();
+  } catch { /* Private browsing may restrict storage. */ }
+});
+
 const root = ReactDOM.createRoot(document.getElementById('root'));
 root.render(
   <React.StrictMode>

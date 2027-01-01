@@ -48,6 +48,10 @@ class ItemCreate(BaseModel):
     due_at: datetime | None = None
     duration_minutes: int | None = Field(default=None, ge=1, le=360)
 
+class NewItem(ItemCreate):
+    homework: str = Field(default="", max_length=100000)
+
+
 class ItemSubmit(BaseModel):
     answers: str = Field(min_length=1, max_length=40000)
 
@@ -360,16 +364,30 @@ def item_values(data):
     return {**data.model_dump(exclude={"file_ids"}), "topic": " ".join(data.topic.split())}
 
 @router.post("/courses/admin/items")
-def add_course_item(data: ItemCreate, user: User = Depends(get_verified_user),
+def add_course_item(data: NewItem, user: User = Depends(get_verified_user),
                     db: Session = Depends(get_db)):
     from course_files import attach_files
     validate_item(data, user, db)
-    item = CourseItem(**item_values(data), created_by=user.id)
+    values = item_values(data)
+    homework = values.pop("homework").strip()
+    if homework:
+        if data.kind != "material":
+            raise HTTPException(422, "Homework must accompany a material")
+        task = {**values, "kind": "homework", "title": "Detyrë · " + data.title[:241],
+                "body": homework, "duration_minutes": None}
+        values["due_at"] = None
+    item = CourseItem(**values, created_by=user.id)
     db.add(item)
     db.flush()
     attach_files(db, item, data.file_ids, user)
+    result = {"id": item.id}
+    if homework:
+        assignment = CourseItem(**task, created_by=user.id)
+        db.add(assignment)
+        db.flush()
+        result["homework_id"] = assignment.id
     db.commit()
-    return {"id": item.id}
+    return result
 
 def own_item(item_id, user, db):
     """The author changes a publication; administrators can change any."""

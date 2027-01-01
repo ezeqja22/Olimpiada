@@ -393,7 +393,10 @@ def add_chat_previews(forums: List[ForumSchema], user: User, db: Session) -> Lis
 
 
 def remove_forum(forum: Forum, actor: User, background: BackgroundTasks, db: Session):
-    """Delete a forum, commit, and tell its other members."""
+    """Both the community and admin routes enforce the same policy."""
+    from phase1_service import is_forum_admin
+    if not is_forum_admin(actor):
+        raise HTTPException(403, "Forum deletion restricted")
     member_ids = [row.user_id for row in db.query(ForumMembership.user_id).filter(
         ForumMembership.forum_id == forum.id, ForumMembership.is_active.is_(True))]
     title, actor_name, actor_id = forum.title, actor.username, actor.id
@@ -667,7 +670,9 @@ def login(req: LoginRequest, db: Session = Depends(get_db)):
 
 @router.get("/me", response_model=UserOut)
 def me(current_user: User = Depends(get_verified_user)):
-    return current_user
+    from phase1_service import is_forum_admin
+    return UserOut.model_validate(current_user).model_copy(
+        update={"can_delete_forums": is_forum_admin(current_user)})
 
 @router.post("/problems/", response_model=ProblemResponse)
 def create_problem(
@@ -2556,11 +2561,7 @@ def delete_forum(
     current_user: User = Depends(get_verified_user),
     db: Session = Depends(get_db)
 ):
-    """Delete a forum (its creator, or a site administrator). Problems return to their authors as drafts."""
     forum = get_forum_or_404(forum_id, db)
-    if forum.creator_id != current_user.id and current_user.role != "admin" and not is_super_admin(current_user):
-        raise HTTPException(status_code=403, detail="Only the forum creator can delete the forum")
-
     remove_forum(forum, current_user, background, db)
     return {"message": "Forum deleted successfully"}
 

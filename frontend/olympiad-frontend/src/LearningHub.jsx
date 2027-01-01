@@ -23,7 +23,7 @@ function Chalkboard({lessons,t,lang}){
 export default function LearningHub({adminMode=false}){
  const {lang}=useLanguage(),t=(sq,en)=>lang==="en"?en:sq;
  const [params,setParams]=useSearchParams(),[data,setData]=useState(null),[error,setError]=useState(false),[offset,setOffset]=useState(0);
- const load=useCallback(async()=>{try{const response=await api.get("/overview",{params:{offset}});setData(response.data);setError(false);}catch(e){setError(true);setData(null);}},[offset]);
+ const load=useCallback(async()=>{try{const response=await api.get("/overview",{params:{offset},timeout:15000});setData(response.data);setError(false);}catch(e){setError(true);setData(null);}},[offset]);
  useEffect(()=>{load()},[load]);
  const teacher=data?.can_teach===true,admin=data?.is_admin===true;
  const tabs=[["classrooms",t("Grupet","Classrooms")],["calendar",t("Kalendari","Calendar")],["materials",t("Materiale dhe teste","Materials & tests")],["tutoring",t("Mentorimi","Tutoring")],...(teacher?[["publish",t("Publikimi","Publishing")],["assessment",t("Vlerësimi","Assessment")]]:[])];
@@ -36,12 +36,13 @@ export default function LearningHub({adminMode=false}){
  const lessons=(data?.classrooms||[]).flatMap(r=>r.lessons);
  const content=<>
  <nav className="route-tabs" aria-label={t("Navigimi mësimor","Learning navigation")}>{available.map(([key,label])=><Link key={key} aria-current={tab===key?"page":undefined} to={"?tab="+key}>{label}</Link>)}{!adminMode&&<Link to="/progress">{t("Progresi im","My progress")}</Link>}</nav>
- {error&&<p role="alert">{t("Hapësira nuk u ngarkua.","Could not load the workspace.")} <button className="route-text-button" onClick={load}>{t("Riprovo","Retry")}</button></p>}
- {!data&&!error&&<p role="status">{t("Duke ngarkuar…","Loading…")}</p>}
- {data&&<div className="learning-tab">
+ {error&&tab!=="tutoring"&&<p role="alert">{t("Hapësira nuk u ngarkua.","Could not load the workspace.")} <button className="route-text-button" onClick={load}>{t("Riprovo","Retry")}</button></p>}
+ {!data&&!error&&tab!=="tutoring"&&<p role="status">{t("Duke ngarkuar…","Loading…")}</p>}
+ {tab==="tutoring"&&<div className="learning-tab"><Tutoring/></div>}
+ {data&&tab!=="tutoring"&&<div className="learning-tab">
  {["classrooms","calendar"].includes(tab)&&<Learning data={data} reload={load} calendarOnly={tab==="calendar"} onNavigate={switchTab} initialRoom={roomId} onPage={setOffset} offset={offset}/>}
  {tab==="materials"&&<>{roomId&&<button className="route-text-button" onClick={()=>switchTab("materials")}>{t("Të gjitha materialet","All materials")}</button>}<CourseHub key={(roomId||"all")+":"+(lessonId||"all")+":"+params.get("kind")} classroomId={roomId} lessonId={lessonId} initialKind={params.get("kind")}/></>}
- {tab==="tutoring"&&<Tutoring/>}
+
  {tab==="publish"&&teacher&&<AdminCourses key={(roomId||"all")+":"+(lessonId||"all")} embedded rooms={data.classrooms.filter(r=>r.manage)} initialRoom={roomId} initialLesson={lessonId} approvedSubjects={admin?null:data.approved_subjects}/>}
  {tab==="assessment"&&teacher&&<TeacherWorkspace/>}
  </div>}</>;
