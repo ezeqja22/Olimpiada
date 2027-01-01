@@ -49,6 +49,7 @@ class ItemCreate(BaseModel):
     duration_minutes: int | None = Field(default=None, ge=1, le=360)
 
 class NewItem(ItemCreate):
+    homework_file_ids: list[int] = Field(default_factory=list, max_length=10)
     homework: str = Field(default="", max_length=100000)
 
 
@@ -370,7 +371,10 @@ def add_course_item(data: NewItem, user: User = Depends(get_verified_user),
     validate_item(data, user, db)
     values = item_values(data)
     homework = values.pop("homework").strip()
-    if homework:
+    task_files = values.pop("homework_file_ids")
+    if set(data.file_ids).intersection(task_files):
+        raise HTTPException(422, "Upload separate files for the material and homework")
+    if homework or task_files:
         if data.kind != "material":
             raise HTTPException(422, "Homework must accompany a material")
         task = {**values, "kind": "homework", "title": "Detyrë · " + data.title[:241],
@@ -381,10 +385,11 @@ def add_course_item(data: NewItem, user: User = Depends(get_verified_user),
     db.flush()
     attach_files(db, item, data.file_ids, user)
     result = {"id": item.id}
-    if homework:
+    if homework or task_files:
         assignment = CourseItem(**task, created_by=user.id)
         db.add(assignment)
         db.flush()
+        attach_files(db, assignment, task_files, user)
         result["homework_id"] = assignment.id
     db.commit()
     return result

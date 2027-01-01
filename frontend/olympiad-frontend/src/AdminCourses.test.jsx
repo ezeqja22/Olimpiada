@@ -66,3 +66,17 @@ test("deleting asks first and says when results are kept", async () => {
   expect(await screen.findByText("Deleted.")).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "Delete Someone else's" })).not.toBeInTheDocument();
 });
+
+test("homework can be a document without text, separate from lesson files", async () => {
+  show();
+  await waitFor(() => expect(screen.getByRole("button", {name:"Upload homework files"})).toBeEnabled());
+  fireEvent.change(screen.getByLabelText("Title"), {target:{value:"Algebra"}});
+  fireEvent.change(screen.getByLabelText("Text"), {target:{value:"Lesson content"}});
+  axios.post.mockResolvedValueOnce({data:file});
+  fireEvent.change(screen.getByLabelText("Choose homework files"), {target:{files:[new File(["%PDF-"],"notes.pdf")]}});
+  expect(await screen.findByLabelText("Deadline (optional)")).toBeInTheDocument();
+  axios.post.mockResolvedValueOnce({data:{id:1, homework_id:2}});
+  fireEvent.click(screen.getByRole("button", {name:"Publish"}));
+  expect(await screen.findByText("Published.")).toBeInTheDocument();
+  expect(axios.post.mock.calls[1][1]).toMatchObject({file_ids:[], homework_file_ids:[5], homework:""});
+});

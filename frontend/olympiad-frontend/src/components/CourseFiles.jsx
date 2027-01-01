@@ -32,10 +32,11 @@ export function FileList({ files }) {
 }
 
 /** Choose files and send them at once; the material keeps the list. */
-export function FileUpload({ files, onChange, limits, onBusy }) {
+export function FileUpload({ files, onChange, limits, onBusy, homework = false, disabled = false }) {
   const { lang } = useLanguage(), t = (sq, en) => (lang === "en" ? en : sq);
   const input = useRef(null), [sending, setSending] = useState(null), [errors, setErrors] = useState([]);
   const enabled = limits?.enabled;
+  const label = homework ? t("Detyrat e leksionit (opsionale)", "Lesson homework (optional)") : t("Skedarët", "Files");
   const reason = (status) => ({
     413: t(`është mbi ${megabytes(limits.file_bytes)} MB`, `is over ${megabytes(limits.file_bytes)} MB`),
     415: t("nuk është i një lloji të pranuar", "is not an accepted type"),
@@ -74,16 +75,16 @@ export function FileUpload({ files, onChange, limits, onBusy }) {
     // Files of a saved material are left alone until the change is saved.
     if (!file.saved) discardFile(file.id);
   };
-  return <div className="course-upload" role="group" aria-label={t("Skedarët", "Files")}>
-    <strong>{t("Skedarët", "Files")}</strong>
-    <input ref={input} type="file" multiple hidden accept={limits?.extensions?.join(",")} aria-label={t("Zgjidh skedarët", "Choose files")} onChange={choose} />
-    <button type="button" className="route-button" disabled={!enabled || !!sending} onClick={() => input.current.click()}>{t("Ngarko skedarë", "Upload files")}</button>
+  return <div className="course-upload" role="group" aria-label={label}>
+    <strong>{label}</strong>
+    <input ref={input} type="file" multiple hidden accept={limits?.extensions?.join(",")} disabled={disabled || !!sending} aria-label={homework ? t("Zgjidh dokumentet e detyrës", "Choose homework files") : t("Zgjidh skedarët", "Choose files")} onChange={choose} />
+    <button type="button" className="route-button" disabled={disabled || !enabled || !!sending} onClick={() => input.current.click()}>{homework ? t("Ngarko dokumentet e detyrës", "Upload homework files") : t("Ngarko skedarë", "Upload files")}</button>
     {limits && <p className="route-note">{enabled
       ? t(`PDF, Word, PowerPoint, Excel ose foto, deri në ${megabytes(limits.file_bytes)} MB secili.`, `PDF, Word, PowerPoint, Excel or pictures, up to ${megabytes(limits.file_bytes)} MB each.`)
       : t("Ngarkimi i skedarëve nuk është aktiv ende.", "File upload is not available yet.")}</p>}
     {sending && <p role="status">{t("Duke ngarkuar", "Uploading")} {sending.name}, {sending.percent}%<progress max="100" value={sending.percent} aria-hidden="true" /></p>}
     {errors.map((text) => <p role="alert" key={text}>{text}</p>)}
     {!!files.length && <ul className="route-rows">{files.map((file) => <li key={file.id}><p><strong>{file.name}</strong><span className="route-note">{fileSize(file.size, lang)}</span></p>
-      <button type="button" className="route-text-button route-text-button--danger" aria-label={t("Hiq", "Remove") + " " + file.name} onClick={() => remove(file)}>{t("Hiq", "Remove")}</button></li>)}</ul>}
+      <button type="button" className="route-text-button route-text-button--danger" aria-label={t("Hiq", "Remove") + " " + file.name} disabled={disabled || !!sending} onClick={() => remove(file)}>{t("Hiq", "Remove")}</button></li>)}</ul>}
   </div>;
 }

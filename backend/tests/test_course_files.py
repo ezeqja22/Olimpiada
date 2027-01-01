@@ -253,3 +253,20 @@ def test_temporary_copies_are_bounded(storage, tmp_path):
         storage.objects[key] = b"12345"
         assert cache.read(key) == b"12345"
     assert sum(entry.stat().st_size for entry in (tmp_path / "small").iterdir()) == 10
+
+def test_separate_documents_for_lesson_and_homework(site):
+    notes = upload(site)
+    exercises = upload(site, name="exercises.pdf")
+    data = payload(file_ids=[notes["id"]], homework_file_ids=[exercises["id"]],
+                   due_at=(datetime.utcnow()+timedelta(days=1)).isoformat())
+    path = "/core/courses/admin/items"
+    for invalid in ([notes["id"]], [upload(site, "other")["id"]]):
+        site("teacher", "POST", path, 422, json={**data, "homework_file_ids": invalid})
+        assert site.db.get(CourseFile, notes["id"]).item_id is None
+    result = site("teacher", "POST", path, json=data).json()
+    material = mine(site, "student", result["id"])
+    task = mine(site, "student", result["homework_id"])
+    assert material["files"] == [notes] and material["due_at"] is None
+    assert task["files"] == [exercises] and task["kind"] == "homework"
+    assert not task["body"] and task["due_at"]
+    assert site("student", "GET", f"/core/courses/files/{exercises['id']}").content == PDF

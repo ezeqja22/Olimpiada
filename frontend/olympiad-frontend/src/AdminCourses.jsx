@@ -27,7 +27,7 @@ export default function AdminCourses({ rooms = [], initialRoom = null, initialLe
     const room = rooms.find((r) => r.id === Number(initialRoom));
     return { forum_id: null, classroom_id: room?.id || null, lesson_id: room && initialLesson ? Number(initialLesson) : null, kind: "material",
       title: "", subject: room?.subject || approvedSubjects?.[0] || "Mathematics", topic: "", instructions: "", body: "",
-      published_at: toLocal(Date.now()), due_at: "", duration_minutes: 60, files: [], ...values };
+      published_at: toLocal(Date.now()), due_at: "", duration_minutes: 60, files: [], homeworkFiles: [], ...values };
   };
   const [classes, setClasses] = useState([]), [published, setPublished] = useState([]), [limits, setLimits] = useState(null);
   const [loadError, setLoadError] = useState(false), [busy, setBusy] = useState(false), [uploading, setUploading] = useState(false);
@@ -82,10 +82,10 @@ export default function AdminCourses({ rooms = [], initialRoom = null, initialLe
     }
     setBusy(true);
     setNotice(null);
-    const { files, homework, ...values } = item;
-    const task = !editing && item.kind === "material" && homework?.trim();
+    const { files, homework, homeworkFiles, ...values } = item;
+    const task = !editing && item.kind === "material" && (homework?.trim() || homeworkFiles.length);
     const payload = { ...values, file_ids: files.map((f) => f.id), published_at: toUTC(item.published_at),
-      ...(task ? {homework: task} : {}),
+      ...(task ? {homework: homework?.trim() || "", homework_file_ids: homeworkFiles.map(f => f.id)} : {}),
       due_at: (item.kind !== "material" || task) && item.due_at ? toUTC(item.due_at) : null,
       duration_minutes: item.kind === "test" ? Number(item.duration_minutes) : null };
     const url = API + "/core/courses/admin/items";
@@ -135,7 +135,7 @@ export default function AdminCourses({ rooms = [], initialRoom = null, initialLe
           <header><h2>{editing ? t("Ndrysho", "Edit") + ": " + editing.title : t("Publikim i ri", "New publication")}</h2>
             {started && <p className="route-note">{t("Nxënësit e kanë nisur, prandaj lloji, grupi dhe kohëzgjatja janë të kyçura.", "Students have started this, so the type, class and duration are locked.")}</p>}</header>
           <label>{t("Format", "Format")}
-            <select value={item.kind} disabled={started} onChange={(e) => set({ kind: e.target.value })}>{Object.entries(kinds).filter(([key]) => key !== "homework" || editing?.kind === "homework").map(([key, name]) => <option key={key} value={key}>{name}</option>)}</select></label>
+            <select value={item.kind} disabled={started || busy || uploading} onChange={(e) => set({ kind: e.target.value })}>{Object.entries(kinds).filter(([key]) => key !== "homework" || editing?.kind === "homework").map(([key, name]) => <option key={key} value={key}>{name}</option>)}</select></label>
           {rooms.length > 0 && <label>{t("Grupi mësimor", "Classroom")}<select value={item.classroom_id || ""} disabled={started} onChange={(e) => {
             const room = rooms.find((r) => r.id === Number(e.target.value));
             set({ classroom_id: room?.id || null, lesson_id: null, forum_id: null, subject: room?.subject || approvedSubjects?.[0] || item.subject });
@@ -149,24 +149,28 @@ export default function AdminCourses({ rooms = [], initialRoom = null, initialLe
             <label>{t("Lënda", "Subject")}<select required value={item.subject} disabled={!!item.classroom_id} onChange={(e) => set({ subject: e.target.value })}>{options.map((s) => <option key={s} value={s}>{subjectLabel(s, lang)}</option>)}</select></label>
             <label>{t("Tema", "Topic")}<input value={item.topic} maxLength={120} list="course-topics" placeholder={t("p.sh. Pabarazimet", "e.g. Inequalities")} onChange={(e) => set({ topic: e.target.value })} /><datalist id="course-topics">{topics.map((s) => <option key={s} value={s} />)}</datalist></label>
           </div>
-          <FileUpload files={item.files} limits={limits} onBusy={setUploading} onChange={(files) => set({ files })} />
+          <FileUpload disabled={busy || uploading} files={item.files} limits={limits} onBusy={setUploading} onChange={(files) => set({ files })} />
           <details className="course-text" key={editing?.id || "new"} open={!!editing?.body || undefined}>
             <summary>{t("Shkruaj tekst ose formula", "Write text or formulas")}</summary>
             <VisualMathEditor value={item.body} onChange={(body) => set({ body })} minHeight={200} />
           </details>
           <label>{t("Udhëzimet (opsionale)", "Instructions (optional)")}<textarea rows={2} maxLength={2000} value={item.instructions} onChange={(e) => set({ instructions: e.target.value })} /></label>
+          {!editing && item.kind === "material" && <>
+            <FileUpload homework disabled={busy || uploading} files={item.homeworkFiles} limits={limits}
+              onBusy={setUploading} onChange={homeworkFiles => set({homeworkFiles})} />
+            <label>{t("Teksti i detyrës (opsional)", "Homework text (optional)")}
+              <textarea rows={3} maxLength={100000} value={item.homework || ""} onChange={e=>set({homework:e.target.value})}
+                placeholder={t("Mund ta lësh bosh kur ngarkon një dokument.", "Leave blank when attaching a document.")}/>
+            </label>
+          </>}
           <fieldset className="publishing-details"><legend>{t("Orari dhe afati", "Schedule and deadline")}</legend>
             <label>{t("Publikimi", "Publication")}<input type="datetime-local" required value={item.published_at} onChange={(e) => set({ published_at: e.target.value })} /></label>
-            {!editing && item.kind === "material" && <label>{t("Detyrat e leksionit (opsionale)", "Lesson homework (optional)")}
-            <textarea rows={5} maxLength={100000} value={item.homework || ""} onChange={e=>set({homework:e.target.value})}
-              placeholder={t("Shkruaj ushtrimet këtu.", "Enter the exercises here.")}/>
-          </label>}
-          {(item.kind !== "material" || (!editing && !!item.homework?.trim())) && <label>{t("Afati (opsional)", "Deadline (optional)")}<input type="datetime-local" value={item.due_at} onChange={(e) => set({ due_at: e.target.value })} /></label>}
+          {(item.kind !== "material" || (!editing && (!!item.homework?.trim() || item.homeworkFiles.length > 0))) && <label>{t("Afati (opsional)", "Deadline (optional)")}<input type="datetime-local" value={item.due_at} onChange={(e) => set({ due_at: e.target.value })} /></label>}
             {item.kind === "test" && <label>{t("Kohëzgjatja (minuta)", "Duration (minutes)")}<input required type="number" min="1" max="360" disabled={started} value={item.duration_minutes} onChange={(e) => set({ duration_minutes: Number(e.target.value) })} /></label>}
           </fieldset>
           <div className="publishing-actions">
             <button type="submit" disabled={busy || uploading} className="route-button">{busy ? t("Duke ruajtur…", "Saving…") : editing ? t("Ruaj ndryshimet", "Save changes") : new Date(item.published_at) > new Date() ? t("Programo publikimin", "Schedule publication") : t("Publiko", "Publish")}</button>
-            {editing && <button type="button" className="route-button route-button--line" disabled={busy} onClick={() => reset()}>{t("Anulo", "Cancel")}</button>}
+            {editing && <button type="button" className="route-button route-button--line" disabled={busy || uploading} onClick={() => reset()}>{t("Anulo", "Cancel")}</button>}
           </div>
         </form>
         <section className="publishing-section publishing-history">
