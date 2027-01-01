@@ -189,6 +189,8 @@ async def startup_event():
     try:
         print("Starting background cleanup task...")
         asyncio.create_task(periodic_cleanup())
+        if os.getenv("RAILWAY_DEPLOYMENT_ID") and os.getenv("STAGING_MODE") != "1":
+            asyncio.create_task(asyncio.to_thread(email_service.check_brevo))
         print("Background cleanup task started successfully")
         # Single-replica alternative to a paid/extra cron service.
         # Leave disabled when a separate phase2_cron.py worker already runs.

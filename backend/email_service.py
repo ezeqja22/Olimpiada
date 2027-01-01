@@ -1,8 +1,4 @@
-"""Outgoing email. Every message uses the layout in email_layout.py.
-
-With EMAIL_RELAY_SECRET set, every message goes through the site's Gmail account, using the function in
-frontend/olympiad-frontend/api/send-email.mjs. Without it: Resend first, SMTP as the fallback.
-"""
+"""Transactional email via Brevo with Resend as the only production fallback."""
 from datetime import datetime, timedelta
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
@@ -35,30 +31,89 @@ def plain_text_to_html(text) -> str:
     return escape(str(text or "").strip()).replace("\n", "<br>")
 
 
+def setting(name):
+    """Accept raw values and common quoted or NAME=value pastes."""
+    value = os.getenv(name, "").strip().strip("\ufeff").strip()
+    if value.startswith(name + "="):
+        value = value[len(name)+1:].strip()
+    if len(value) >= 2 and value[0] == value[-1] and value[0] in ("'", '"'):
+        value = value[1:-1].strip()
+    return value
+
+
+def refusal(response):
+    """Classify without logging response bodies, addresses or credentials."""
+    try:
+        data = response.json()
+        text = " ".join(str(data.get(k, "")) for k in ("code","name","message")).lower()
+    except (ValueError, AttributeError):
+        return "unknown"
+    if "ip address" in text or "unrecognised ip" in text or "unauthorized ip" in text:
+        return "ip_restricted"
+    if "sandbox" in text or "testing emails" in text:
+        return "test_mode"
+    if "domain" in text:
+        return "domain"
+    if "sender" in text:
+        return "sender"
+    if "permission" in text or "scope" in text:
+        return "permission"
+    if "key not found" in text or "invalid_api_key" in text or "invalid api key" in text:
+        return "invalid_key"
+    if "not activated" in text or "suspended" in text:
+        return "account_inactive"
+    return "unclassified"
+
+
 class EmailService:
     def __init__(self):
         # Email configuration loaded from environment variables
         self.smtp_server = os.getenv('SMTP_SERVER') or os.getenv('SMTP_HOST')
         self.smtp_port = int(os.getenv('SMTP_PORT', '587'))
-        self.sender_email = os.getenv('SMTP_USERNAME')
-        self.sender_password = os.getenv('SMTP_PASSWORD')
-        self.smtp_use_tls = os.getenv('SMTP_USE_TLS', 'true').lower() == 'true'
         self.email_from_name = os.getenv('EMAIL_FROM_NAME', 'Olimpiada')
-        # Providers such as SendGrid log in with "apikey", which is not a sender address.
-        login_address = self.sender_email if '@' in (self.sender_email or '') else None
-        self.email_from_address = os.getenv('EMAIL_FROM_ADDRESS') or login_address
-        self.brevo_key = os.getenv("BREVO_API_KEY", "").strip()
-        self.brevo_from = (os.getenv("BREVO_FROM_EMAIL") or self.email_from_address
-                           or os.getenv("RESEND_FROM_EMAIL") or "").strip()
-        self.resend_api_key = os.getenv('RESEND_API_KEY')
-        self.resend_from_email = os.getenv('RESEND_FROM_EMAIL', 'onboarding@resend.dev')
-
-        self.relay_secret = os.getenv('EMAIL_RELAY_SECRET', '').strip()
-        self.relay_url = os.getenv('EMAIL_RELAY_URL', '').strip() or f"{public_site_url()}/api/send-email"
+        self.resend_api_key = setting("RESEND_API_KEY").removeprefix("Bearer ").strip()
+        self.resend_from_email = setting("RESEND_FROM_EMAIL") or "onboarding@resend.dev"
+        self.brevo_key = setting("BREVO_API_KEY").removeprefix("Bearer ").removeprefix("api-key:").strip()
+        self.brevo_from = setting("BREVO_FROM_EMAIL") or setting("EMAIL_FROM_ADDRESS") or setting("RESEND_FROM_EMAIL")
 
     def is_configured(self):
-        """True if at least one delivery method can be used."""
-        return bool((self.brevo_key and self.brevo_from) or self.relay_secret or self.resend_api_key or (self.smtp_server and self.sender_email and self.sender_password))
+        return bool((self.brevo_key and self.brevo_from) or self.resend_api_key)
+
+    def check_brevo(self):
+        """Non-delivering probe. Never use the production fallback for a probe."""
+        if os.getenv("STAGING_MODE") == "1" or not self.brevo_key:
+            return
+        if not self.brevo_from:
+            logger.warning("Brevo check: missing sender")
+            return
+        if self.brevo_key.startswith("xsmtpsib-"):
+            logger.warning("Brevo check: SMTP credential supplied instead of API key")
+            return
+        try:
+            response = self._brevo_request("check@example.invalid", "Configuration check",
+                                           "<p>Configuration check</p>", sandbox=True)
+            if not 200 <= response.status_code < 300:
+                logger.warning("Brevo check: sandbox refused status=%s reason=%s", response.status_code, refusal(response))
+                return
+            logger.warning("Brevo check: sandbox accepted")
+            result = requests.get("https://api.brevo.com/v3/senders", headers={"api-key":self.brevo_key},
+                                  timeout=6, allow_redirects=False)
+            if result.status_code == 200:
+                verified = any(s.get("active") and s.get("email","").casefold()==self.brevo_from.casefold()
+                               for s in result.json().get("senders", []))
+                logger.warning("Brevo check: active sender listed=%s", verified)
+            else:
+                logger.warning("Brevo check: sender lookup unavailable status=%s", result.status_code)
+        except Exception as exc:
+            logger.warning("Brevo check failed: %s", type(exc).__name__)
+
+    def _brevo_request(self, to_email, subject, html_content, *, sandbox=False):
+        payload = {"sender":{"email":self.brevo_from, "name":self.email_from_name},
+                   "to":[{"email":to_email}], "subject":subject, "htmlContent":html_content}
+        if sandbox:
+            payload["headers"] = {"X-Sib-Sandbox":"drop"}
+        return requests.post("https://api.brevo.com/v3/smtp/email", headers={"api-key":self.brevo_key},
+                             json=payload, timeout=8, allow_redirects=False)
 
     def generate_verification_code(self) -> str:
         """Generate an unpredictable 6-digit verification code"""
@@ -169,47 +224,15 @@ class EmailService:
             return self._staging_email(to_email, subject, html_content)
         # A header value must stay on one line.
         subject = " ".join(subject.split())
-        if self.brevo_key:
-            if self.brevo_from:
-                try:
-                    result = requests.post(
-                        "https://api.brevo.com/v3/smtp/email",
-                        headers={"api-key": self.brevo_key},
-                        json={"sender": {"email": self.brevo_from, "name": self.email_from_name},
-                              "to": [{"email": to_email}], "subject": subject,
-                              "htmlContent": html_content},
-                        timeout=8, allow_redirects=False)
-                    if 200 <= result.status_code < 300:
-                        return True
-                    logger.warning("Brevo refused a message (%s)", result.status_code)
-                except (requests.RequestException, ValueError) as exc:
-                    logger.warning("Brevo request failed: %s", type(exc).__name__)
-            return self._send_via_resend(to_email, subject, html_content)
-        # Preserve existing delivery until the Brevo credential is installed.
-        if self.relay_secret:
-            # No fallback: the other routes are the ones that do not work, and SMTP makes sign-up wait.
-            return self._send_via_relay(to_email, subject, html_content)
-        return (self._send_via_resend(to_email, subject, html_content)
-                or self._send_via_smtp(to_email, subject, html_content))
-
-    def _send_via_relay(self, to_email: str, subject: str, html_content: str) -> bool:
-        try:
-            response = requests.post(
-                self.relay_url,
-                headers={"Authorization": f"Bearer {self.relay_secret}"},
-                json={"to": to_email, "subject": subject, "html": html_content},
-                timeout=30, allow_redirects=False)
-        except (requests.RequestException, ValueError) as error:
-            logger.error("Email relay request failed: %s", type(error).__name__)
-            return False
-        # The site answers unknown addresses with its home page and status 200, so check the body too.
-        try:
-            sent = response.status_code == 200 and response.json().get("sent") is True
-        except (ValueError, AttributeError):
-            sent = False
-        if not sent:
-            logger.error("Email relay refused an email with status %s", response.status_code)
-        return sent
+        if self.brevo_key and self.brevo_from and not self.brevo_key.startswith("xsmtpsib-"):
+            try:
+                result = self._brevo_request(to_email, subject, html_content)
+                if 200 <= result.status_code < 300:
+                    return True
+                logger.warning("Brevo refused status=%s reason=%s", result.status_code, refusal(result))
+            except (requests.RequestException, ValueError) as exc:
+                logger.warning("Brevo request failed: %s", type(exc).__name__)
+        return self._send_via_resend(to_email, subject, html_content)
 
     def _send_via_resend(self, to_email: str, subject: str, html_content: str) -> bool:
         if not self.resend_api_key:
@@ -220,14 +243,14 @@ class EmailService:
                 headers={"Authorization": f"Bearer {self.resend_api_key}"},
                 json={"from": f"{self.email_from_name} <{self.resend_from_email}>",
                       "to": [to_email], "subject": subject, "html": html_content},
-                timeout=30)
-        except requests.RequestException as error:
+                timeout=8, allow_redirects=False)
+        except (requests.RequestException, ValueError) as error:
             logger.error("Resend request failed: %s", type(error).__name__)
             return False
         if response.status_code in (200, 201, 202):
             return True
         # The response text can repeat the recipient's address, so log only the status.
-        logger.error("Resend refused an email with status %s", response.status_code)
+        logger.error("Resend refused status=%s reason=%s", response.status_code, refusal(response))
         return False
 
     def _message(self, to_email: str, subject: str, html_content: str, sender: str) -> MIMEMultipart:
@@ -237,23 +260,6 @@ class EmailService:
         message['To'] = to_email
         message.attach(MIMEText(html_content, 'html', 'utf-8'))
         return message
-
-    def _send_via_smtp(self, to_email: str, subject: str, html_content: str) -> bool:
-        if not (self.smtp_server and self.sender_email and self.sender_password):
-            logger.warning("Email not sent: no working delivery method is configured")
-            return False
-        try:
-            sender = f"{self.email_from_name} <{self.email_from_address or self.sender_email}>"
-            message = self._message(to_email, subject, html_content, sender)
-            with smtplib.SMTP(self.smtp_server, self.smtp_port, timeout=30) as server:
-                if self.smtp_use_tls:
-                    server.starttls()
-                server.login(self.sender_email, self.sender_password)
-                server.send_message(message)
-            return True
-        except (smtplib.SMTPException, OSError, ValueError) as error:
-            logger.error("SMTP delivery failed: %s", type(error).__name__)
-            return False
 
     def _staging_email(self, to_email, subject, body):
         """Send test messages to the local Mailpit inbox only."""
