@@ -4,10 +4,11 @@ from database import engine
 
 with engine.connect() as conn:
     assert engine.url.host == "127.0.0.1" and engine.url.database == "learning_ci", "Disposable CI database only"
-    assert conn.execute(text("select version_num from alembic_version")).scalar_one() == "88f2715"
+    assert conn.execute(text("select version_num from alembic_version")).scalar_one() == "88f2716"
     inspector=inspect(conn)
-    tables={"learning_classrooms","learning_enrollments","learning_lessons","learning_calendar_events","learning_rate_buckets","course_files","parent_result_deliveries"}
+    tables={"learning_classrooms","learning_classroom_teachers","learning_enrollments","learning_lessons","learning_calendar_events","learning_rate_buckets","course_files","parent_result_deliveries"}
     assert tables <= set(inspector.get_table_names())
+    assert set(inspector.get_pk_constraint("learning_classroom_teachers")["constrained_columns"]) == {"classroom_id", "teacher_id"}
     assert {"classroom_id","lesson_id"} <= {c["name"] for c in inspector.get_columns("course_items")}
     assert "editorial" in {c["name"] for c in inspector.get_columns("olympiad_guides")}
     assert {"archived"} <= {c["name"] for c in inspector.get_columns("learning_classrooms")}

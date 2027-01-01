@@ -371,14 +371,14 @@ def grade_submission(attempt_id:int,data:GradeData,background:BackgroundTasks,us
 
 @router.get("/teacher/courses")
 def teacher_course_list(user:User=Depends(get_verified_user),db:Session=Depends(get_db)):
-    from learning import require_teacher, is_admin
+    from learning import require_teacher, is_admin, teaching_classroom_filter
     from learning_models import Classroom
     require_teacher(user,db)
     assignments=db.query(TeacherForumAssignment.forum_id)
     rooms=db.query(Classroom.id).filter_by(archived=False)
     if not is_admin(user):
         assignments=assignments.filter_by(teacher_id=user.id)
-        rooms=rooms.filter_by(teacher_id=user.id)
+        rooms=rooms.filter(teaching_classroom_filter(db, user))
     from phase2_routes import can_access_course
     open_items = CourseItem.forum_id.is_(None) & CourseItem.classroom_id.is_(None) & CourseItem.kind.in_(("homework","test"))
     if not is_admin(user):

@@ -52,6 +52,14 @@ async function json(path,opts){const r=await fetch(api+path,opts);assert.ok(r.ok
   await student.keyboard.press("Escape");
   await student.getByRole("dialog").waitFor({state:"hidden"});
   await student.screenshot({path:output+"/student-classroom-mobile.png"});
+  // Exercise the actual bookshelf CSS at phone width with a synthetic catalogue.
+  await student.route("**/public/library**", route => route.fulfill({headers:{"Access-Control-Allow-Origin":ui},json:[{id:1,title:"Synthetic algebra book",subject:"Mathematics",kind:"book",level:"Beginner",available:true,page_count:12}]}));
+  await student.goto(ui+"/library");
+  const spine=student.locator(".bookshelf button").filter({hasText:"Synthetic algebra book"});
+  await spine.waitFor();
+  assert.equal(await spine.evaluate(el=>getComputedStyle(el).rotate),"none","Mobile book titles must not be upside down");
+  assert.equal(await spine.locator("span").evaluate(el=>getComputedStyle(el).direction),"ltr");
+  await student.screenshot({path:output+"/library-mobile.png"});
   await teacher.close();await student.close();
   console.log("Authenticated classroom creation, invitation, acceptance, published lesson, mobile calendar and keyboard dismissal passed");
  }finally{

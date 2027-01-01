@@ -12,6 +12,12 @@ class Classroom(Base):
     description = Column(Text, nullable=False, default="")
     archived = Column(Boolean, nullable=False, default=False, server_default=false())
 
+class ClassroomTeacher(Base):
+    """Additional teaching staff. The existing teacher_id remains the creator."""
+    __tablename__ = "learning_classroom_teachers"
+    classroom_id = Column(Integer, ForeignKey("learning_classrooms.id", ondelete="CASCADE"), primary_key=True)
+    teacher_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), primary_key=True, index=True)
+
 class Enrollment(Base):
     __tablename__ = "learning_enrollments"
     __table_args__ = (UniqueConstraint("classroom_id", "student_id"), CheckConstraint("status in (\'pending\', \'accepted\', \'declined\')", name="ck_learning_enrollment_status"))
