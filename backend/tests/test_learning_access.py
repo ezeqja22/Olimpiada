@@ -122,3 +122,54 @@ def test_classroom_notices_follow_consent_and_publication(actors,monkeypatch):
     assert c.get(f"/core/courses/items?classroom_id={rid}",headers=h("student")).status_code==404
     assert c.put(url,json=ROOM,headers=h("teacher")).status_code==404
     assert c.get("/learning/overview",headers=h("stranger")).json()["invitations"]==[]
+
+
+def test_admin_classroom_with_multiple_teachers(actors):
+    c, db, a = actors
+    h = lambda key: a[key]["headers"]
+    rid = c.post("/learning/classrooms", json=ROOM, headers=h("admin")).json()["id"]
+    url = f"/learning/classrooms/{rid}"
+    teacher_url = url + "/teachers"
+    assert c.post(teacher_url, json={"username": a["teacher"]["username"]}, headers=h("other")).status_code == 404
+    for key in ("student", "unapproved"):
+        assert c.post(teacher_url, json={"username": a[key]["username"]}, headers=h("admin")).status_code == 404
+    for key in ("teacher", "other", "teacher"):
+        assert c.post(teacher_url, json={"username": a[key]["username"]}, headers=h("admin")).status_code == 201
+    teacher_view = c.get("/learning/overview", headers=h("teacher")).json()["classrooms"]
+    room = next(r for r in teacher_view if r["id"] == rid)
+    assert room["manage"] and not room["manage_teachers"]
+    assert {t["id"] for t in room["teachers"]} == {a[k]["id"] for k in ("admin", "teacher", "other")}
+    assert c.delete(teacher_url + "/" + str(a["other"]["id"]), headers=h("teacher")).status_code == 404
+    assert c.delete(teacher_url + "/" + str(a["admin"]["id"]), headers=h("admin")).status_code == 409
+    assert c.delete(url, headers=h("teacher")).status_code == 404
+    assert c.put(url, json=ROOM, headers=h("teacher")).status_code == 404
+
+    lid = c.post(url + "/lessons", json=lesson(), headers=h("teacher")).json()["id"]
+    payload = {"kind": "homework", "classroom_id": rid, "lesson_id": lid, "title": "Shared homework",
+               "subject": "Mathematics", "body": "Private question",
+               "published_at": (datetime.utcnow() - timedelta(minutes=1)).isoformat()}
+    item = c.post("/core/courses/admin/items", json=payload, headers=h("teacher"))
+    assert item.status_code == 200, item.text
+    iid = item.json()["id"]
+    assert c.get(f"/core/courses/items?classroom_id={rid}", headers=h("other")).json()[0]["id"] == iid
+    assert c.get("/experience/teacher/courses", headers=h("other")).status_code == 200
+    assert iid in {i["id"] for i in c.get("/experience/teacher/courses", headers=h("other")).json()}
+    assert c.get(f"/experience/teacher/courses/{iid}/submissions", headers=h("other")).status_code == 200
+    assert c.post(url + "/students", json={"username": a["student"]["username"]}, headers=h("other")).status_code == 202
+    invitations = c.get("/learning/overview", headers=h("student")).json()["invitations"]
+    inv = next(i for i in invitations if i["classroom_id"] == rid)
+    assert c.post(f'/learning/invitations/{inv["id"]}', json={"accept": True}, headers=h("student")).status_code == 200
+    assert c.get(f"/experience/progress/{a['student']['id']}", headers=h("other")).status_code == 200
+    assert c.get(f"/core/courses/items?classroom_id={rid}", headers=h("student")).json() == []
+    assert c.put(url + f"/lessons/{lid}", json=lesson(True), headers=h("other")).status_code == 200
+    assert c.get(f"/core/courses/items?classroom_id={rid}", headers=h("student")).json()[0]["id"] == iid
+
+    assert c.delete(teacher_url + "/" + str(a["teacher"]["id"]), headers=h("admin")).status_code == 200
+    assert rid not in {r["id"] for r in c.get("/learning/overview", headers=h("teacher")).json()["classrooms"]}
+    assert c.get(f"/core/courses/items?classroom_id={rid}", headers=h("teacher")).status_code == 404
+    assert c.get(f"/experience/teacher/courses/{iid}/submissions", headers=h("teacher")).status_code == 404
+    assert c.delete(f"/core/courses/admin/items/{iid}", headers=h("teacher")).status_code == 404
+    assert iid not in {i["id"] for i in c.get("/core/courses/admin/items", headers=h("teacher")).json()}
+    assert c.get(f"/experience/progress/{a['student']['id']}", headers=h("teacher")).status_code == 404
+    assert c.get(f"/core/courses/items?classroom_id={rid}", headers=h("student")).json()[0]["id"] == iid
+    assert c.get(f"/experience/teacher/courses/{iid}/submissions", headers=h("other")).status_code == 200

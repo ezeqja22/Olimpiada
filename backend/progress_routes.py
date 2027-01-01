@@ -122,10 +122,10 @@ def describe_progress(student, viewer, db):
 
 
 def teaches(teacher, student, db):
+    from learning import teaching_classroom_filter
     from learning_models import Classroom
     return db.query(Enrollment.id).join(Classroom, Classroom.id == Enrollment.classroom_id).filter(
-        Enrollment.student_id == student.id, Enrollment.status == "accepted", Classroom.teacher_id == teacher.id,
-        Classroom.archived.is_(False)).first() is not None
+        Enrollment.student_id == student.id, Enrollment.status == "accepted", teaching_classroom_filter(db, teacher)).first() is not None
 
 
 @router.get("/progress")

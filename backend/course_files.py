@@ -147,7 +147,14 @@ def can_read_file(row, user, db):
     if row.item_id is None:
         return row.uploaded_by == user.id
     item = db.get(CourseItem, row.item_id)
-    if item.created_by == user.id or is_staff(user):
+    if not item:
+        return False
+    if item.classroom_id is not None:
+        from learning import can_manage_classroom
+        from learning_models import Classroom
+        if is_staff(user) or can_manage_classroom(db, db.get(Classroom, item.classroom_id), user):
+            return True
+    elif item.created_by == user.id or is_staff(user):
         return True
     now = datetime.utcnow()
     if item.archived or now < item.published_at or not can_access_course(item, user, db):

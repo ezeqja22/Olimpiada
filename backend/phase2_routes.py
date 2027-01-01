@@ -307,7 +307,7 @@ def forum_catalog(user: User = Depends(get_verified_user), db: Session = Depends
             .order_by(Forum.created_at.desc()).limit(500).all()]
 
 def can_access_course(item, user, db):
-    from learning import can_access_classroom, is_admin
+    from learning import can_access_classroom, can_manage_classroom
     from learning_models import Lesson, Classroom
     if item.classroom_id is not None:
         if not can_access_classroom(db, item.classroom_id, user):
@@ -315,7 +315,7 @@ def can_access_course(item, user, db):
         if item.lesson_id is not None:
             lesson = db.get(Lesson, item.lesson_id)
             room = db.get(Classroom, item.classroom_id)
-            if not lesson or lesson.classroom_id != room.id or (not lesson.published and not (is_admin(user) or room.teacher_id == user.id)):
+            if not lesson or lesson.classroom_id != room.id or (not lesson.published and not can_manage_classroom(db, room, user)):
                 return False
         return True
     return not item.forum_id or can_enter_forum(user, db.get(Forum, item.forum_id), db)
@@ -373,11 +373,13 @@ def add_course_item(data: ItemCreate, user: User = Depends(get_verified_user),
 
 def own_item(item_id, user, db):
     """The author changes a publication; administrators can change any."""
-    from learning import require_teacher, is_admin
+    from learning import require_teacher, is_admin, classroom_owner
     require_teacher(user, db)
     item = db.query(CourseItem).filter_by(id=item_id, archived=False).with_for_update().first()
     if not item or (item.created_by != user.id and not is_admin(user)):
         raise HTTPException(404, "Publication not found")
+    if item.classroom_id is not None and not is_admin(user):
+        classroom_owner(db, item.classroom_id, user)
     return item
 
 @router.put("/courses/admin/items/{item_id}")
@@ -446,6 +448,10 @@ def course_items(classroom_id: int | None = None, lesson_id: int | None = None, 
         # Teacher accounts also participate as ordinary learners. A teacher's
         # badge alone must not reveal another author's timed test before start.
         can_preview_test = is_staff(user) or item.created_by == user.id
+        if item.classroom_id is not None:
+            from learning import can_manage_classroom
+            from learning_models import Classroom
+            can_preview_test = can_manage_classroom(db, db.get(Classroom, item.classroom_id), user)
         visible.append(serialize_item(item, include_body=(item.kind != "test" or can_preview_test)))
         attempt = attempts.get(item.id)
         visible[-1]["my_attempt"] = ({"id": attempt.id, "started_at": attempt.started_at,
@@ -468,7 +474,10 @@ def admin_course_items(user: User = Depends(get_verified_user), db: Session = De
     if not is_staff(user):
         # A teacher may manage their own content, not inspect every other
         # teacher's private assignments through the management endpoint.
-        q=q.filter(CourseItem.created_by == user.id)
+        from learning import teaching_classroom_filter
+        from learning_models import Classroom
+        rooms = db.query(Classroom.id).filter(teaching_classroom_filter(db, user))
+        q=q.filter(CourseItem.created_by == user.id, CourseItem.classroom_id.is_(None) | CourseItem.classroom_id.in_(rooms))
     from course_files import files_by_item
     from learning import is_admin
     items = q.order_by(CourseItem.id.desc()).limit(300).all()
