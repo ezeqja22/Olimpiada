@@ -31,7 +31,7 @@ class EmailRelayTests(unittest.TestCase):
     def test_sandbox_probe_cannot_send_or_trigger_fallback(self):
         service = self.service(BREVO_API_KEY='BREVO_API_KEY="test"', BREVO_FROM_EMAIL="sender@example.org")
         refused = Mock(status_code=401, json=lambda: {"message":"Unknown IP address private-detail"})
-        with patch("email_service.requests.post", return_value=refused) as post, self.assertLogs("email_service") as logs:
+        with patch("email_service.requests.get", return_value=refused), patch("email_service.requests.post", return_value=refused) as post, self.assertLogs("email_service") as logs:
             service.check_brevo()
             post.assert_called_once()
             self.assertEqual(post.call_args.kwargs["headers"]["api-key"], "test")
@@ -46,6 +46,17 @@ class EmailRelayTests(unittest.TestCase):
             self.assertFalse(service.send_notification_email("member@example.org","Subject","Body"))
             self.assertEqual(post.call_count, 2)
             smtp.assert_not_called()
+
+    def test_smtp_credential_never_sent_to_api(self):
+        service = self.service(BREVO_API_KEY="xsmtpsib-test", BREVO_FROM_EMAIL="sender@example.org",
+                               RESEND_FROM_EMAIL="fallback@example.org")
+        answer = Mock(status_code=200, json=lambda: {"data":[{"name":"example.org","status":"verified"}]})
+        with patch("email_service.requests.post") as post, patch("email_service.requests.get", return_value=answer) as get, self.assertLogs("email_service") as logs:
+            service.check_brevo()
+            post.assert_not_called()
+            get.assert_called_once()
+            self.assertIn("sender domain verified=True", str(logs.output))
+            self.assertNotIn("xsmtpsib", str(logs.output))
 
     def test_without_the_secret_resend_is_used(self):
         service = self.service(EMAIL_RELAY_SECRET="")

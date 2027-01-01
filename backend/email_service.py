@@ -48,6 +48,9 @@ def refusal(response):
         text = " ".join(str(data.get(k, "")) for k in ("code","name","message")).lower()
     except (ValueError, AttributeError):
         return "unknown"
+    for code in ("restricted_api_key", "suspended_api_key", "invalid_permission", "missing_api_key"):
+        if code in text:
+            return code
     if "ip address" in text or "unrecognised ip" in text or "unauthorized ip" in text:
         return "ip_restricted"
     if "sandbox" in text or "testing emails" in text:
@@ -79,6 +82,31 @@ class EmailService:
     def is_configured(self):
         return bool((self.brevo_key and self.brevo_from) or self.resend_api_key)
 
+    def check_backup(self):
+        """Read only sender-domain status, without delivering mail or listing domains in logs."""
+        if not self.resend_api_key or os.getenv("STAGING_MODE") == "1":
+            return
+        domain = self.resend_from_email.rpartition("@")[2].strip().lower()
+        if domain == "resend.dev":
+            logger.warning("Resend check: test sender restricted to account owner")
+            return
+        try:
+            result = requests.get("https://api.resend.com/domains?limit=100",
+                                  headers={"Authorization": f"Bearer {self.resend_api_key}"},
+                                  timeout=6, allow_redirects=False)
+            if result.status_code != 200:
+                logger.warning("Resend check: lookup status=%s reason=%s",
+                               result.status_code, refusal(result))
+                return
+            data = result.json()
+            match = next((row for row in data["data"] if row["name"].lower() == domain), None)
+            if match:
+                logger.warning("Resend check: sender domain verified=%s", match["status"] == "verified")
+            elif not data.get("has_more"):
+                logger.warning("Resend check: sender domain missing")
+        except Exception as exc:
+            logger.warning("Resend check failed: %s", type(exc).__name__)
+
     def check_brevo(self):
         """Non-delivering probe. Never use the production fallback for a probe."""
         if os.getenv("STAGING_MODE") == "1" or not self.brevo_key:
@@ -88,12 +116,14 @@ class EmailService:
             return
         if self.brevo_key.startswith("xsmtpsib-"):
             logger.warning("Brevo check: SMTP credential supplied instead of API key")
+            self.check_backup()
             return
         try:
             response = self._brevo_request("check@example.invalid", "Configuration check",
                                            "<p>Configuration check</p>", sandbox=True)
             if not 200 <= response.status_code < 300:
                 logger.warning("Brevo check: sandbox refused status=%s reason=%s", response.status_code, refusal(response))
+                self.check_backup()
                 return
             logger.warning("Brevo check: sandbox accepted")
             result = requests.get("https://api.brevo.com/v3/senders", headers={"api-key":self.brevo_key},
