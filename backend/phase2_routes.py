@@ -464,6 +464,7 @@ def course_items(classroom_id: int | None = None, lesson_id: int | None = None, 
             raise HTTPException(422, "Lesson requires classroom")
         q = q.filter(CourseItem.lesson_id == lesson_id)
     visible = []
+    from course_files import submission_files
     attempts = {a.item_id:a for a in db.query(CourseAttempt).filter_by(student_id=user.id).all()}
     for item in q.order_by(CourseItem.published_at.desc()).limit(300).all():
         if not can_access_course(item, user, db):
@@ -479,7 +480,8 @@ def course_items(classroom_id: int | None = None, lesson_id: int | None = None, 
         attempt = attempts.get(item.id)
         visible[-1]["my_attempt"] = ({"id": attempt.id, "started_at": attempt.started_at,
             "submitted_at": attempt.submitted_at, "score": attempt.score,
-            "feedback": attempt.feedback, "graded_at": attempt.graded_at} if attempt else None)
+            "feedback": attempt.feedback, "graded_at": attempt.graded_at,
+            "files": submission_files(attempt) if item.kind == "homework" else []} if attempt else None)
         if len(visible) >= 200:
             break
     from course_files import files_by_item
@@ -557,7 +559,9 @@ def submit_test(item_id: int, data: ItemSubmit, user: User = Depends(get_verifie
     if not can_access_course(item, user, db):
         raise HTTPException(403, "Not authorized for this classroom")
     now = datetime.utcnow()
-    grace = SUBMISSION_GRACE if item.kind == "test" else timedelta(0)
+    if item.kind == "homework":
+        raise HTTPException(422, "Dorëzo detyrën si dokument PDF ose DOCX.")
+    grace = SUBMISSION_GRACE
     if now < item.published_at or (item.due_at and now > item.due_at + grace):
         raise HTTPException(409, "Assignment is not open")
     attempt = db.query(CourseAttempt).filter_by(item_id=item_id, student_id=user.id).with_for_update().first()

@@ -339,11 +339,14 @@ def teacher_submissions(item_id:int,user:User=Depends(get_verified_user),db:Sess
     item=db.get(CourseItem,item_id)
     if not item:raise HTTPException(404,"Class assignment not found")
     authorize_course_grading(user,item,db)
-    return [{"attempt_id":a.id,"student_id":a.student_id,"student_username":username,"answers":a.answers,
+    from course_files import submission_files
+    return [{"attempt_id":a.id,"student_id":a.student_id,"student_username":username,
+             "files":files, "answers":"" if files else a.answers,
              "submitted_at":a.submitted_at,"score":a.score,"feedback":a.feedback}
              for a,username in db.query(CourseAttempt,User.username).join(User,User.id==CourseAttempt.student_id)
              .filter(CourseAttempt.item_id==item_id,CourseAttempt.submitted_at.isnot(None))
-             .order_by(CourseAttempt.submitted_at).all()]
+             .order_by(CourseAttempt.submitted_at).all()
+             for files in [submission_files(a) if item.kind=="homework" else []]]
 
 @router.post("/teacher/submissions/{attempt_id}/grade")
 def grade_submission(attempt_id:int,data:GradeData,background:BackgroundTasks,user:User=Depends(get_verified_user),

@@ -38,6 +38,7 @@ export default function CourseHub({ classroomId = null, lessonId = null, initial
   const [notice, setNotice] = useState(""),
     [active, setActive] = useState(null),
     [attempt, setAttempt] = useState(null),
+    [documentFile, setDocumentFile] = useState(null),
     [answer, setAnswer] = useState(""),
     [busy, setBusy] = useState(false),
     [now, setNow] = useState(Date.now()),
@@ -67,22 +68,23 @@ export default function CourseHub({ classroomId = null, lessonId = null, initial
   }, [active, attempt]);
   useEffect(() => {
     const before = (e) => {
-      if (answer) {
+      if (answer || documentFile) {
         e.preventDefault();
         e.returnValue = "";
       }
     };
     window.addEventListener("beforeunload", before);
     return () => window.removeEventListener("beforeunload", before);
-  }, [answer]);
+  }, [answer, documentFile]);
   const leave = () =>
-    !answer || window.confirm(t("Të largohesh pa dorëzuar përgjigjen?","Leave this answer without submitting?"));
+    (!answer && !documentFile) || window.confirm(t("Të largohesh pa dorëzuar përgjigjen?","Leave this answer without submitting?"));
   const open = (item) => {
     if (!leave()) return;
     setActive(item);
     setKind(item.kind);
     setAttempt(null);
-    setAnswer(item.my_attempt?.submitted_at ? "" : localStorage.getItem(draftKey(item.id)) || "");
+    setDocumentFile(null);
+    setAnswer(item.kind !== "test" || item.my_attempt?.submitted_at ? "" : localStorage.getItem(draftKey(item.id)) || "");
     setNotice("");
   };
   const start = async () => {
@@ -110,14 +112,19 @@ export default function CourseHub({ classroomId = null, lessonId = null, initial
   };
   const submit = async (e) => {
     e?.preventDefault();
-    if (busy) return;
+    const homework = active.kind === "homework";
+    if (busy || (homework && !documentFile)) return;
     setBusy(true);
+    setNotice("");
     try {
+      const payload = homework ? new FormData() : { answers: answer };
+      if (homework) payload.append("file", documentFile);
       await axios.post(
-        API + "/core/courses/items/" + active.id + "/submit",
-        { answers: answer },
+        API + "/core/courses/items/" + active.id + (homework ? "/document" : "/submit"),
+        payload,
         { headers: hdr() },
       );
+      setDocumentFile(null);
       saveDraft(active.id, "");
       setAnswer("");
       setActive(null);
@@ -127,7 +134,7 @@ export default function CourseHub({ classroomId = null, lessonId = null, initial
       setRetry((x) => x + 1);
     } catch (e) {
       setNotice(
-        e.response?.data?.detail ||
+        (typeof e.response?.data?.detail === "string" && e.response.data.detail) ||
           t("Dorëzimi dështoi. Përgjigjja është ende këtu; provo përsëri.","Could not submit. Your answer is still here; please try again."),
       );
     } finally {
@@ -191,7 +198,7 @@ export default function CourseHub({ classroomId = null, lessonId = null, initial
     {status==='ready'&&!items.length&&<p>{t("Ende nuk ka materiale. Ato shfaqen këtu sapo mësuesi t’i publikojë.","No materials yet. They appear here as soon as a teacher publishes them.")}</p>}
   </section>;
   return <section className="course-reader">
-          <button type="button" className="route-back" onClick={() => { if (leave()) { setActive(null); setAnswer(""); } }}>{t("Kthehu te materialet","Back to materials")}</button>
+          <button type="button" disabled={busy} className="route-back" onClick={() => { if (leave()) { setActive(null); setDocumentFile(null); setAnswer(""); } }}>{t("Kthehu te materialet","Back to materials")}</button>
           <h2>{active.title}</h2>
           <p className="route-note">{[kindName(active.kind),subjectLabel(active.subject,lang),active.topic,active.due_at&&t("afati ","due ")+dateTime(utcMillis(active.due_at),lang)].filter(Boolean).join(", ")}</p>
           {notice&&<p className="route-message" role="status">{notice}</p>}
@@ -224,6 +231,7 @@ export default function CourseHub({ classroomId = null, lessonId = null, initial
           {submitted ? (
             <div className="route-message">
               <strong>{t("Dorëzuar","Submitted")}</strong>
+              <FileList files={active.my_attempt?.files} />
               {active.my_attempt?.graded_at ? (
                 <p>
                   {t("Pikët:","Score:")} {active.my_attempt.score}/100. {active.my_attempt.feedback}
@@ -236,6 +244,23 @@ export default function CourseHub({ classroomId = null, lessonId = null, initial
             active.kind !== "material" &&
             (active.kind !== "test" || attempt) && (
               <form className="route-form" onSubmit={submit}>
+                {active.kind === "homework" ? (
+                  <label className="route-field">
+                    {t("Dokumenti yt","Your document")} (PDF, DOCX · 25 MB max)
+                    <input type="file" required disabled={busy} accept=".pdf,.docx"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file && (!/\.(pdf|docx)$/i.test(file.name) || !file.size || file.size > 25 * 1024 * 1024)) {
+                          e.target.value = "";
+                          setDocumentFile(null);
+                          setNotice(t("Zgjidh një dokument PDF ose DOCX deri në 25 MB.","Choose a PDF or DOCX up to 25 MB."));
+                          return;
+                        }
+                        setDocumentFile(file || null);
+                        setNotice("");
+                      }} />
+                  </label>
+                ) : (
                 <label className="route-field">
                   {t("Përgjigjja jote","Your answer")}
                   <textarea
@@ -247,16 +272,16 @@ export default function CourseHub({ classroomId = null, lessonId = null, initial
                       saveDraft(active.id, e.target.value);
                     }}
                   />
-                </label>
+                </label>)}
                 <button
                   className="route-button course-submit"
-                  disabled={busy || (active.kind === "test" && !canHandIn)}
+                  disabled={busy || (active.kind === "homework" && !documentFile) || (active.kind === "test" && !canHandIn)}
                 >
                   {busy
                     ? t("Duke dorëzuar…","Submitting…")
                     : active.kind === "test" && !canHandIn
                       ? t("Koha mbaroi","Time expired")
-                      : t("Dorëzo përgjigjen","Submit answer")}
+                      : active.kind === "homework" ? t("Dorëzo dokumentin","Submit document") : t("Dorëzo përgjigjen","Submit answer")}
                 </button>
               </form>
             )

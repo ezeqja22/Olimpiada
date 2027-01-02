@@ -1,6 +1,8 @@
 """Files that teachers attach to materials, homework and tests."""
 from datetime import datetime, timedelta
 from io import BytesIO
+import json
+from uuid import UUID
 from pathlib import PurePosixPath
 from typing import Annotated
 from urllib.parse import quote
@@ -182,3 +184,127 @@ def read_file(file_id: int, user: User = Depends(get_verified_user), db: Session
     return Response(content, media_type=content_type, headers={
         "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff",
         "Content-Disposition": f"attachment; filename*=UTF-8''{quote(name)}"})
+
+# Only a server-generated object id is stored with the attempt. The private path
+# always comes from the authenticated attempt, never from an answer or upload name.
+DOCUMENT_PREFIX = "homework-document:v1:"
+DOCUMENT_TYPES = {ext: TYPES[ext][0] for ext in (".pdf", ".docx")}
+
+
+def homework_document(attempt):
+    raw = attempt.answers or ""
+    if not raw.startswith(DOCUMENT_PREFIX):
+        return None
+    try:
+        metadata = json.loads(raw[len(DOCUMENT_PREFIX):])
+        uid = str(UUID(metadata["uuid"]))
+        name = metadata["name"]
+        size = metadata["size"]
+        if not isinstance(name, str) or not isinstance(size, int) or not 0 < size <= MAX_FILE_SIZE:
+            return None
+        mime = DOCUMENT_TYPES[PurePosixPath(name).suffix.lower()]
+    except (ValueError, TypeError, KeyError, AttributeError, RecursionError):
+        return None
+    return {"id": attempt.id, "submission": True, "name": name, "size": size, "type": mime}, uid
+
+
+def submission_files(attempt):
+    document = homework_document(attempt)
+    return [document[0]] if document else []
+
+
+def check_homework(db, item_id, user, lock=False):
+    from phase2_routes import can_access_course
+    from phase1_service import require_feature
+    require_feature(user, "material")
+    query = db.query(CourseItem).filter_by(id=item_id, kind="homework", archived=False)
+    item = (query.with_for_update() if lock else query).first()
+    if not item:
+        raise HTTPException(404, "Homework not found")
+    if not can_access_course(item, user, db):
+        raise HTTPException(403, "Not authorized for this classroom")
+    now = datetime.utcnow()
+    if now < item.published_at or (item.due_at and now > item.due_at):
+        raise HTTPException(409, "Assignment is not open")
+    if db.query(CourseAttempt.id).filter_by(item_id=item_id, student_id=user.id).first():
+        raise HTTPException(409, "Already submitted")
+    return now
+
+
+@router.post("/items/{item_id}/document")
+def submit_document(item_id: int, file: Annotated[UploadFile, File()],
+                    user: User = Depends(get_verified_user), db: Session = Depends(get_db)):
+    from learning import throttle
+    from sqlalchemy.exc import IntegrityError
+    check_homework(db, item_id, user)
+    name = " ".join((file.filename or "").replace(chr(92), "/").rsplit("/", 1)[-1].split())
+    ext = PurePosixPath(name).suffix.lower()
+    if ext not in DOCUMENT_TYPES:
+        raise HTTPException(415, "PDF or DOCX required")
+    content = file.file.read(MAX_FILE_SIZE + 1)
+    if len(content) > MAX_FILE_SIZE:
+        raise HTTPException(413, "Maximum size is 25 MB")
+    mime = file_type(name, content)
+    if mime != DOCUMENT_TYPES[ext]:
+        raise HTTPException(415, "Invalid document")
+    if ext == ".docx":
+        try:
+            with ZipFile(BytesIO(content)) as archive:
+                archive.getinfo("word/document.xml")
+        except (KeyError, BadZipFile):
+            raise HTTPException(415, "Invalid DOCX")
+    student_id = user.id
+    throttle(db, user, "homework_upload", 60, 3600)
+    folder = f"homework/{item_id}/{student_id}"
+    try:
+        key = file_storage.put(folder, content, mime)
+    except file_storage.StorageError as exc:
+        raise HTTPException(503, "Document storage unavailable") from exc
+    try:
+        # Re-check membership, deadline and concurrent submissions after the transfer.
+        now = check_homework(db, item_id, user, lock=True)
+        metadata = {"uuid": key.rsplit("/", 1)[1], "name": name[:180-len(ext)] + ext if len(name)>180 else name,
+                    "size": len(content)}
+        attempt = CourseAttempt(item_id=item_id, student_id=student_id, started_at=now,
+                                submitted_at=now, answers=DOCUMENT_PREFIX + json.dumps(metadata))
+        db.add(attempt)
+        db.flush()
+        result = {"id":attempt.id, "submitted_at":now}
+        db.commit()
+    except Exception as exc:
+        db.rollback()
+        file_storage.delete(key)
+        if isinstance(exc, IntegrityError):
+            raise HTTPException(409, "Already submitted") from exc
+        raise
+    return result
+
+
+@router.get("/submissions/{attempt_id}/document")
+def download_document(attempt_id: int, user: User = Depends(get_verified_user), db: Session = Depends(get_db)):
+    from learning import throttle
+    from phase3_routes import authorize_course_grading
+    from phase2_routes import can_access_course
+    throttle(db, user, "file_read", 60)
+    attempt = db.get(CourseAttempt, attempt_id)
+    item = db.get(CourseItem, attempt.item_id) if attempt else None
+    if not item or item.kind != "homework" or not attempt.submitted_at:
+        raise HTTPException(404, "Document not found")
+    if attempt.student_id == user.id:
+        if not can_access_course(item, user, db):
+            raise HTTPException(403, "Access denied")
+    else:
+        authorize_course_grading(user, item, db)
+    doc = homework_document(attempt)
+    if not doc:
+        raise HTTPException(404, "Document not found")
+    file, uid = doc
+    key = f"homework/{item.id}/{attempt.student_id}/{uid}"
+    db.rollback()
+    try:
+        content = file_storage.disk_cache.read(key)
+    except file_storage.StorageError as exc:
+        raise HTTPException(503, "Document unavailable") from exc
+    return Response(content, media_type=file["type"], headers={
+        "Cache-Control":"private, no-store", "X-Content-Type-Options":"nosniff",
+        "Content-Disposition":"attachment; filename*=UTF-8" + chr(39)*2 + quote(file["name"], safe="")})

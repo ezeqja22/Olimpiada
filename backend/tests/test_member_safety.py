@@ -438,7 +438,11 @@ class LearningTests(ApiTest):
             "kind": kind, "title": "Open work", "subject": "Mathematics", "body": "Prove it",
             "published_at": (datetime.utcnow() - timedelta(minutes=1)).isoformat()})["id"]
         item, material = publish("homework"), publish("material")
-        self.call("POST", f"/core/courses/items/{item}/submit", student, json={"answers": "Proof"})
+        self.call("POST", f"/core/courses/items/{item}/submit", student, expect=422, json={"answers": "Proof"})
+        # Existing text submissions remain available for grading.
+        self.db.add(models.CourseAttempt(item_id=item, student_id=student.id, answers="Proof",
+                        started_at=datetime.utcnow(), submitted_at=datetime.utcnow()))
+        self.db.commit()
         listed = lambda user: [row["id"] for row in self.call("GET", "/experience/teacher/courses", user)]
         self.assertIn(item, listed(author))
         self.assertIn(item, listed(admin))

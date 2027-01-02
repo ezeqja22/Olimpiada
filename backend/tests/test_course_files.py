@@ -146,7 +146,22 @@ def test_the_author_edits_and_deletes(site):
 
 def test_deleting_answered_work_keeps_the_results(site):
     item = publish(site, kind="homework", body="Prove it")
-    site("student", "POST", f"/core/courses/items/{item}/submit", json={"answers": "Proof"})
+    base = f"/core/courses/items/{item}"
+    site("student", "POST", base+"/submit", 422, json={"answers":"Proof"})
+    for name in ("proof.txt", "proof.docx"):
+        site("student", "POST", base+"/document", 415, files={"file":(name, PDF)})
+    files = {"file":("proof.pdf", PDF)}
+    attempt = site("student", "POST", base+"/document", files=files).json()["id"]
+    site("student", "POST", base+"/document", 409, files=files)
+    url = f"/core/courses/submissions/{attempt}/document"
+    for who in ("student", "teacher", "admin"):
+        assert site(who, "GET", url).content == PDF
+    site("stranger", "GET", url, 403)
+    site("other", "GET", url, 404)
+    docs = mine(site,"student",item)["my_attempt"]["files"]
+    assert docs[0]["name"] == "proof.pdf" and "uuid" not in docs[0]
+    row, = site("teacher","GET",f"/experience/teacher/courses/{item}/submissions").json()
+    assert row["files"] == docs and not row["answers"]
     path = f"/core/courses/admin/items/{item}"
     site("teacher", "PUT", path, 409, json=payload(kind="material", body="Prove it"))
     site("teacher", "PUT", path, json=payload(kind="homework", body="Prove it well"))

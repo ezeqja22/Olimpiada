@@ -55,13 +55,22 @@ test("failed submission keeps the answer and allows retry", async () => {
     </MemoryRouter>,
   );
   fireEvent.click(await screen.findByRole("button", { name: "View homework" }));
-  fireEvent.change(screen.getByLabelText("Your answer"), {
-    target: { value: "My reasoning" },
-  });
-  axios.post.mockRejectedValue(new Error("offline"));
-  fireEvent.click(screen.getByRole("button", { name: "Submit answer" }));
+  expect(screen.queryByRole("textbox")).toBeNull();
+  const input = screen.getByLabelText(/Your document/);
+  const button = screen.getByRole("button", {name:"Submit document"});
+  expect(button).toBeDisabled();
+  fireEvent.change(input, {target:{files:[new File(["proof"], "proof.txt")]}});
+  expect(button).toBeDisabled();
+  fireEvent.change(input, {target:{files:[new File(["%PDF-"], "proof.pdf")]}});
+  axios.post.mockRejectedValueOnce(new Error("offline")).mockResolvedValueOnce({});
+  fireEvent.submit(button.form);
   await screen.findByText(/Your answer is still here/);
-  expect(screen.getByLabelText("Your answer")).toHaveValue("My reasoning");
+  fireEvent.submit(button.form);
+  await screen.findByText(/Answer submitted/);
+  for (const [url, data] of axios.post.mock.calls) {
+    expect(url).toMatch(/\/document$/);
+    expect(data.get("file").name).toBe("proof.pdf");
+  }
 });
 test("reviewed work displays the learner feedback without starting a new attempt", async () => {
   axios.get.mockResolvedValue({
@@ -101,17 +110,6 @@ test("the written answer is handed in once when the time ends", async () => {
   expect(axios.post.mock.calls[1][1]).toEqual({ answers: "x = 2" });
   await screen.findByText(/Answer submitted/);
   expect(axios.post).toHaveBeenCalledTimes(2);
-});
-
-test("an unsent answer is still there after the page is opened again", async () => {
-  axios.get.mockResolvedValue({ data: [{ ...item, id: 9, kind: "homework", body: "Question" }] });
-  const view = render(<MemoryRouter><CourseHub /></MemoryRouter>);
-  fireEvent.click(await screen.findByRole("button", { name: "View homework" }));
-  fireEvent.change(screen.getByLabelText("Your answer"), { target: { value: "Half a proof" } });
-  view.unmount();
-  render(<MemoryRouter><CourseHub /></MemoryRouter>);
-  fireEvent.click(await screen.findByRole("button", { name: "View homework" }));
-  expect(screen.getByLabelText("Your answer")).toHaveValue("Half a proof");
 });
 
 test("materials are grouped by subject and topic, apart from homework and tests", async () => {

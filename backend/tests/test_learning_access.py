@@ -70,7 +70,9 @@ def test_classroom_consent_and_assignment_isolation(actors):
     assert c.put(url+f"/lessons/{lid}",json=lesson(True),headers=h("teacher")).status_code==200
     assert c.get(f"/core/courses/items?classroom_id={rid}&lesson_id={lid}",headers=h("student")).json()[0]["id"]==iid
     assert c.get(f"/core/courses/items?classroom_id={rid}",headers=h("stranger")).status_code==404
-    assert c.post(f"/core/courses/items/{iid}/submit",json={"answers":"answer"},headers=h("student")).status_code==200
+    from unittest.mock import patch
+    with patch("file_storage.put", return_value="homework/00000000-0000-4000-8000-000000000000"):
+        assert c.post(f"/core/courses/items/{iid}/document",files={"file":("proof.pdf",b"%PDF-1.4 proof")},headers=h("student")).status_code==200
     assert c.get(f"/experience/teacher/courses/{iid}/submissions",headers=h("other")).status_code==404
     results=c.get(f"/experience/teacher/courses/{iid}/submissions",headers=h("teacher"))
     assert results.status_code==200 and len(results.json())==1

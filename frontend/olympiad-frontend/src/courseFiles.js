@@ -31,7 +31,7 @@ export async function openFile(file, preview) {
   // The tab must open during the click itself, otherwise the browser blocks it.
   const tab = preview ? window.open("", "_blank") : null;
   try {
-    const { data } = await axios.get(`${FILES}/${file.id}`, { headers: headers(), responseType: "blob" });
+    const { data } = await axios.get(file.submission ? API + "/core/courses/submissions/" + file.id + "/document" : `${FILES}/${file.id}`, { headers: headers(), responseType: "blob" });
     const url = URL.createObjectURL(data);
     if (tab) {
       tab.location.replace(url);
